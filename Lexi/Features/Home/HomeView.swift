@@ -16,64 +16,47 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(currentDeck.name)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel("Current deck: \(currentDeck.name)")
+                    
                     NavigationLink {
                         AddWordView()
                     } label: {
-                        HomeActionButton(title: "Add Word", systemImage: "plus.circle.fill", tint: .green)
+                        HomeActionButton(
+                            title: "Add Word",
+                            systemImage: "plus.circle.fill",
+                            tint: .green
+                        )
                     }
                     .buttonStyle(.plain)
 
                     NavigationLink {
                         PracticeView()
                     } label: {
-                        HomeActionButton(title: "Practice", systemImage: "rectangle.stack.fill", tint: .blue)
+                        HomeActionButton(
+                            title: "Practice",
+                            systemImage: "rectangle.stack.fill",
+                            tint: .blue
+                        )
                     }
                     .buttonStyle(.plain)
 
                     Spacer(minLength: 0)
                 }
-                .padding(20)
+                .padding(.horizontal, 16)
+                .padding(.top, -6)
+                .padding(.bottom, 20)
             }
             .navigationTitle("Lexi")
-            .navigationSubtitle(currentDeck.name)
             .toolbarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .largeSubtitle) {
-                    Text(currentDeck.name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .padding(.top, 6)
-                }
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        let availableDecks = decks.filter { $0.deletedAt == nil }
-                        ForEach(availableDecks) { deck in
-                            Button {
-                                if let settings = settings.first {
-                                    settings.activeDeckID = deck.id
-                                    settings.updatedAt = Date()
-                                    try? modelContext.save()
-                                }
-                            } label: {
-                                HStack {
-                                    Text("\(deck.emoji)   \(deck.name)")
-                                    if deck.id == currentDeck.id {
-                                        Image(systemName: "checkmark")
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
-
-                        if decks.filter({ $0.deletedAt == nil }).isEmpty {
-                            Text("No Decks Available")
-                        }
-                    } label: {
-                        CurrentDeckBadge(deck: currentDeck)
-                    }
-                    .accessibilityLabel("Switch deck")
+                    deckMenu
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -88,6 +71,38 @@ struct HomeView: View {
         }
     }
 
+    private var deckMenu: some View {
+        Menu {
+            let availableDecks = decks.filter { $0.deletedAt == nil }
+
+            ForEach(availableDecks) { deck in
+                Button {
+                    if let appSettings = settings.first {
+                        appSettings.activeDeckID = deck.id
+                        appSettings.updatedAt = Date()
+                        try? modelContext.save()
+                    }
+                } label: {
+                    HStack {
+                        Text("\(deck.emoji)   \(deck.name)")
+
+                        if deck.id == currentDeck.id {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            if availableDecks.isEmpty {
+                Text("No Decks Available")
+            }
+        } label: {
+            CurrentDeckBadge(deck: currentDeck)
+        }
+        .accessibilityLabel("Switch deck")
+    }
+
     private var currentDeck: DeckDisplay {
         let activeDeckID = settings.first?.activeDeckID
         let availableDecks = decks.filter { $0.deletedAt == nil }
@@ -97,7 +112,11 @@ struct HomeView: View {
             return .placeholder
         }
 
-        return DeckDisplay(id: deck.id, emoji: deck.emoji, name: deck.name)
+        return DeckDisplay(
+            id: deck.id,
+            emoji: deck.emoji,
+            name: deck.name
+        )
     }
 }
 
