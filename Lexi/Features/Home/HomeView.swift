@@ -23,7 +23,7 @@ struct HomeView: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel("Current deck: \(currentDeck.name)")
-                    
+
                     NavigationLink {
                         AddWordView()
                     } label: {
@@ -48,7 +48,7 @@ struct HomeView: View {
 
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 17)
                 .padding(.top, -6)
                 .padding(.bottom, 20)
             }
