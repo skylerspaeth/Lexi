@@ -11,36 +11,62 @@ import SwiftUI
 struct HomeView: View {
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                NavigationLink {
-                    AddWordView()
-                } label: {
-                    HomeActionButton(title: "Add Word", systemImage: "plus.circle.fill", tint: .green)
-                }
-                .buttonStyle(.plain)
+            ScrollView {
+                VStack(spacing: 16) {
+                    NavigationLink {
+                        AddWordView()
+                    } label: {
+                        HomeActionButton(title: "Add Word", systemImage: "plus.circle.fill", tint: .green)
+                    }
+                    .buttonStyle(.plain)
 
-                NavigationLink {
-                    PracticeView()
-                } label: {
-                    HomeActionButton(title: "Practice", systemImage: "rectangle.stack.fill", tint: .blue)
-                }
-                .buttonStyle(.plain)
+                    NavigationLink {
+                        PracticeView()
+                    } label: {
+                        HomeActionButton(title: "Practice", systemImage: "rectangle.stack.fill", tint: .blue)
+                    }
+                    .buttonStyle(.plain)
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
+                .padding(20)
             }
-            .padding(20)
             .navigationTitle("Lexi")
+            .toolbarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        DecksView()
+                    Menu {
+                        let availableDecks = decks.filter { $0.deletedAt == nil }
+                        ForEach(availableDecks) { deck in
+                            Button {
+                                if let settings = settings.first {
+                                    settings.activeDeckID = deck.id
+                                    settings.updatedAt = Date()
+                                    try? modelContext.save()
+                                }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(deck.emoji)
+                                    Text(deck.name)
+                                        .font(.body)
+                                    if deck.id == currentDeck.id {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+
+                        if decks.filter({ $0.deletedAt == nil }).isEmpty {
+                            Text("No Decks Available")
+                        }
                     } label: {
                         CurrentDeckBadge(deck: currentDeck)
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel("Switch deck")
                 }
 
