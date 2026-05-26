@@ -1,0 +1,65 @@
+//
+//  ReviewEvent.swift
+//  Lexi
+//
+//  Created by Skyler Spaeth on 5/26/26.
+//
+
+import Foundation
+import SwiftData
+
+@Model
+final class ReviewEvent {
+    var id: UUID = UUID()
+    var deckID: UUID = UUID()
+    var cardID: UUID = UUID()
+    var ratingRawValue: String = ReviewRating.good.rawValue
+    var schedulerKindRawValue: String = SchedulerKind.fsrs.rawValue
+    var schedulerVersion: String?
+    var reviewedAt: Date = Date()
+    var previousStateData: Data?
+    var resultingStateData: Data?
+    var createdAt: Date = Date()
+
+    init(
+        id: UUID = UUID(),
+        deckID: UUID,
+        cardID: UUID,
+        rating: ReviewRating,
+        schedulerKind: SchedulerKind = .fsrs,
+        schedulerVersion: String? = nil,
+        reviewedAt: Date = Date(),
+        previousState: ReviewStateSnapshot? = nil,
+        resultingState: ReviewStateSnapshot? = nil,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.deckID = deckID
+        self.cardID = cardID
+        self.ratingRawValue = rating.rawValue
+        self.schedulerKindRawValue = schedulerKind.rawValue
+        self.schedulerVersion = schedulerVersion
+        self.reviewedAt = reviewedAt
+        self.previousStateData = previousState.map(ModelCoding.encode)
+        self.resultingStateData = resultingState.map(ModelCoding.encode)
+        self.createdAt = createdAt
+    }
+
+    var rating: ReviewRating {
+        ReviewRating(rawValue: ratingRawValue) ?? .good
+    }
+
+    var schedulerKind: SchedulerKind {
+        SchedulerKind(rawValue: schedulerKindRawValue) ?? .fsrs
+    }
+
+    var previousState: ReviewStateSnapshot? {
+        guard let previousStateData else { return nil }
+        return ModelCoding.decode(ReviewStateSnapshot.self, from: previousStateData)
+    }
+
+    var resultingState: ReviewStateSnapshot? {
+        guard let resultingStateData else { return nil }
+        return ModelCoding.decode(ReviewStateSnapshot.self, from: resultingStateData)
+    }
+}
