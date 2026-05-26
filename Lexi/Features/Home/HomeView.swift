@@ -48,7 +48,7 @@ struct HomeView: View {
 
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 17)
+                .padding(.horizontal, 16.5) // this hacky number seems to be what's necessary to get title and subtitle to align. we can't use official SwiftUI subtitle since its too small and you have no control over its size
                 .padding(.top, -6)
                 .padding(.bottom, 20)
             }
