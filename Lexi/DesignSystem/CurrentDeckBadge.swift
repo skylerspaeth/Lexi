@@ -25,5 +25,4 @@ struct CurrentDeckBadge: View {
 
 #Preview {
     CurrentDeckBadge(deck: DeckDisplay(id: UUID(), emoji: "🌎", name: "My Words"))
-        .padding()
 }

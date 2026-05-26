@@ -36,8 +36,16 @@ struct HomeView: View {
                 .padding(20)
             }
             .navigationTitle("Lexi")
+            .navigationSubtitle(currentDeck.name)
             .toolbarTitleDisplayMode(.large)
             .toolbar {
+                ToolbarItem(placement: .largeSubtitle) {
+                    Text(currentDeck.name)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .padding(.top, 6)
+                }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         let availableDecks = decks.filter { $0.deletedAt == nil }
