@@ -57,10 +57,8 @@ struct HomeView: View {
                                     try? modelContext.save()
                                 }
                             } label: {
-                                HStack(spacing: 12) {
-                                    Text(deck.emoji)
-                                    Text(deck.name)
-                                        .font(.body)
+                                HStack {
+                                    Text("\(deck.emoji)   \(deck.name)")
                                     if deck.id == currentDeck.id {
                                         Image(systemName: "checkmark")
                                             .foregroundStyle(.secondary)
