@@ -16,17 +16,17 @@ nonisolated enum SyncStatus: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .unavailable:
-            "Not configured"
+            AppStrings.localized("syncStatus.unavailable.title")
         case .disabled:
-            "Off"
+            AppStrings.localized("syncStatus.disabled.title")
         case .waiting:
-            "Waiting"
+            AppStrings.localized("syncStatus.waiting.title")
         case .syncing:
-            "Syncing"
+            AppStrings.localized("syncStatus.syncing.title")
         case .synced:
-            "Up to date"
+            AppStrings.localized("syncStatus.synced.title")
         case .issue:
-            "Issue"
+            AppStrings.localized("syncStatus.issue.title")
         }
     }
 }

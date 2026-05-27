@@ -16,13 +16,13 @@ nonisolated enum ReviewRating: String, Codable, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .again:
-            "Again"
+            AppStrings.localized("reviewRating.again.title")
         case .hard:
-            "Hard"
+            AppStrings.localized("reviewRating.hard.title")
         case .good:
-            "Good"
+            AppStrings.localized("reviewRating.good.title")
         case .easy:
-            "Easy"
+            AppStrings.localized("reviewRating.easy.title")
         }
     }
 }

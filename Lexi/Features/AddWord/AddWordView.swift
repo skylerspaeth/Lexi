@@ -9,8 +9,8 @@ import SwiftUI
 
 struct AddWordView: View {
     var body: some View {
-        ContentUnavailableView("Add Word", systemImage: "plus.circle")
-            .navigationTitle("Add Word")
+        ContentUnavailableView(AppStrings.addWordTitle, systemImage: "plus.circle")
+            .navigationTitle(AppStrings.addWordTitle)
     }
 }
 

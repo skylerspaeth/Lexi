@@ -12,14 +12,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("iCloud Sync") {
-                Toggle("iCloud Sync", isOn: .constant(false))
+            Section(AppStrings.iCloudSyncTitle) {
+                Toggle(AppStrings.iCloudSyncTitle, isOn: .constant(false))
                     .disabled(true)
 
-                LabeledContent("Status", value: syncStatus.title)
+                LabeledContent(AppStrings.syncStatusTitle, value: syncStatus.title)
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle(AppStrings.settingsTitle)
     }
 }
 

@@ -22,13 +22,13 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel("Current deck: \(currentDeck.name)")
+                        .accessibilityLabel(AppStrings.currentDeckAccessibility(currentDeck.name))
 
                     NavigationLink {
                         AddWordView()
                     } label: {
                         HomeActionButton(
-                            title: "Add Word",
+                            title: AppStrings.addWordTitle,
                             systemImage: "plus.circle.fill",
                             tint: .green
                         )
@@ -39,7 +39,7 @@ struct HomeView: View {
                         PracticeView()
                     } label: {
                         HomeActionButton(
-                            title: "Practice",
+                            title: AppStrings.practiceTitle,
                             systemImage: "rectangle.stack.fill",
                             tint: .blue
                         )
@@ -52,7 +52,7 @@ struct HomeView: View {
                 .padding(.top, -6)
                 .padding(.bottom, 20)
             }
-            .navigationTitle("Lexi")
+            .navigationTitle(AppStrings.appName)
             .toolbarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -65,7 +65,7 @@ struct HomeView: View {
                     } label: {
                         Image(systemName: "gearshape")
                     }
-                    .accessibilityLabel("Settings")
+                    .accessibilityLabel(AppStrings.settingsAccessibility)
                 }
             }
         }
@@ -95,12 +95,12 @@ struct HomeView: View {
             }
 
             if availableDecks.isEmpty {
-                Text("No Decks Available")
+                Text(AppStrings.noDecksAvailable)
             }
         } label: {
             CurrentDeckBadge(deck: currentDeck)
         }
-        .accessibilityLabel("Switch deck")
+        .accessibilityLabel(AppStrings.switchDeckAccessibility)
     }
 
     private var currentDeck: DeckDisplay {

@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct HomeActionButton: View {
-    var title: String
+    var title: LocalizedStringKey
     var systemImage: String
     var tint: Color
 
@@ -38,8 +38,8 @@ struct HomeActionButton: View {
 
 #Preview {
     VStack {
-        HomeActionButton(title: "Add Word", systemImage: "plus.circle.fill", tint: .green)
-        HomeActionButton(title: "Practice", systemImage: "rectangle.stack.fill", tint: .blue)
+        HomeActionButton(title: AppStrings.addWordTitle, systemImage: "plus.circle.fill", tint: .green)
+        HomeActionButton(title: AppStrings.practiceTitle, systemImage: "rectangle.stack.fill", tint: .blue)
     }
     .padding()
 }

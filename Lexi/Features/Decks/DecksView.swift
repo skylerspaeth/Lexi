@@ -24,10 +24,10 @@ struct DecksView: View {
             }
 
             if decks.filter({ $0.deletedAt == nil }).isEmpty {
-                ContentUnavailableView("No Decks", systemImage: "rectangle.stack.badge.plus")
+                ContentUnavailableView(AppStrings.noDecksTitle, systemImage: "rectangle.stack.badge.plus")
             }
         }
-        .navigationTitle("Decks")
+        .navigationTitle(AppStrings.decksTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -35,7 +35,7 @@ struct DecksView: View {
                     Image(systemName: "plus")
                 }
                 .disabled(true)
-                .accessibilityLabel("Add deck")
+                .accessibilityLabel(AppStrings.addDeckAccessibility)
             }
         }
     }

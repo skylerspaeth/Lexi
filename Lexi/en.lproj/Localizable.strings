@@ -1,0 +1,37 @@
+"app.name" = "Lexi";
+
+"addWord.title" = "Add Word";
+"practice.title" = "Practice";
+"decks.title" = "Decks";
+"settings.title" = "Settings";
+
+"decks.defaultName" = "My Words";
+"decks.empty.title" = "No Decks";
+"decks.empty.available" = "No Decks Available";
+
+"settings.icloudSync.title" = "iCloud Sync";
+"settings.syncStatus.title" = "Status";
+
+"accessibility.addDeck" = "Add deck";
+"accessibility.currentDeck" = "Current deck: %@";
+"accessibility.settings" = "Settings";
+"accessibility.switchDeck" = "Switch deck";
+
+"labelSlot.target.title" = "Target";
+"labelSlot.target.prompt" = "Word or phrase";
+"labelSlot.meaning.title" = "Meaning";
+"labelSlot.meaning.prompt" = "Meaning";
+"labelSlot.context.title" = "Context";
+"labelSlot.context.prompt" = "Example or note";
+
+"reviewRating.again.title" = "Again";
+"reviewRating.hard.title" = "Hard";
+"reviewRating.good.title" = "Good";
+"reviewRating.easy.title" = "Easy";
+
+"syncStatus.unavailable.title" = "Not configured";
+"syncStatus.disabled.title" = "Off";
+"syncStatus.waiting.title" = "Waiting";
+"syncStatus.syncing.title" = "Syncing";
+"syncStatus.synced.title" = "Up to date";
+"syncStatus.issue.title" = "Issue";

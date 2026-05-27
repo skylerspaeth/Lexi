@@ -10,7 +10,7 @@ import SwiftUI
 struct PracticeView: View {
     var body: some View {
         VStack(spacing: 24) {
-            ContentUnavailableView("Practice", systemImage: "rectangle.stack")
+            ContentUnavailableView(AppStrings.practiceTitle, systemImage: "rectangle.stack")
 
             HStack(spacing: 8) {
                 ForEach(ReviewRating.allCases, id: \.self) { rating in
@@ -23,7 +23,7 @@ struct PracticeView: View {
             }
         }
         .padding()
-        .navigationTitle("Practice")
+        .navigationTitle(AppStrings.practiceTitle)
     }
 }
 

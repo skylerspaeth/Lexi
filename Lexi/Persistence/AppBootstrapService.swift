@@ -18,7 +18,7 @@ enum AppBootstrapService {
         }
 
         if decks.isEmpty {
-            let deck = Deck(name: "My Words", emoji: "🌎")
+            let deck = Deck(name: AppStrings.localized("decks.defaultName"), emoji: "🌎")
             context.insert(deck)
             settings.activeDeckID = deck.id
             settings.updatedAt = Date()

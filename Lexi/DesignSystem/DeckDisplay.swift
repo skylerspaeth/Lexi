@@ -12,5 +12,5 @@ nonisolated struct DeckDisplay: Equatable {
     var emoji: String
     var name: String
 
-    static let placeholder = DeckDisplay(id: nil, emoji: "🌎", name: "No Deck")
+    static let placeholder = DeckDisplay(id: nil, emoji: "🌎", name: AppStrings.localized("decks.empty.title"))
 }
