@@ -14,6 +14,8 @@ final class Deck {
     var name: String = ""
     var emoji: String = "🌎"
     var labelSlotsData: Data = Data()
+    @Relationship(deleteRule: .nullify, inverse: \Card.deck)
+    var cards: [Card]? = []
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
     var deletedAt: Date?

@@ -16,9 +16,25 @@ nonisolated enum AppStrings {
     static let settingsTitle: LocalizedStringKey = "settings.title"
     static let noDecksTitle: LocalizedStringKey = "decks.empty.title"
     static let noDecksAvailable: LocalizedStringKey = "decks.empty.available"
+    static let manageDecksTitle: LocalizedStringKey = "decks.manage.title"
+    static let addDeckTitle: LocalizedStringKey = "decks.add.title"
+    static let renameDeckTitle: LocalizedStringKey = "decks.rename.title"
+    static let deckNameTitle: LocalizedStringKey = "decks.name.title"
+    static let deckEmojiTitle: LocalizedStringKey = "decks.emoji.title"
+    static let activeDeckTitle: LocalizedStringKey = "home.activeDeck.title"
+    static let cardsInDeckTitle: LocalizedStringKey = "home.cardsInDeck.title"
+    static let dueTodayTitle: LocalizedStringKey = "home.dueToday.title"
+    static let frontTextTitle: LocalizedStringKey = "addWord.front.title"
+    static let frontTextPrompt: LocalizedStringKey = "addWord.front.prompt"
+    static let backTextTitle: LocalizedStringKey = "addWord.back.title"
+    static let backTextPrompt: LocalizedStringKey = "addWord.back.prompt"
+    static let saveTitle: LocalizedStringKey = "action.save"
+    static let cancelTitle: LocalizedStringKey = "action.cancel"
+    static let savedTitle: LocalizedStringKey = "action.saved"
     static let iCloudSyncTitle: LocalizedStringKey = "settings.icloudSync.title"
     static let syncStatusTitle: LocalizedStringKey = "settings.syncStatus.title"
     static let addDeckAccessibility: LocalizedStringKey = "accessibility.addDeck"
+    static let renameDeckAccessibility: LocalizedStringKey = "accessibility.renameDeck"
     static let settingsAccessibility: LocalizedStringKey = "accessibility.settings"
     static let switchDeckAccessibility: LocalizedStringKey = "accessibility.switchDeck"
 
@@ -32,5 +48,9 @@ nonisolated enum AppStrings {
             locale: Locale.current,
             deckName
         )
+    }
+
+    static func cardCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(localized("home.cardsInDeck.count"), count)
     }
 }

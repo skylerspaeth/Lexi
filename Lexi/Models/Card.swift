@@ -11,7 +11,10 @@ import SwiftData
 @Model
 final class Card {
     var id: UUID = UUID()
+    var deck: Deck?
     var deckID: UUID = UUID()
+    var frontText: String = ""
+    var backText: String?
     var slotValuesData: Data = Data()
     var note: String = ""
     var createdAt: Date = Date()
@@ -20,7 +23,10 @@ final class Card {
 
     init(
         id: UUID = UUID(),
+        deck: Deck? = nil,
         deckID: UUID,
+        frontText: String = "",
+        backText: String? = nil,
         slotValues: [LabelSlotValue] = [],
         note: String = "",
         createdAt: Date = Date(),
@@ -28,7 +34,10 @@ final class Card {
         deletedAt: Date? = nil
     ) {
         self.id = id
+        self.deck = deck
         self.deckID = deckID
+        self.frontText = frontText
+        self.backText = backText
         self.slotValuesData = ModelCoding.encode(slotValues)
         self.note = note
         self.createdAt = createdAt

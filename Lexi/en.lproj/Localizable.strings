@@ -8,12 +8,33 @@
 "decks.defaultName" = "My Words";
 "decks.empty.title" = "No Decks";
 "decks.empty.available" = "No Decks Available";
+"decks.manage.title" = "Manage Decks";
+"decks.add.title" = "Add Deck";
+"decks.rename.title" = "Rename Deck";
+"decks.name.title" = "Name";
+"decks.emoji.title" = "Emoji";
+"decks.activeIndicator" = "Active";
+
+"home.activeDeck.title" = "Active Deck";
+"home.cardsInDeck.title" = "Cards";
+"home.cardsInDeck.count" = "%lld cards";
+"home.dueToday.title" = "Due Today";
+
+"addWord.front.title" = "Word or phrase";
+"addWord.front.prompt" = "What did you just learn?";
+"addWord.back.title" = "Translation or note";
+"addWord.back.prompt" = "Optional";
+
+"action.save" = "Save";
+"action.cancel" = "Cancel";
+"action.saved" = "Saved";
 
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
 
 "accessibility.addDeck" = "Add deck";
 "accessibility.currentDeck" = "Current deck: %@";
+"accessibility.renameDeck" = "Rename deck";
 "accessibility.settings" = "Settings";
 "accessibility.switchDeck" = "Switch deck";
 

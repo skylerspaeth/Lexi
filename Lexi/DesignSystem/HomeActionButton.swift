@@ -32,7 +32,7 @@ struct HomeActionButton: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 84)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .glassEffect(.clear.interactive(), in: .rect(cornerRadius: 24))
     }
 }
 
