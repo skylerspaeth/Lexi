@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		67E902A72FC8039000545029 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 67E902A62FC8039000545029 /* AppIcon.icon */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		674B76FA2FC61D71000D3797 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +31,7 @@
 		674B76E82FC61D70000D3797 /* SpeakWithLexi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeakWithLexi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		674B76F92FC61D71000D3797 /* LexiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		674B77032FC61D71000D3797 /* LexiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		67E902A62FC8039000545029 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -88,6 +93,7 @@
 		674B76DF2FC61D70000D3797 = {
 			isa = PBXGroup;
 			children = (
+				67E902A62FC8039000545029 /* AppIcon.icon */,
 				674B76EA2FC61D70000D3797 /* Lexi */,
 				674B76FC2FC61D71000D3797 /* LexiTests */,
 				674B77062FC61D71000D3797 /* LexiUITests */,
@@ -226,6 +232,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				67E902A72FC8039000545029 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
