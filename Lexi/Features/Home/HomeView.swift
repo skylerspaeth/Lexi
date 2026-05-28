@@ -10,19 +10,22 @@ import SwiftUI
 
 struct HomeView: View {
     @Query private var decks: [Deck]
+    @Query private var cards: [Card]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
+    @State private var isShowingDecks = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(currentDeck.name)
+                    Text(currentDeckDisplay.name)
                         .font(.body.weight(.medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(AppStrings.currentDeckAccessibility(currentDeck.name))
+                        .accessibilityLabel(AppStrings.currentDeckAccessibility(currentDeckDisplay.name))
+                    deckSummary
 
                     NavigationLink {
                         AddWordView()
@@ -68,25 +71,48 @@ struct HomeView: View {
                     .accessibilityLabel(AppStrings.settingsAccessibility)
                 }
             }
+            .navigationDestination(isPresented: $isShowingDecks) {
+                DecksView()
+            }
         }
+    }
+
+    private var deckSummary: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                metric(AppStrings.cardsInDeckTitle, value: "\(activeCardCount)")
+                metric(AppStrings.dueTodayTitle, value: "0")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+    }
+
+    private func metric(_ title: LocalizedStringKey, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.title2.weight(.bold))
+
+            Text(title)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
     }
 
     private var deckMenu: some View {
         Menu {
-            let availableDecks = decks.filter { $0.deletedAt == nil }
-
             ForEach(availableDecks) { deck in
                 Button {
-                    if let appSettings = settings.first {
-                        appSettings.activeDeckID = deck.id
-                        appSettings.updatedAt = Date()
-                        try? modelContext.save()
-                    }
+                    try? LexiDataService.setActiveDeck(deck, in: modelContext)
                 } label: {
                     HStack {
                         Text("\(deck.emoji)   \(deck.name)")
 
-                        if deck.id == currentDeck.id {
+                        if deck.id == activeDeck?.id {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(.secondary)
                         }
@@ -97,17 +123,33 @@ struct HomeView: View {
             if availableDecks.isEmpty {
                 Text(AppStrings.noDecksAvailable)
             }
+
+            Divider()
+
+            Button {
+                isShowingDecks = true
+            } label: {
+                Label(AppStrings.manageDecksTitle, systemImage: "rectangle.stack")
+            }
         } label: {
-            CurrentDeckBadge(deck: currentDeck)
+            CurrentDeckBadge(deck: currentDeckDisplay)
         }
         .accessibilityLabel(AppStrings.switchDeckAccessibility)
     }
 
-    private var currentDeck: DeckDisplay {
-        let activeDeckID = settings.first?.activeDeckID
-        let availableDecks = decks.filter { $0.deletedAt == nil }
-        let deck = availableDecks.first { $0.id == activeDeckID } ?? availableDecks.first
 
+    private var availableDecks: [Deck] {
+        decks
+            .filter { $0.deletedAt == nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    private var activeDeck: Deck? {
+        LexiDataService.activeDeck(from: decks, settings: settings)
+    }
+
+    private var currentDeckDisplay: DeckDisplay {
+        let deck = activeDeck
         guard let deck else {
             return .placeholder
         }
@@ -117,6 +159,10 @@ struct HomeView: View {
             emoji: deck.emoji,
             name: deck.name
         )
+    }
+
+    private var activeCardCount: Int {
+        LexiDataService.activeCards(in: cards, for: activeDeck).count
     }
 }
 
