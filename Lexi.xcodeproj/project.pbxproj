@@ -28,7 +28,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		674B76E82FC61D70000D3797 /* SpeakWithLexi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeakWithLexi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		674B76E82FC61D70000D3797 /* Lexi Languages.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Lexi Languages.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		674B76F92FC61D71000D3797 /* LexiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		674B77032FC61D71000D3797 /* LexiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		67E902A62FC8039000545029 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
@@ -104,7 +104,7 @@
 		674B76E92FC61D70000D3797 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				674B76E82FC61D70000D3797 /* SpeakWithLexi.app */,
+				674B76E82FC61D70000D3797 /* Lexi Languages.app */,
 				674B76F92FC61D71000D3797 /* LexiTests.xctest */,
 				674B77032FC61D71000D3797 /* LexiUITests.xctest */,
 			);
@@ -133,7 +133,7 @@
 			packageProductDependencies = (
 			);
 			productName = Lexi;
-			productReference = 674B76E82FC61D70000D3797 /* SpeakWithLexi.app */;
+			productReference = 674B76E82FC61D70000D3797 /* Lexi Languages.app */;
 			productType = "com.apple.product-type.application";
 		};
 		674B76F82FC61D71000D3797 /* LexiTests */ = {
@@ -315,7 +315,7 @@
 				);
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = net.skyspa.Lexi;
-				PRODUCT_NAME = SpeakWithLexi;
+				PRODUCT_NAME = "Lexi Languages";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -351,7 +351,7 @@
 				);
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = net.skyspa.Lexi;
-				PRODUCT_NAME = SpeakWithLexi;
+				PRODUCT_NAME = "Lexi Languages";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
