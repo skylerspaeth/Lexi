@@ -19,6 +19,11 @@
 "home.cardsInDeck.title" = "Cards";
 "home.cardsInDeck.count" = "%lld cards";
 "home.dueToday.title" = "Due Today";
+"home.newCards.title" = "New";
+
+"practice.empty.title" = "Nothing to Practice";
+"practice.showAnswer.title" = "Show Answer";
+"practice.noAnswer.title" = "No answer";
 
 "addWord.front.title" = "Word or phrase";
 "addWord.front.prompt" = "What did you just learn?";

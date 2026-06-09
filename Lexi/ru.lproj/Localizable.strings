@@ -19,6 +19,11 @@
 "home.cardsInDeck.title" = "Карточки";
 "home.cardsInDeck.count" = "%lld карточек";
 "home.dueToday.title" = "Сегодня к повторению";
+"home.newCards.title" = "Новые";
+
+"practice.empty.title" = "Повторять нечего";
+"practice.showAnswer.title" = "Показать ответ";
+"practice.noAnswer.title" = "Нет ответа";
 
 "addWord.front.title" = "Слово или фраза";
 "addWord.front.prompt" = "Что вы только что выучили?";

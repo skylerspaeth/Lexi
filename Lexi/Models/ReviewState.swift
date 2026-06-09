@@ -87,4 +87,39 @@ final class ReviewState {
             updatedAt = Date()
         }
     }
+
+    var snapshot: ReviewStateSnapshot {
+        ReviewStateSnapshot(
+            phase: phase,
+            dueAt: dueAt,
+            learningStepIndex: learningStepIndex,
+            isBuried: isBuried,
+            buriedUntil: buriedUntil,
+            isSuspended: isSuspended,
+            stability: stability,
+            difficulty: difficulty,
+            elapsedDays: elapsedDays,
+            scheduledDays: scheduledDays,
+            reps: reps,
+            lapses: lapses,
+            lastReviewedAt: lastReviewedAt
+        )
+    }
+
+    func apply(_ snapshot: ReviewStateSnapshot, updatedAt: Date = Date()) {
+        phaseRawValue = snapshot.phase.rawValue
+        dueAt = snapshot.dueAt
+        learningStepIndex = snapshot.learningStepIndex
+        isBuried = snapshot.isBuried
+        buriedUntil = snapshot.buriedUntil
+        isSuspended = snapshot.isSuspended
+        stability = snapshot.stability
+        difficulty = snapshot.difficulty
+        elapsedDays = snapshot.elapsedDays
+        scheduledDays = snapshot.scheduledDays
+        reps = snapshot.reps
+        lapses = snapshot.lapses
+        lastReviewedAt = snapshot.lastReviewedAt
+        self.updatedAt = updatedAt
+    }
 }

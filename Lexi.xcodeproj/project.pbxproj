@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		66E2D413544D40EE998B7A5E /* FSRS in Frameworks */ = {isa = PBXBuildFile; productRef = 8F89A98C8EF045538233A409 /* FSRS */; };
 		67E902A72FC8039000545029 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 67E902A62FC8039000545029 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
@@ -70,6 +71,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				66E2D413544D40EE998B7A5E /* FSRS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +133,7 @@
 			);
 			name = Lexi;
 			packageProductDependencies = (
+				8F89A98C8EF045538233A409 /* FSRS */,
 			);
 			productName = Lexi;
 			productReference = 674B76E82FC61D70000D3797 /* Lexi Languages.app */;
@@ -215,6 +218,9 @@
 			);
 			mainGroup = 674B76DF2FC61D70000D3797;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 674B76E92FC61D70000D3797 /* Products */;
 			projectDirPath = "";
@@ -503,7 +509,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexi";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexi Languages.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexi Languages";
 			};
 			name = Debug;
 		};
@@ -525,7 +531,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexi";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexi Languages.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexi Languages";
 			};
 			name = Release;
 		};
@@ -609,6 +615,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/open-spaced-repetition/swift-fsrs.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8F89A98C8EF045538233A409 /* FSRS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */;
+			productName = FSRS;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 674B76E02FC61D70000D3797 /* Project object */;
 }
