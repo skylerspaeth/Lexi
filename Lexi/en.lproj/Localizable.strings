@@ -3,6 +3,7 @@
 "addWord.title" = "Add Word";
 "practice.title" = "Practice";
 "decks.title" = "Decks";
+"cards.title" = "Cards";
 "settings.title" = "Settings";
 
 "decks.defaultName" = "My Words";
@@ -11,14 +12,25 @@
 "decks.manage.title" = "Manage Decks";
 "decks.add.title" = "Add Deck";
 "decks.rename.title" = "Rename Deck";
+"decks.delete.title" = "Delete Deck";
+"decks.delete.confirmation.title" = "Delete Deck?";
+"decks.delete.confirmation.message" = "This removes the deck and its cards from Lexi. Review history is kept.";
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
 "decks.activeIndicator" = "Active";
+
+"cards.delete.title" = "Delete Card";
+"cards.empty.title" = "No Cards";
 
 "home.activeDeck.title" = "Active Deck";
 "home.cardsInDeck.title" = "Cards";
 "home.cardsInDeck.count" = "%lld cards";
 "home.dueToday.title" = "Due Today";
+"home.newCards.title" = "New";
+
+"practice.empty.title" = "Nothing to Practice";
+"practice.showAnswer.title" = "Show Answer";
+"practice.noAnswer.title" = "No answer";
 
 "addWord.front.title" = "Word or phrase";
 "addWord.front.prompt" = "What did you just learn?";
@@ -27,10 +39,22 @@
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
+"action.delete" = "Delete";
 "action.saved" = "Saved";
 
+"settings.debug.title" = "Debug";
+"settings.debugMode.title" = "Debug Mode";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
+
+"debug.fsrs.phase.title" = "Phase";
+"debug.fsrs.due.title" = "Due";
+"debug.fsrs.scheduledDays.title" = "Scheduled Days";
+"debug.fsrs.reps.title" = "Reps";
+"debug.fsrs.lapses.title" = "Lapses";
+"debug.fsrs.stability.title" = "Stability";
+"debug.fsrs.difficulty.title" = "Difficulty";
+"debug.fsrs.retrievability.title" = "Retrievability";
 
 "accessibility.addDeck" = "Add deck";
 "accessibility.currentDeck" = "Current deck: %@";

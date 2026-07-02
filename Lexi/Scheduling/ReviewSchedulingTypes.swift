@@ -115,6 +115,7 @@ nonisolated struct ReviewEventDraft: Sendable {
     var schedulerKind: SchedulerKind
     var schedulerVersion: String?
     var reviewedAt: Date
+    var elapsedDays: Int
     var previousState: ReviewStateSnapshot?
     var resultingState: ReviewStateSnapshot
 }

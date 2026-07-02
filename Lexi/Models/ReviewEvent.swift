@@ -17,6 +17,7 @@ final class ReviewEvent {
     var schedulerKindRawValue: String = SchedulerKind.fsrs.rawValue
     var schedulerVersion: String?
     var reviewedAt: Date = Date()
+    var elapsedDays: Int = 0
     var previousStateData: Data?
     var resultingStateData: Data?
     var createdAt: Date = Date()
@@ -29,6 +30,7 @@ final class ReviewEvent {
         schedulerKind: SchedulerKind = .fsrs,
         schedulerVersion: String? = nil,
         reviewedAt: Date = Date(),
+        elapsedDays: Int = 0,
         previousState: ReviewStateSnapshot? = nil,
         resultingState: ReviewStateSnapshot? = nil,
         createdAt: Date = Date()
@@ -40,9 +42,25 @@ final class ReviewEvent {
         self.schedulerKindRawValue = schedulerKind.rawValue
         self.schedulerVersion = schedulerVersion
         self.reviewedAt = reviewedAt
+        self.elapsedDays = elapsedDays
         self.previousStateData = previousState.map(ModelCoding.encode)
         self.resultingStateData = resultingState.map(ModelCoding.encode)
         self.createdAt = createdAt
+    }
+
+    convenience init(draft: ReviewEventDraft, createdAt: Date = Date()) {
+        self.init(
+            deckID: draft.deckID,
+            cardID: draft.cardID,
+            rating: draft.rating,
+            schedulerKind: draft.schedulerKind,
+            schedulerVersion: draft.schedulerVersion,
+            reviewedAt: draft.reviewedAt,
+            elapsedDays: draft.elapsedDays,
+            previousState: draft.previousState,
+            resultingState: draft.resultingState,
+            createdAt: createdAt
+        )
     }
 
     var rating: ReviewRating {

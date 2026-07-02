@@ -13,12 +13,13 @@ struct DecksView: View {
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @State private var editor: DeckEditorState?
+    @State private var deckPendingDeletion: Deck?
 
     var body: some View {
         List {
             ForEach(availableDecks) { deck in
-                Button {
-                    try? LexiDataService.setActiveDeck(deck, in: modelContext)
+                NavigationLink {
+                    DeckCardsView(deck: deck)
                 } label: {
                     HStack(spacing: 12) {
                         Text(deck.emoji)
@@ -43,12 +44,30 @@ struct DecksView: View {
                     } label: {
                         Label(AppStrings.renameDeckTitle, systemImage: "pencil")
                     }
+
+                    Button(role: .destructive) {
+                        deckPendingDeletion = deck
+                    } label: {
+                        Label(AppStrings.deleteDeckTitle, systemImage: "trash")
+                    }
                 }
                 .contextMenu {
+                    Button {
+                        try? LexiDataService.setActiveDeck(deck, in: modelContext)
+                    } label: {
+                        Label(AppStrings.activeDeckTitle, systemImage: "checkmark.circle")
+                    }
+
                     Button {
                         editor = .rename(deck)
                     } label: {
                         Label(AppStrings.renameDeckTitle, systemImage: "pencil")
+                    }
+
+                    Button(role: .destructive) {
+                        deckPendingDeletion = deck
+                    } label: {
+                        Label(AppStrings.deleteDeckTitle, systemImage: "trash")
                     }
                 }
             }
@@ -73,6 +92,21 @@ struct DecksView: View {
                 save(editor: editor, name: name, emoji: emoji)
             }
         }
+        .alert(
+            AppStrings.deleteDeckConfirmationTitle,
+            isPresented: isShowingDeleteConfirmation,
+            presenting: deckPendingDeletion
+        ) { deck in
+            Button(AppStrings.deleteTitle, role: .destructive) {
+                delete(deck)
+            }
+
+            Button(AppStrings.cancelTitle, role: .cancel) {
+                deckPendingDeletion = nil
+            }
+        } message: { _ in
+            Text(AppStrings.deleteDeckConfirmationMessage)
+        }
     }
 
     private var availableDecks: [Deck] {
@@ -94,6 +128,24 @@ struct DecksView: View {
             }
         } catch {
         }
+    }
+
+    private var isShowingDeleteConfirmation: Binding<Bool> {
+        Binding {
+            deckPendingDeletion != nil
+        } set: { isShowing in
+            if !isShowing {
+                deckPendingDeletion = nil
+            }
+        }
+    }
+
+    private func delete(_ deck: Deck) {
+        do {
+            try LexiDataService.deleteDeck(deck, in: modelContext)
+        } catch {
+        }
+        deckPendingDeletion = nil
     }
 }
 

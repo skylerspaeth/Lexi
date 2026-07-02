@@ -1,0 +1,82 @@
+"app.name" = "Лекси";
+
+"addWord.title" = "Добавить слово";
+"practice.title" = "Практика";
+"decks.title" = "Колоды";
+"cards.title" = "Карточки";
+"settings.title" = "Настройки";
+
+"decks.defaultName" = "Мои слова";
+"decks.empty.title" = "Нет колод";
+"decks.empty.available" = "Колоды отсутствуют";
+"decks.manage.title" = "Управление колодами";
+"decks.add.title" = "Добавить колоду";
+"decks.rename.title" = "Переименовать колоду";
+"decks.delete.title" = "Удалить колоду";
+"decks.delete.confirmation.title" = "Удалить колоду?";
+"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";
+"decks.name.title" = "Название";
+"decks.emoji.title" = "Эмодзи";
+"decks.activeIndicator" = "Активная";
+
+"cards.delete.title" = "Удалить карточку";
+"cards.empty.title" = "Нет карточек";
+
+"home.activeDeck.title" = "Активная колода";
+"home.cardsInDeck.title" = "Карточки";
+"home.cardsInDeck.count" = "%lld карточек";
+"home.dueToday.title" = "Сегодня к повторению";
+"home.newCards.title" = "Новые";
+
+"practice.empty.title" = "Повторять нечего";
+"practice.showAnswer.title" = "Показать ответ";
+"practice.noAnswer.title" = "Нет ответа";
+
+"addWord.front.title" = "Слово или фраза";
+"addWord.front.prompt" = "Что вы только что выучили?";
+"addWord.back.title" = "Перевод или заметка";
+"addWord.back.prompt" = "Необязательно";
+
+"action.save" = "Сохранить";
+"action.cancel" = "Отмена";
+"action.delete" = "Удалить";
+"action.saved" = "Сохранено";
+
+"settings.debug.title" = "Отладка";
+"settings.debugMode.title" = "Режим отладки";
+"settings.icloudSync.title" = "Синхронизация iCloud";
+"settings.syncStatus.title" = "Статус";
+
+"debug.fsrs.phase.title" = "Фаза";
+"debug.fsrs.due.title" = "Срок";
+"debug.fsrs.scheduledDays.title" = "Дней";
+"debug.fsrs.reps.title" = "Повторы";
+"debug.fsrs.lapses.title" = "Ошибки";
+"debug.fsrs.stability.title" = "Стабильность";
+"debug.fsrs.difficulty.title" = "Сложность";
+"debug.fsrs.retrievability.title" = "Вспоминаемость";
+
+"accessibility.addDeck" = "Добавить колоду";
+"accessibility.currentDeck" = "Текущая колода: %@";
+"accessibility.renameDeck" = "Переименовать колоду";
+"accessibility.settings" = "Настройки";
+"accessibility.switchDeck" = "Переключить колоду";
+
+"labelSlot.target.title" = "Цель";
+"labelSlot.target.prompt" = "Слово или фраза";
+"labelSlot.meaning.title" = "Значение";
+"labelSlot.meaning.prompt" = "Значение";
+"labelSlot.context.title" = "Контекст";
+"labelSlot.context.prompt" = "Пример или заметка";
+
+"reviewRating.again.title" = "Снова";
+"reviewRating.hard.title" = "Сложно";
+"reviewRating.good.title" = "Хорошо";
+"reviewRating.easy.title" = "Легко";
+
+"syncStatus.unavailable.title" = "Не настроено";
+"syncStatus.disabled.title" = "Выключено";
+"syncStatus.waiting.title" = "Ожидание";
+"syncStatus.syncing.title" = "Синхронизация";
+"syncStatus.synced.title" = "Актуально";
+"syncStatus.issue.title" = "Ошибка";

@@ -11,6 +11,7 @@ import SwiftUI
 struct HomeView: View {
     @Query private var decks: [Deck]
     @Query private var cards: [Card]
+    @Query private var reviewStates: [ReviewState]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @State private var isShowingDecks = false
@@ -81,7 +82,8 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
                 metric(AppStrings.cardsInDeckTitle, value: "\(activeCardCount)")
-                metric(AppStrings.dueTodayTitle, value: "0")
+                metric(AppStrings.dueTodayTitle, value: "\(practiceCounts.dueToday)")
+                metric(AppStrings.newCardsTitle, value: "\(practiceCounts.newCardsAvailable)")
             }
         }
         .padding(16)
@@ -100,7 +102,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .glassEffect(.regular, in: .rect(cornerRadius: 24))
     }
 
     private var deckMenu: some View {
@@ -163,6 +165,14 @@ struct HomeView: View {
 
     private var activeCardCount: Int {
         LexiDataService.activeCards(in: cards, for: activeDeck).count
+    }
+
+    private var practiceCounts: PracticeCounts {
+        PracticeQueueService.counts(
+            cards: cards,
+            reviewStates: reviewStates,
+            deck: activeDeck
+        )
     }
 }
 

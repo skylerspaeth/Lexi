@@ -1,0 +1,222 @@
+//
+//  PracticeQueueService.swift
+//  Lexi
+//
+//  Created by Skyler Spaeth on 6/7/26.
+//
+
+import Foundation
+import SwiftData
+
+enum PracticeQueueItemKind: Equatable, Sendable {
+    case due
+    case new
+}
+
+struct PracticeQueueItem: Identifiable {
+    var id: UUID { cardID }
+
+    let deckID: UUID
+    let cardID: UUID
+    let card: Card
+    let reviewState: ReviewState?
+    let kind: PracticeQueueItemKind
+}
+
+struct PracticeCounts: Equatable, Sendable {
+    var dueNow: Int
+    var dueToday: Int
+    var newCardsAvailable: Int
+
+    var availableNow: Int {
+        dueNow + newCardsAvailable
+    }
+}
+
+enum PracticeQueueService {
+    @MainActor
+    static func queue(
+        for deck: Deck?,
+        in context: ModelContext,
+        now: Date = Date(),
+        limit: Int? = nil
+    ) throws -> [PracticeQueueItem] {
+        let cards = try context.fetch(FetchDescriptor<Card>())
+        let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
+        return queue(
+            cards: cards,
+            reviewStates: reviewStates,
+            deck: deck,
+            now: now,
+            limit: limit
+        )
+    }
+
+    @MainActor
+    static func counts(
+        for deck: Deck?,
+        in context: ModelContext,
+        now: Date = Date()
+    ) throws -> PracticeCounts {
+        let cards = try context.fetch(FetchDescriptor<Card>())
+        let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
+        return counts(cards: cards, reviewStates: reviewStates, deck: deck, now: now)
+    }
+
+    static func queue(
+        cards: [Card],
+        reviewStates: [ReviewState],
+        deck: Deck?,
+        now: Date = Date(),
+        limit: Int? = nil
+    ) -> [PracticeQueueItem] {
+        guard let deck else { return [] }
+
+        let activeCards = LexiDataService.activeCards(in: cards, for: deck)
+        let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
+
+        let dueItems = activeCards.compactMap { card -> PracticeQueueItem? in
+            let state = statesByCardID[card.id]
+            guard isDueNow(state, now: now) else { return nil }
+
+            return PracticeQueueItem(
+                deckID: deck.id,
+                cardID: card.id,
+                card: card,
+                reviewState: state,
+                kind: .due
+            )
+        }
+        .sorted { lhs, rhs in
+            compareDue(lhs: lhs, rhs: rhs)
+        }
+
+        let newItems = activeCards.compactMap { card -> PracticeQueueItem? in
+            let state = statesByCardID[card.id]
+            guard isNewAndAvailable(state, now: now) else { return nil }
+
+            return PracticeQueueItem(
+                deckID: deck.id,
+                cardID: card.id,
+                card: card,
+                reviewState: state,
+                kind: .new
+            )
+        }
+        .sorted { lhs, rhs in
+            compareNew(lhs: lhs, rhs: rhs)
+        }
+
+        let items = dueItems + newItems
+        guard let limit else { return items }
+        return Array(items.prefix(limit))
+    }
+
+    static func counts(
+        cards: [Card],
+        reviewStates: [ReviewState],
+        deck: Deck?,
+        now: Date = Date()
+    ) -> PracticeCounts {
+        guard let deck else {
+            return PracticeCounts(dueNow: 0, dueToday: 0, newCardsAvailable: 0)
+        }
+
+        let activeCards = LexiDataService.activeCards(in: cards, for: deck)
+        let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
+        let endOfToday = Calendar.current.endOfDay(for: now)
+
+        return activeCards.reduce(
+            into: PracticeCounts(dueNow: 0, dueToday: 0, newCardsAvailable: 0)
+        ) { counts, card in
+            let state = statesByCardID[card.id]
+
+            if isDueNow(state, now: now) {
+                counts.dueNow += 1
+            }
+
+            if isDue(state, through: endOfToday, now: now) {
+                counts.dueToday += 1
+            }
+
+            if isNewAndAvailable(state, now: now) {
+                counts.newCardsAvailable += 1
+            }
+        }
+    }
+
+    private static func latestStatesByCardID(
+        _ states: [ReviewState],
+        deckID: UUID
+    ) -> [UUID: ReviewState] {
+        let activeStates = states
+            .filter { $0.deckID == deckID && $0.deletedAt == nil }
+            .sorted { $0.updatedAt > $1.updatedAt }
+
+        return activeStates.reduce(into: [UUID: ReviewState]()) { result, state in
+            guard result[state.cardID] == nil else { return }
+            result[state.cardID] = state
+        }
+    }
+
+    private static func isDueNow(_ state: ReviewState?, now: Date) -> Bool {
+        isDue(state, through: now, now: now)
+    }
+
+    private static func isDue(_ state: ReviewState?, through dueThreshold: Date, now: Date) -> Bool {
+        guard let state else { return false }
+        guard state.phase != .new else { return false }
+        guard isAvailable(state, now: now) else { return false }
+        guard let dueAt = state.dueAt else { return false }
+        return dueAt <= dueThreshold
+    }
+
+    private static func isNewAndAvailable(_ state: ReviewState?, now: Date) -> Bool {
+        guard let state else { return true }
+        guard state.phase == .new else { return false }
+        return isAvailable(state, now: now)
+    }
+
+    private static func isAvailable(_ state: ReviewState, now: Date) -> Bool {
+        guard !state.isSuspended else { return false }
+
+        if state.isBuried {
+            guard let buriedUntil = state.buriedUntil else { return false }
+            return buriedUntil <= now
+        }
+
+        return true
+    }
+
+    private static func compareDue(lhs: PracticeQueueItem, rhs: PracticeQueueItem) -> Bool {
+        let lhsDueAt = lhs.reviewState?.dueAt ?? .distantFuture
+        let rhsDueAt = rhs.reviewState?.dueAt ?? .distantFuture
+
+        if lhsDueAt != rhsDueAt {
+            return lhsDueAt < rhsDueAt
+        }
+
+        return compareNew(lhs: lhs, rhs: rhs)
+    }
+
+    private static func compareNew(lhs: PracticeQueueItem, rhs: PracticeQueueItem) -> Bool {
+        let lhsOrder = lhs.reviewState?.dailyOrder ?? 0
+        let rhsOrder = rhs.reviewState?.dailyOrder ?? 0
+
+        if lhsOrder != rhsOrder {
+            return lhsOrder < rhsOrder
+        }
+
+        return lhs.card.createdAt < rhs.card.createdAt
+    }
+}
+
+private extension Calendar {
+    func endOfDay(for date: Date) -> Date {
+        guard let endOfDay = self.date(byAdding: DateComponents(day: 1, second: -1), to: startOfDay(for: date)) else {
+            return date
+        }
+
+        return endOfDay
+    }
+}
