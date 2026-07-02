@@ -5,6 +5,7 @@
 //  Created by Skyler Spaeth on 5/26/26.
 //
 
+import SwiftData
 import SwiftUI
 
 struct PracticeView: View {

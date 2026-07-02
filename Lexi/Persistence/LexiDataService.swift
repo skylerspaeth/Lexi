@@ -49,11 +49,55 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func deleteDeck(_ deck: Deck, in context: ModelContext) throws {
+        guard deck.deletedAt == nil else { return }
+
+        let deletedAt = Date()
+        deck.deletedAt = deletedAt
+        deck.updatedAt = deletedAt
+
+        let cards = try context.fetch(FetchDescriptor<Card>())
+        let deckCards = cards.filter { card in
+            card.deckID == deck.id || card.deck?.id == deck.id
+        }
+        for card in deckCards {
+            softDelete(card, deletedAt: deletedAt)
+        }
+
+        let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
+        for state in reviewStates where state.deckID == deck.id {
+            state.deletedAt = deletedAt
+            state.updatedAt = deletedAt
+        }
+
+        let assets = try context.fetch(FetchDescriptor<CardAsset>())
+        for asset in assets where asset.deckID == deck.id {
+            asset.deletedAt = deletedAt
+            asset.updatedAt = deletedAt
+        }
+
+        let settings = try settings(in: context)
+        if settings.activeDeckID == deck.id {
+            let remainingDeck = try activeDecks(in: context).first { $0.id != deck.id }
+            settings.activeDeckID = remainingDeck?.id
+            settings.updatedAt = deletedAt
+        }
+
+        try context.save()
+    }
+
     static func setActiveDeck(_ deck: Deck, in context: ModelContext) throws {
         guard deck.deletedAt == nil else { return }
 
         let settings = try settings(in: context)
         settings.activeDeckID = deck.id
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
+    static func setDebugModeEnabled(_ isEnabled: Bool, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.isDebugModeEnabled = isEnabled
         settings.updatedAt = Date()
         try context.save()
     }
@@ -82,6 +126,28 @@ enum LexiDataService {
         deck.updatedAt = Date()
         try context.save()
         return card
+    }
+
+    static func deleteCard(_ card: Card, in context: ModelContext) throws {
+        guard card.deletedAt == nil else { return }
+
+        let deletedAt = Date()
+        softDelete(card, deletedAt: deletedAt)
+
+        let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
+        for state in reviewStates where state.cardID == card.id {
+            state.deletedAt = deletedAt
+            state.updatedAt = deletedAt
+        }
+
+        let assets = try context.fetch(FetchDescriptor<CardAsset>())
+        for asset in assets where asset.cardID == card.id {
+            asset.deletedAt = deletedAt
+            asset.updatedAt = deletedAt
+        }
+
+        card.deck?.updatedAt = deletedAt
+        try context.save()
     }
 
     static func activeDeck(from decks: [Deck], settings: [AppSettings]) -> Deck? {
@@ -114,6 +180,11 @@ enum LexiDataService {
 
     private static func activeDecks(in context: ModelContext) throws -> [Deck] {
         try context.fetch(FetchDescriptor<Deck>()).filter { $0.deletedAt == nil }
+    }
+
+    private static func softDelete(_ card: Card, deletedAt: Date) {
+        card.deletedAt = deletedAt
+        card.updatedAt = deletedAt
     }
 
     private static func sanitizedName(_ name: String, fallback: String) -> String {

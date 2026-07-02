@@ -3,6 +3,7 @@
 "addWord.title" = "Добавить слово";
 "practice.title" = "Практика";
 "decks.title" = "Колоды";
+"cards.title" = "Карточки";
 "settings.title" = "Настройки";
 
 "decks.defaultName" = "Мои слова";
@@ -11,9 +12,15 @@
 "decks.manage.title" = "Управление колодами";
 "decks.add.title" = "Добавить колоду";
 "decks.rename.title" = "Переименовать колоду";
+"decks.delete.title" = "Удалить колоду";
+"decks.delete.confirmation.title" = "Удалить колоду?";
+"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.activeIndicator" = "Активная";
+
+"cards.delete.title" = "Удалить карточку";
+"cards.empty.title" = "Нет карточек";
 
 "home.activeDeck.title" = "Активная колода";
 "home.cardsInDeck.title" = "Карточки";
@@ -32,10 +39,22 @@
 
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
+"action.delete" = "Удалить";
 "action.saved" = "Сохранено";
 
+"settings.debug.title" = "Отладка";
+"settings.debugMode.title" = "Режим отладки";
 "settings.icloudSync.title" = "Синхронизация iCloud";
 "settings.syncStatus.title" = "Статус";
+
+"debug.fsrs.phase.title" = "Фаза";
+"debug.fsrs.due.title" = "Срок";
+"debug.fsrs.scheduledDays.title" = "Дней";
+"debug.fsrs.reps.title" = "Повторы";
+"debug.fsrs.lapses.title" = "Ошибки";
+"debug.fsrs.stability.title" = "Стабильность";
+"debug.fsrs.difficulty.title" = "Сложность";
+"debug.fsrs.retrievability.title" = "Вспоминаемость";
 
 "accessibility.addDeck" = "Добавить колоду";
 "accessibility.currentDeck" = "Текущая колода: %@";
