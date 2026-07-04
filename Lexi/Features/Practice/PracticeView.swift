@@ -39,6 +39,15 @@ struct PracticeView: View {
         .task(id: activeDeckID) {
             loadQueue()
         }
+        .safeAreaInset(edge: .bottom) {
+            if isAnswerRevealed, let item = currentItem {
+                ratingButtons(for: item)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 8)
+                    .padding(.bottom, 48)
+                    .background(.bar)
+            }
+        }
     }
 
     @ViewBuilder
@@ -57,8 +66,6 @@ struct PracticeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-
-                ratingButtons(for: item)
             } else {
                 Button {
                     withAnimation(.snappy) {
@@ -81,13 +88,17 @@ struct PracticeView: View {
                 Button {
                     rate(item, rating: rating)
                 } label: {
-                    Label(rating.title, systemImage: iconName(for: rating))
-                        .labelStyle(.titleAndIcon)
+                    Text(rating.title)
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 36) // effectively the height of each button
+                        .foregroundStyle(rating.foregroundColor)
+                        .background(
+                            rating.backgroundColor,
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
             }
         }
     }
@@ -135,19 +146,6 @@ struct PracticeView: View {
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
-        }
-    }
-
-    private func iconName(for rating: ReviewRating) -> String {
-        switch rating {
-        case .again:
-            "arrow.counterclockwise"
-        case .hard:
-            "minus.circle.fill"
-        case .good:
-            "checkmark.circle.fill"
-        case .easy:
-            "bolt.fill"
         }
     }
 }
