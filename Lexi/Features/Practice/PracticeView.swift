@@ -52,32 +52,46 @@ struct PracticeView: View {
 
     @ViewBuilder
     private func reviewCard(for item: PracticeQueueItem) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let cornerRadius: CGFloat = 24
+
+        ZStack {
+            // Front face
             Text(item.card.frontText)
                 .font(.title2.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .padding(18)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .opacity(isAnswerRevealed ? 0 : 1)
 
-            if isAnswerRevealed {
+            // Back face: shows the original word on top, separator, and answer on bottom
+            VStack(alignment: .leading, spacing: 12) {
+                Text(item.card.frontText)
+                    .font(.title3.weight(.semibold))
+
+                Spacer(minLength: 0)
+
+                Divider()
+
                 Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
                     .font(.body)
                     .foregroundStyle(item.card.backText == nil ? .secondary : .primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            } else {
-                Button {
-                    withAnimation(.snappy) {
-                        isAnswerRevealed = true
-                    }
-                } label: {
-                    Label(AppStrings.showAnswerTitle, systemImage: "eye.fill")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                }
-                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(18)
+            .opacity(isAnswerRevealed ? 1 : 0)
+            // Counter-rotate the back content so it's readable when the container flips
+            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+        }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit) // make it a square flashcard
+        .background(
+            .regularMaterial,
+            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .rotation3DEffect(.degrees(isAnswerRevealed ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+        .onTapGesture {
+            withAnimation(.snappy) {
+                isAnswerRevealed.toggle()
             }
         }
     }
