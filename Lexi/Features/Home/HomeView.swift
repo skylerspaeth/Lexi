@@ -79,16 +79,11 @@ struct HomeView: View {
     }
 
     private var deckSummary: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 14) {
-                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
-                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
-                metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
-            }
+        HStack(spacing: 14) {
+            metric(AppStrings.totalTitle, value: "\(activeCardCount)")
+            metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
+            metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
     }
 
     private func metric(_ title: LocalizedStringKey, value: String) -> some View {
