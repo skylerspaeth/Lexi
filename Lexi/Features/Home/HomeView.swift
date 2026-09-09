@@ -83,9 +83,9 @@ struct HomeView: View {
             let practiceCounts = practiceCounts(now: timeline.date)
 
             HStack(spacing: 14) {
-                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
-                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
                 metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
+                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
+                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
             }
         }
     }
