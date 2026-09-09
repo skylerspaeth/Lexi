@@ -17,6 +17,8 @@ struct PracticeView: View {
     @State private var isFlipped = false
     @State private var hasRevealedAnswer = false
     @State private var isAdvancing = false
+    @State private var cardOffset: CGFloat = 0
+    @State private var cardOpacity = 1.0
     @State private var errorMessage: String?
 
     var body: some View {
@@ -24,31 +26,28 @@ struct PracticeView: View {
             VStack(spacing: 18) {
 
                 if let currentItem = currentItem {
-                    if !isAdvancing {
-                        // MARK: - Medium Article Card Flip Implementation
-                        ZStack {
-                            // BACK SIDE (CardOneView from Medium)
-                            CardBackView(isFlipped: $isFlipped, item: currentItem)
-                                .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
-                                .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
+                    // MARK: - Medium Article Card Flip Implementation
+                    ZStack {
+                        // BACK SIDE (CardOneView from Medium)
+                        CardBackView(isFlipped: $isFlipped, item: currentItem)
+                            .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
+                            .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
 
-                            // FRONT SIDE (CardTwoView from Medium)
-                            CardFrontView(isFlipped: $isFlipped, item: currentItem)
-                                .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
-                                .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
-                        }
-                        .onTapGesture {
-                            isFlipped.toggle()
-                            if isFlipped {
-                                hasRevealedAnswer = true
-                            }
-                        }
-                        .padding(.top, 24)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing).combined(with: .opacity),
-                            removal: .move(edge: .leading).combined(with: .opacity)
-                        ))
+                        // FRONT SIDE (CardTwoView from Medium)
+                        CardFrontView(isFlipped: $isFlipped, item: currentItem)
+                            .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
+                            .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
                     }
+                    .onTapGesture {
+                        isFlipped.toggle()
+                        if isFlipped {
+                            hasRevealedAnswer = true
+                        }
+                    }
+                    .padding(.top, 24)
+                    .offset(x: cardOffset)
+                    .opacity(cardOpacity)
+                    .allowsHitTesting(!isAdvancing)
                     
                 } else {
                     ContentUnavailableView(
@@ -170,6 +169,8 @@ struct PracticeView: View {
             isFlipped = false
             hasRevealedAnswer = false
             isAdvancing = false
+            cardOffset = 0
+            cardOpacity = 1
             errorMessage = nil
         } catch {
             queue = []
@@ -188,19 +189,30 @@ struct PracticeView: View {
 
             withAnimation(.easeOut(duration: 0.18)) {
                 isAdvancing = true
+                cardOffset = -1_000
+                cardOpacity = 0
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                withAnimation(.easeIn(duration: 0.18)) {
-                if queue.first?.cardID == item.cardID {
-                    queue.removeFirst()
-                } else {
-                    queue.removeAll { $0.cardID == item.cardID }
+                var transaction = Transaction()
+                transaction.animation = nil
+                withTransaction(transaction) {
+                    if queue.first?.cardID == item.cardID {
+                        queue.removeFirst()
+                    } else {
+                        queue.removeAll { $0.cardID == item.cardID }
+                    }
+
+                    isFlipped = false
+                    hasRevealedAnswer = false
+                    cardOffset = 1_000
+                    cardOpacity = 0
                 }
 
-                isFlipped = false
-                hasRevealedAnswer = false
+                withAnimation(.easeIn(duration: 0.18)) {
                     isAdvancing = false
+                    cardOffset = 0
+                    cardOpacity = 1
                 }
             }
 
