@@ -12,21 +12,54 @@ struct PracticeView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
+
     @State private var queue: [PracticeQueueItem] = []
-    @State private var isAnswerRevealed = false
+    @State private var isFlipped = false
+    @State private var hasRevealedAnswer = false
+    @State private var isAdvancing = false
+    @State private var cardOffset: CGFloat = 0
+    @State private var cardOpacity = 1.0
     @State private var errorMessage: String?
+    @State private var ratingIntervals: [ReviewRating: String] = [:]
+    @State private var ratingPreviewedAt: Date?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                if let currentItem {
-                    reviewCard(for: currentItem)
+
+                if let currentItem = currentItem {
+                    // MARK: - Medium Article Card Flip Implementation
+                    ZStack {
+                        // BACK SIDE (CardOneView from Medium)
+                        CardBackView(isFlipped: $isFlipped, item: currentItem)
+                            .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
+                            .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
+
+                        // FRONT SIDE (CardTwoView from Medium)
+                        CardFrontView(isFlipped: $isFlipped, item: currentItem)
+                            .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
+                            .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
+                    }
+                    .onTapGesture {
+                        isFlipped.toggle()
+                        if isFlipped {
+                            hasRevealedAnswer = true
+                        }
+                    }
+                    .padding(.top, 24)
+                    .offset(x: cardOffset)
+                    .opacity(cardOpacity)
+                    .allowsHitTesting(!isAdvancing)
+                    
                 } else {
-                    ContentUnavailableView(AppStrings.practiceEmptyTitle, systemImage: "checkmark.circle")
-                        .padding(.top, 48)
+                    ContentUnavailableView(
+                        AppStrings.practiceEmptyTitle,
+                        systemImage: "checkmark.circle"
+                    )
+                    .padding(.top, 48)
                 }
 
-                if let errorMessage {
+                if let errorMessage = errorMessage {
                     Text(errorMessage)
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.red)
@@ -34,13 +67,14 @@ struct PracticeView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle(AppStrings.practiceTitle)
         .task(id: activeDeckID) {
             loadQueue()
         }
         .safeAreaInset(edge: .bottom) {
-            if isAnswerRevealed, let item = currentItem {
+            if hasRevealedAnswer, !isAdvancing, let item = currentItem {
                 ratingButtons(for: item)
                     .padding(.horizontal, 8)
                     .padding(.top, 8)
@@ -50,37 +84,51 @@ struct PracticeView: View {
         }
     }
 
-    @ViewBuilder
-    private func reviewCard(for item: PracticeQueueItem) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(item.card.frontText)
-                .font(.title2.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    // MARK: - Front / Back Surfaces
 
-            if isAnswerRevealed {
-                Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .font(.body)
-                    .foregroundStyle(item.card.backText == nil ? .secondary : .primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            } else {
-                Button {
-                    withAnimation(.snappy) {
-                        isAnswerRevealed = true
-                    }
-                } label: {
-                    Label(AppStrings.showAnswerTitle, systemImage: "eye.fill")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                }
-                .buttonStyle(.borderedProminent)
+    private struct CardFrontView: View {
+        @Binding var isFlipped: Bool
+        let item: PracticeQueueItem
+
+        var body: some View {
+            ZStack {
+                Rectangle()
+                    .fill(.gray)
+                    .cornerRadius(12)
+                    .shadow(radius: 8)
+                
+                Text(item.card.frontText)
+                    .foregroundStyle(.white)
+                    .font(.largeTitle)
+                    .multilineTextAlignment(.center)
+                    .padding(16)
             }
+            .frame(width: 300, height: 400)
         }
     }
+
+    private struct CardBackView: View {
+        @Binding var isFlipped: Bool
+        let item: PracticeQueueItem
+
+        var body: some View {
+            ZStack {
+                Rectangle()
+                    .fill(.white)
+                    .cornerRadius(12)
+                    .shadow(radius: 8)
+                
+                Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
+                    .foregroundStyle(.black)
+                    .font(.largeTitle)
+                    .multilineTextAlignment(.center)
+                    .padding(16)
+            }
+            .frame(width: 270, height: 400)
+        }
+    }
+
+    // MARK: - Rating Buttons
 
     private func ratingButtons(for item: PracticeQueueItem) -> some View {
         HStack(spacing: 8) {
@@ -88,10 +136,17 @@ struct PracticeView: View {
                 Button {
                     rate(item, rating: rating)
                 } label: {
-                    Text(rating.title)
-                        .font(.subheadline.weight(.semibold))
+                    VStack(spacing: 3) {
+                        Text(rating.title)
+                            .font(.subheadline.weight(.semibold))
+
+                        if let interval = ratingIntervals[rating] {
+                            Text(interval)
+                                .font(.caption.weight(.medium))
+                        }
+                    }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 36) // effectively the height of each button
+                        .padding(.vertical, 28)
                         .foregroundStyle(rating.foregroundColor)
                         .background(
                             rating.backgroundColor,
@@ -102,6 +157,8 @@ struct PracticeView: View {
             }
         }
     }
+
+    // MARK: - Data
 
     private var activeDeck: Deck? {
         LexiDataService.activeDeck(from: decks, settings: settings)
@@ -118,12 +175,45 @@ struct PracticeView: View {
     private func loadQueue() {
         do {
             queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext)
-            isAnswerRevealed = false
+            updateRatingPreviews()
+            isFlipped = false
+            hasRevealedAnswer = false
+            isAdvancing = false
+            cardOffset = 0
+            cardOpacity = 1
             errorMessage = nil
         } catch {
             queue = []
+            ratingIntervals = [:]
+            ratingPreviewedAt = nil
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func updateRatingPreviews() {
+        guard let item = currentItem else {
+            ratingIntervals = [:]
+            ratingPreviewedAt = nil
+            return
+        }
+
+        let reviewedAt = Date()
+        let input = ReviewSchedulingInput(
+            deckID: item.deckID,
+            cardID: item.cardID,
+            currentState: item.reviewState?.snapshot,
+            reviewedAt: reviewedAt
+        )
+        let scheduler = FSRSSchedulerService()
+
+        ratingIntervals = ReviewRating.allCases.reduce(into: [:]) { intervals, rating in
+            guard let dueAt = try? scheduler.previewDueDate(input: input, rating: rating),
+                  let interval = ReviewIntervalFormatter.string(from: reviewedAt, to: dueAt) else {
+                return
+            }
+            intervals[rating] = interval
+        }
+        ratingPreviewedAt = reviewedAt
     }
 
     private func rate(_ item: PracticeQueueItem, rating: ReviewRating) {
@@ -132,17 +222,41 @@ struct PracticeView: View {
                 card: item.card,
                 reviewState: item.reviewState,
                 rating: rating,
+                reviewedAt: ratingPreviewedAt ?? Date(),
                 in: modelContext
             )
 
-            withAnimation(.snappy) {
-                if queue.first?.cardID == item.cardID {
-                    queue.removeFirst()
-                } else {
-                    queue.removeAll { $0.cardID == item.cardID }
-                }
-                isAnswerRevealed = false
+            withAnimation(.easeOut(duration: 0.18)) {
+                isAdvancing = true
+                cardOffset = -1_000
+                cardOpacity = 0
             }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                var transaction = Transaction()
+                transaction.animation = nil
+                withTransaction(transaction) {
+                    if queue.first?.cardID == item.cardID {
+                        queue.removeFirst()
+                    } else {
+                        queue.removeAll { $0.cardID == item.cardID }
+                    }
+
+                    updateRatingPreviews()
+
+                    isFlipped = false
+                    hasRevealedAnswer = false
+                    cardOffset = 1_000
+                    cardOpacity = 0
+                }
+
+                withAnimation(.easeIn(duration: 0.18)) {
+                    isAdvancing = false
+                    cardOffset = 0
+                    cardOpacity = 1
+                }
+            }
+
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
