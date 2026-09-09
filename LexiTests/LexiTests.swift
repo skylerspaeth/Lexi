@@ -247,15 +247,19 @@ struct LexiTests {
         #expect(queue.last?.kind == .new)
     }
 
-    @Test func dueFilteringSeparatesDueNowDueTodayAndNewCards() throws {
+    @Test func dueFilteringSeparatesNowAndLaterToday() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
 
         let dueNowCard = try LexiDataService.createCard(front: "uno", back: nil, deck: deck, in: context)
-        let dueTodayCard = try LexiDataService.createCard(front: "dos", back: nil, deck: deck, in: context)
+        let laterTodayCard = try LexiDataService.createCard(front: "dos", back: nil, deck: deck, in: context)
         let futureCard = try LexiDataService.createCard(front: "tres", back: nil, deck: deck, in: context)
-        _ = try LexiDataService.createCard(front: "cuatro", back: nil, deck: deck, in: context)
+        let newCard = try LexiDataService.createCard(front: "cuatro", back: nil, deck: deck, in: context)
+        let buriedReviewCard = try LexiDataService.createCard(front: "cinco", back: nil, deck: deck, in: context)
+        let buriedNewCard = try LexiDataService.createCard(front: "seis", back: nil, deck: deck, in: context)
+        let suspendedCard = try LexiDataService.createCard(front: "siete", back: nil, deck: deck, in: context)
+        let indefinitelyBuriedCard = try LexiDataService.createCard(front: "ocho", back: nil, deck: deck, in: context)
 
         configureReviewState(
             try reviewState(for: dueNowCard, in: context),
@@ -264,7 +268,7 @@ struct LexiTests {
             reviewedAt: now.addingTimeInterval(-86_400)
         )
         configureReviewState(
-            try reviewState(for: dueTodayCard, in: context),
+            try reviewState(for: laterTodayCard, in: context),
             phase: .review,
             dueAt: now.addingTimeInterval(3_600),
             reviewedAt: now.addingTimeInterval(-86_400)
@@ -275,6 +279,37 @@ struct LexiTests {
             dueAt: now.addingTimeInterval(172_800),
             reviewedAt: now.addingTimeInterval(-86_400)
         )
+        let buriedReviewState = try reviewState(for: buriedReviewCard, in: context)
+        configureReviewState(
+            buriedReviewState,
+            phase: .review,
+            dueAt: now.addingTimeInterval(-60),
+            reviewedAt: now.addingTimeInterval(-86_400)
+        )
+        buriedReviewState.isBuried = true
+        buriedReviewState.buriedUntil = now.addingTimeInterval(3_600)
+
+        let buriedNewState = try reviewState(for: buriedNewCard, in: context)
+        buriedNewState.isBuried = true
+        buriedNewState.buriedUntil = now.addingTimeInterval(3_600)
+
+        let suspendedState = try reviewState(for: suspendedCard, in: context)
+        configureReviewState(
+            suspendedState,
+            phase: .review,
+            dueAt: now.addingTimeInterval(3_600),
+            reviewedAt: now.addingTimeInterval(-86_400)
+        )
+        suspendedState.isSuspended = true
+
+        let indefinitelyBuriedState = try reviewState(for: indefinitelyBuriedCard, in: context)
+        configureReviewState(
+            indefinitelyBuriedState,
+            phase: .review,
+            dueAt: now.addingTimeInterval(-60),
+            reviewedAt: now.addingTimeInterval(-86_400)
+        )
+        indefinitelyBuriedState.isBuried = true
         try context.save()
 
         let cards = try context.fetch(FetchDescriptor<Card>())
@@ -283,11 +318,14 @@ struct LexiTests {
         let counts = PracticeQueueService.counts(cards: cards, reviewStates: states, deck: deck, now: now)
 
         #expect(queue.map(\.cardID).contains(dueNowCard.id))
-        #expect(!queue.map(\.cardID).contains(dueTodayCard.id))
+        #expect(!queue.map(\.cardID).contains(laterTodayCard.id))
         #expect(!queue.map(\.cardID).contains(futureCard.id))
-        #expect(counts.dueNow == 1)
-        #expect(counts.dueToday == 2)
-        #expect(counts.newCardsAvailable == 1)
+        #expect(queue.map(\.cardID).contains(newCard.id))
+        #expect(!queue.map(\.cardID).contains(buriedReviewCard.id))
+        #expect(!queue.map(\.cardID).contains(buriedNewCard.id))
+        #expect(counts.dueNow == queue.count)
+        #expect(counts.dueNow == 2)
+        #expect(counts.dueLaterToday == 3)
     }
 
     private func makeContext() throws -> ModelContext {

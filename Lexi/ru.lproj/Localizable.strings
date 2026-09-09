@@ -23,10 +23,9 @@
 "cards.empty.title" = "Нет карточек";
 
 "home.activeDeck.title" = "Активная колода";
-"home.cardsInDeck.title" = "Карточки";
-"home.cardsInDeck.count" = "%lld карточек";
-"home.dueToday.title" = "Сегодня к повторению";
-"home.newCards.title" = "Новые";
+"home.total.title" = "Всего";
+"home.laterToday.title" = "Позже сегодня";
+"home.now.title" = "Сейчас";
 
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";

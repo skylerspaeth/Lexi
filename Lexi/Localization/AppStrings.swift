@@ -28,9 +28,9 @@ nonisolated enum AppStrings {
     static let deleteCardTitle: LocalizedStringKey = "cards.delete.title"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
     static let activeDeckTitle: LocalizedStringKey = "home.activeDeck.title"
-    static let cardsInDeckTitle: LocalizedStringKey = "home.cardsInDeck.title"
-    static let dueTodayTitle: LocalizedStringKey = "home.dueToday.title"
-    static let newCardsTitle: LocalizedStringKey = "home.newCards.title"
+    static let totalTitle: LocalizedStringKey = "home.total.title"
+    static let laterTodayTitle: LocalizedStringKey = "home.laterToday.title"
+    static let nowTitle: LocalizedStringKey = "home.now.title"
     static let frontTextTitle: LocalizedStringKey = "addWord.front.title"
     static let frontTextPrompt: LocalizedStringKey = "addWord.front.prompt"
     static let backTextTitle: LocalizedStringKey = "addWord.back.title"
@@ -71,7 +71,4 @@ nonisolated enum AppStrings {
         )
     }
 
-    static func cardCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(localized("home.cardsInDeck.count"), count)
-    }
 }

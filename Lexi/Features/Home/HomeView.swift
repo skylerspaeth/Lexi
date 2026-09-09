@@ -81,9 +81,9 @@ struct HomeView: View {
     private var deckSummary: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                metric(AppStrings.cardsInDeckTitle, value: "\(activeCardCount)")
-                metric(AppStrings.dueTodayTitle, value: "\(practiceCounts.dueToday)")
-                metric(AppStrings.newCardsTitle, value: "\(practiceCounts.newCardsAvailable)")
+                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
+                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
+                metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
             }
         }
         .padding(16)

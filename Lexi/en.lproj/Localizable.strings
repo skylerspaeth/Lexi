@@ -23,10 +23,9 @@
 "cards.empty.title" = "No Cards";
 
 "home.activeDeck.title" = "Active Deck";
-"home.cardsInDeck.title" = "Cards";
-"home.cardsInDeck.count" = "%lld cards";
-"home.dueToday.title" = "Due Today";
-"home.newCards.title" = "New";
+"home.total.title" = "Total";
+"home.laterToday.title" = "Later Today";
+"home.now.title" = "Now";
 
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";
