@@ -127,6 +127,78 @@ struct LexiTests {
         #expect(result.eventDraft.resultingState == result.nextState)
     }
 
+    @Test func schedulerPreviewsMatchScheduledDueDatesAcrossReviewPhases() throws {
+        let scheduler = FSRSSchedulerService()
+        let reviewedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let states: [ReviewStateSnapshot] = [
+            ReviewStateSnapshot(phase: .new),
+            ReviewStateSnapshot(
+                phase: .learning,
+                dueAt: reviewedAt,
+                stability: 1.5,
+                difficulty: 5,
+                reps: 1,
+                lastReviewedAt: reviewedAt
+            ),
+            ReviewStateSnapshot(
+                phase: .relearning,
+                dueAt: reviewedAt,
+                stability: 2,
+                difficulty: 5,
+                reps: 2,
+                lapses: 1,
+                lastReviewedAt: reviewedAt
+            ),
+            ReviewStateSnapshot(
+                phase: .review,
+                dueAt: reviewedAt,
+                stability: 5,
+                difficulty: 5,
+                elapsedDays: 3,
+                scheduledDays: 3,
+                reps: 3,
+                lastReviewedAt: reviewedAt.addingTimeInterval(-3 * 86_400)
+            )
+        ]
+
+        for state in states {
+            let input = ReviewSchedulingInput(
+                deckID: UUID(),
+                cardID: UUID(),
+                currentState: state,
+                reviewedAt: reviewedAt
+            )
+
+            for rating in ReviewRating.allCases {
+                let preview = try scheduler.previewDueDate(input: input, rating: rating)
+                let scheduled = try scheduler.scheduleReview(input: input, rating: rating)
+                #expect(preview == scheduled.nextState.dueAt)
+            }
+        }
+    }
+
+    @Test func intervalFormatterUsesLargestCompactUnit() {
+        let reviewedAt = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let minute = ReviewIntervalFormatter.string(
+            from: reviewedAt,
+            to: reviewedAt.addingTimeInterval(10 * 60)
+        )
+        let day = ReviewIntervalFormatter.string(
+            from: reviewedAt,
+            to: reviewedAt.addingTimeInterval(3 * 86_400)
+        )
+        let month = ReviewIntervalFormatter.string(
+            from: reviewedAt,
+            to: reviewedAt.addingTimeInterval(90 * 86_400)
+        )
+
+        #expect(minute?.contains("10") == true)
+        #expect(day?.contains("3") == true)
+        #expect(month?.contains("3") == true)
+        #expect(ReviewIntervalFormatter.string(from: reviewedAt, to: reviewedAt) == nil)
+    }
+
     @Test func recordingReviewCreatesEventAndUpdatesReviewState() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)

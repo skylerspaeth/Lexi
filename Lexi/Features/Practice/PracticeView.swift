@@ -20,6 +20,8 @@ struct PracticeView: View {
     @State private var cardOffset: CGFloat = 0
     @State private var cardOpacity = 1.0
     @State private var errorMessage: String?
+    @State private var ratingIntervals: [ReviewRating: String] = [:]
+    @State private var ratingPreviewedAt: Date?
 
     var body: some View {
         ScrollView {
@@ -134,10 +136,17 @@ struct PracticeView: View {
                 Button {
                     rate(item, rating: rating)
                 } label: {
-                    Text(rating.title)
-                        .font(.subheadline.weight(.semibold))
+                    VStack(spacing: 3) {
+                        Text(rating.title)
+                            .font(.subheadline.weight(.semibold))
+
+                        if let interval = ratingIntervals[rating] {
+                            Text(interval)
+                                .font(.caption.weight(.medium))
+                        }
+                    }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 36)
+                        .padding(.vertical, 28)
                         .foregroundStyle(rating.foregroundColor)
                         .background(
                             rating.backgroundColor,
@@ -166,6 +175,7 @@ struct PracticeView: View {
     private func loadQueue() {
         do {
             queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext)
+            updateRatingPreviews()
             isFlipped = false
             hasRevealedAnswer = false
             isAdvancing = false
@@ -174,8 +184,36 @@ struct PracticeView: View {
             errorMessage = nil
         } catch {
             queue = []
+            ratingIntervals = [:]
+            ratingPreviewedAt = nil
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func updateRatingPreviews() {
+        guard let item = currentItem else {
+            ratingIntervals = [:]
+            ratingPreviewedAt = nil
+            return
+        }
+
+        let reviewedAt = Date()
+        let input = ReviewSchedulingInput(
+            deckID: item.deckID,
+            cardID: item.cardID,
+            currentState: item.reviewState?.snapshot,
+            reviewedAt: reviewedAt
+        )
+        let scheduler = FSRSSchedulerService()
+
+        ratingIntervals = ReviewRating.allCases.reduce(into: [:]) { intervals, rating in
+            guard let dueAt = try? scheduler.previewDueDate(input: input, rating: rating),
+                  let interval = ReviewIntervalFormatter.string(from: reviewedAt, to: dueAt) else {
+                return
+            }
+            intervals[rating] = interval
+        }
+        ratingPreviewedAt = reviewedAt
     }
 
     private func rate(_ item: PracticeQueueItem, rating: ReviewRating) {
@@ -184,6 +222,7 @@ struct PracticeView: View {
                 card: item.card,
                 reviewState: item.reviewState,
                 rating: rating,
+                reviewedAt: ratingPreviewedAt ?? Date(),
                 in: modelContext
             )
 
@@ -202,6 +241,8 @@ struct PracticeView: View {
                     } else {
                         queue.removeAll { $0.cardID == item.cardID }
                     }
+
+                    updateRatingPreviews()
 
                     isFlipped = false
                     hasRevealedAnswer = false
