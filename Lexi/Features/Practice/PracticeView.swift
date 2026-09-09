@@ -15,6 +15,8 @@ struct PracticeView: View {
 
     @State private var queue: [PracticeQueueItem] = []
     @State private var isFlipped = false
+    @State private var hasRevealedAnswer = false
+    @State private var isAdvancing = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -22,23 +24,31 @@ struct PracticeView: View {
             VStack(spacing: 18) {
 
                 if let currentItem = currentItem {
-                    
-                    // MARK: - Medium Article Card Flip Implementation
-                    ZStack {
-                        // BACK SIDE (CardOneView from Medium)
-                        CardBackView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
-                        
-                        // FRONT SIDE (CardTwoView from Medium)
-                        CardFrontView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
+                    if !isAdvancing {
+                        // MARK: - Medium Article Card Flip Implementation
+                        ZStack {
+                            // BACK SIDE (CardOneView from Medium)
+                            CardBackView(isFlipped: $isFlipped, item: currentItem)
+                                .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
+                                .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
+
+                            // FRONT SIDE (CardTwoView from Medium)
+                            CardFrontView(isFlipped: $isFlipped, item: currentItem)
+                                .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
+                                .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
+                        }
+                        .onTapGesture {
+                            isFlipped.toggle()
+                            if isFlipped {
+                                hasRevealedAnswer = true
+                            }
+                        }
+                        .padding(.top, 24)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .trailing).combined(with: .opacity),
+                            removal: .move(edge: .leading).combined(with: .opacity)
+                        ))
                     }
-                    .onTapGesture {
-                        isFlipped.toggle()
-                    }
-                    .padding(.top, 24)
                     
                 } else {
                     ContentUnavailableView(
@@ -63,7 +73,7 @@ struct PracticeView: View {
             loadQueue()
         }
         .safeAreaInset(edge: .bottom) {
-            if isFlipped, let item = currentItem {
+            if hasRevealedAnswer, !isAdvancing, let item = currentItem {
                 ratingButtons(for: item)
                     .padding(.horizontal, 8)
                     .padding(.top, 8)
@@ -158,6 +168,8 @@ struct PracticeView: View {
         do {
             queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext)
             isFlipped = false
+            hasRevealedAnswer = false
+            isAdvancing = false
             errorMessage = nil
         } catch {
             queue = []
@@ -174,7 +186,12 @@ struct PracticeView: View {
                 in: modelContext
             )
 
-            withAnimation(.snappy) {
+            withAnimation(.easeOut(duration: 0.18)) {
+                isAdvancing = true
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                withAnimation(.easeIn(duration: 0.18)) {
                 if queue.first?.cardID == item.cardID {
                     queue.removeFirst()
                 } else {
@@ -182,6 +199,9 @@ struct PracticeView: View {
                 }
 
                 isFlipped = false
+                hasRevealedAnswer = false
+                    isAdvancing = false
+                }
             }
 
             errorMessage = nil
