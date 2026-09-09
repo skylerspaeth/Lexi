@@ -92,7 +92,7 @@ struct PracticeView: View {
                     .multilineTextAlignment(.center)
                     .padding(16)
             }
-            .frame(width: 270, height: 400)
+            .frame(width: 300, height: 400)
         }
     }
 
