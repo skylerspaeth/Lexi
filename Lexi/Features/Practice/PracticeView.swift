@@ -89,42 +89,64 @@ struct PracticeView: View {
     private struct CardFrontView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
+        @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
             ZStack {
                 Rectangle()
-                    .fill(.gray)
+                    .fill(cardSurfaceColor)
                     .cornerRadius(12)
                     .shadow(radius: 8)
                 
                 Text(item.card.frontText)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(cardTextColor)
                     .font(.largeTitle)
                     .multilineTextAlignment(.center)
                     .padding(16)
             }
             .frame(width: 300, height: 400)
         }
+
+        private var cardSurfaceColor: Color {
+            colorScheme == .dark
+                ? Color(red: 0.15, green: 0.16, blue: 0.18)
+                : Color(red: 0.92, green: 0.93, blue: 0.95)
+        }
+
+        private var cardTextColor: Color {
+            colorScheme == .dark ? .white : .black
+        }
     }
 
     private struct CardBackView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
+        @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
             ZStack {
                 Rectangle()
-                    .fill(.white)
+                    .fill(cardSurfaceColor)
                     .cornerRadius(12)
                     .shadow(radius: 8)
                 
                 Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(cardTextColor)
                     .font(.largeTitle)
                     .multilineTextAlignment(.center)
                     .padding(16)
             }
             .frame(width: 270, height: 400)
+        }
+
+        private var cardSurfaceColor: Color {
+            colorScheme == .dark
+                ? Color(red: 0.15, green: 0.16, blue: 0.18)
+                : Color(red: 0.92, green: 0.93, blue: 0.95)
+        }
+
+        private var cardTextColor: Color {
+            colorScheme == .dark ? .white : .black
         }
     }
 
