@@ -19,7 +19,6 @@
 "decks.emoji.title" = "Emoji";
 "decks.activeIndicator" = "Active";
 "decks.export.title" = "Export Deck";
-"decks.export.deckPicker.title" = "Deck";
 "decks.export.error.title" = "Couldn't Export Deck";
 "decks.import.title" = "Import Deck";
 "decks.import.error.title" = "Couldn't Import Deck";

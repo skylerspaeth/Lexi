@@ -33,8 +33,7 @@ struct LexiDeckFileDocument: FileDocument {
 
 struct ExportDeckState: Identifiable {
     let id = UUID()
-    var decks: [Deck]
-    var selectedDeckID: UUID?
+    var deck: Deck
 }
 
 struct ExportDeckSheet: View {
@@ -42,30 +41,14 @@ struct ExportDeckSheet: View {
     @Environment(\.modelContext) private var modelContext
     let state: ExportDeckState
 
-    @State private var selectedDeckID: UUID?
     @State private var includeProgress = true
     @State private var exportDocument: LexiDeckFileDocument?
     @State private var isExporting = false
     @State private var errorMessage: String?
 
-    init(state: ExportDeckState) {
-        self.state = state
-        _selectedDeckID = State(initialValue: state.selectedDeckID ?? state.decks.first?.id)
-    }
-
     var body: some View {
         NavigationStack {
             Form {
-                if state.decks.count > 1 {
-                    Section {
-                        Picker(AppStrings.exportDeckPickerTitle, selection: $selectedDeckID) {
-                            ForEach(state.decks) { deck in
-                                Text("\(deck.emoji) \(deck.name)").tag(Optional(deck.id))
-                            }
-                        }
-                    }
-                }
-
                 Section {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
                 }
@@ -82,14 +65,13 @@ struct ExportDeckSheet: View {
                     Button(AppStrings.exportActionTitle) {
                         beginExport()
                     }
-                    .disabled(selectedDeck == nil)
                 }
             }
             .fileExporter(
                 isPresented: $isExporting,
                 document: exportDocument,
                 contentType: .lexiDeck,
-                defaultFilename: selectedDeck.map { DeckExportService.suggestedFileName(for: $0) }
+                defaultFilename: DeckExportService.suggestedFileName(for: state.deck)
             ) { result in
                 switch result {
                 case .success:
@@ -107,14 +89,9 @@ struct ExportDeckSheet: View {
         .presentationDetents([.medium])
     }
 
-    private var selectedDeck: Deck? {
-        state.decks.first { $0.id == selectedDeckID } ?? state.decks.first
-    }
-
     private func beginExport() {
-        guard let deck = selectedDeck else { return }
         do {
-            let document = try DeckExportService.buildDocument(for: deck, includeProgress: includeProgress, in: modelContext)
+            let document = try DeckExportService.buildDocument(for: state.deck, includeProgress: includeProgress, in: modelContext)
             exportDocument = LexiDeckFileDocument(document: document)
             isExporting = true
         } catch {

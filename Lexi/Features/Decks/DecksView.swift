@@ -15,7 +15,6 @@ struct DecksView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var editor: DeckEditorState?
     @State private var deckPendingDeletion: Deck?
-    @State private var exportState: ExportDeckState?
     @State private var isImporting = false
     @State private var importState: ImportDeckState?
     @State private var importErrorMessage: String?
@@ -85,16 +84,6 @@ struct DecksView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    exportState = ExportDeckState(decks: availableDecks, selectedDeckID: activeDeck?.id)
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
-                }
-                .accessibilityLabel(AppStrings.exportDeckAccessibility)
-                .disabled(availableDecks.isEmpty)
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
                     isImporting = true
                 } label: {
                     Image(systemName: "square.and.arrow.down")
@@ -115,9 +104,6 @@ struct DecksView: View {
             DeckEditorSheet(editor: editor) { name, emoji in
                 save(editor: editor, name: name, emoji: emoji)
             }
-        }
-        .sheet(item: $exportState) { state in
-            ExportDeckSheet(state: state)
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
             handleImport(result)

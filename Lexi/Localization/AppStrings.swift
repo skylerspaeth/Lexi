@@ -63,7 +63,6 @@ nonisolated enum AppStrings {
     static let exportDeckAccessibility: LocalizedStringKey = "accessibility.exportDeck"
     static let importDeckAccessibility: LocalizedStringKey = "accessibility.importDeck"
     static let includeProgressDataTitle: LocalizedStringKey = "decks.includeProgressData.title"
-    static let exportDeckPickerTitle: LocalizedStringKey = "decks.export.deckPicker.title"
     static let exportActionTitle: LocalizedStringKey = "action.export"
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"

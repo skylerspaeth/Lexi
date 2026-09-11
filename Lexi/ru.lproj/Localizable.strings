@@ -19,7 +19,6 @@
 "decks.emoji.title" = "Эмодзи";
 "decks.activeIndicator" = "Активная";
 "decks.export.title" = "Экспорт колоды";
-"decks.export.deckPicker.title" = "Колода";
 "decks.export.error.title" = "Не удалось экспортировать колоду";
 "decks.import.title" = "Импорт колоды";
 "decks.import.error.title" = "Не удалось импортировать колоду";
