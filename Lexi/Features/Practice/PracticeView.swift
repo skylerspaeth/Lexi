@@ -124,7 +124,7 @@ struct PracticeView: View {
         private func flip(toBack: Bool) {
             isRotating = true
             withAnimation(.linear(duration: 0.0875)) {
-                displayAngle = toBack ? 90 : -90
+                displayAngle = toBack ? 89.9999 : -89.9999
             } completion: {
                 isBack = toBack
                 withAnimation(.linear(duration: 0.0875)) {
@@ -141,8 +141,8 @@ struct PracticeView: View {
 
         private var cardSurfaceColor: Color {
             colorScheme == .dark
-                ? Color(red: 0.15, green: 0.16, blue: 0.18)
-                : Color(red: 0.92, green: 0.93, blue: 0.95)
+                ? Color(red: 0.12, green: 0.12, blue: 0.11)
+                : Color(red: 0.93, green: 0.93, blue: 0.92)
         }
 
         private var cardTextColor: Color {
