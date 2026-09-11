@@ -18,6 +18,15 @@
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
 "decks.activeIndicator" = "Active";
+"decks.export.title" = "Export Deck";
+"decks.export.deckPicker.title" = "Deck";
+"decks.export.error.title" = "Couldn't Export Deck";
+"decks.import.title" = "Import Deck";
+"decks.import.error.title" = "Couldn't Import Deck";
+"decks.import.error.unsupportedVersion" = "This file was made with a newer version of Lexi. Update the app to import it.";
+"decks.import.error.malformed" = "This doesn't look like a valid Lexi deck file.";
+"decks.import.error.noDecks" = "This file doesn't contain any decks.";
+"decks.includeProgressData.title" = "Include Progress Data";
 
 "cards.delete.title" = "Delete Card";
 "cards.empty.title" = "No Cards";
@@ -40,6 +49,8 @@
 "action.cancel" = "Cancel";
 "action.delete" = "Delete";
 "action.saved" = "Saved";
+"action.export" = "Export";
+"action.import" = "Import";
 
 "settings.debug.title" = "Debug";
 "settings.debugMode.title" = "Debug Mode";
@@ -60,6 +71,8 @@
 "accessibility.renameDeck" = "Rename deck";
 "accessibility.settings" = "Settings";
 "accessibility.switchDeck" = "Switch deck";
+"accessibility.exportDeck" = "Export deck";
+"accessibility.importDeck" = "Import deck";
 
 "labelSlot.target.title" = "Target";
 "labelSlot.target.prompt" = "Word or phrase";

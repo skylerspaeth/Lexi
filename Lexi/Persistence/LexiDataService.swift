@@ -187,12 +187,12 @@ enum LexiDataService {
         card.updatedAt = deletedAt
     }
 
-    private static func sanitizedName(_ name: String, fallback: String) -> String {
+    static func sanitizedName(_ name: String, fallback: String) -> String {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedName.isEmpty ? fallback : trimmedName
     }
 
-    private static func sanitizedEmoji(_ emoji: String) -> String {
+    static func sanitizedEmoji(_ emoji: String) -> String {
         let trimmedEmoji = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedEmoji.isEmpty ? "🌎" : String(trimmedEmoji.prefix(1))
     }

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		66E2D413544D40EE998B7A5E /* FSRS in Frameworks */ = {isa = PBXBuildFile; productRef = 8F89A98C8EF045538233A409 /* FSRS */; };
 		67E902A72FC8039000545029 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 67E902A62FC8039000545029 /* AppIcon.icon */; };
+		6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +74,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				66E2D413544D40EE998B7A5E /* FSRS in Frameworks */,
+				6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,6 +137,7 @@
 			name = Lexi;
 			packageProductDependencies = (
 				8F89A98C8EF045538233A409 /* FSRS */,
+				8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */,
 			);
 			productName = Lexi;
 			productReference = 674B76E82FC61D70000D3797 /* Lexi Languages.app */;
@@ -221,6 +224,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */,
+				A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 674B76E92FC61D70000D3797 /* Products */;
@@ -632,9 +636,22 @@
 				kind = branch;
 			};
 		};
+		A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.20;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
 		8F89A98C8EF045538233A409 /* FSRS */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */;

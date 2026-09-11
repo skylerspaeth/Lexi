@@ -18,6 +18,15 @@
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.activeIndicator" = "Активная";
+"decks.export.title" = "Экспорт колоды";
+"decks.export.deckPicker.title" = "Колода";
+"decks.export.error.title" = "Не удалось экспортировать колоду";
+"decks.import.title" = "Импорт колоды";
+"decks.import.error.title" = "Не удалось импортировать колоду";
+"decks.import.error.unsupportedVersion" = "Этот файл создан в более новой версии Lexi. Обновите приложение, чтобы импортировать его.";
+"decks.import.error.malformed" = "Это не похоже на файл колоды Lexi.";
+"decks.import.error.noDecks" = "В этом файле нет колод.";
+"decks.includeProgressData.title" = "Включить данные о прогрессе";
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
@@ -40,6 +49,8 @@
 "action.cancel" = "Отмена";
 "action.delete" = "Удалить";
 "action.saved" = "Сохранено";
+"action.export" = "Экспорт";
+"action.import" = "Импорт";
 
 "settings.debug.title" = "Отладка";
 "settings.debugMode.title" = "Режим отладки";
@@ -60,6 +71,8 @@
 "accessibility.renameDeck" = "Переименовать колоду";
 "accessibility.settings" = "Настройки";
 "accessibility.switchDeck" = "Переключить колоду";
+"accessibility.exportDeck" = "Экспортировать колоду";
+"accessibility.importDeck" = "Импортировать колоду";
 
 "labelSlot.target.title" = "Цель";
 "labelSlot.target.prompt" = "Слово или фраза";

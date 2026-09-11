@@ -58,6 +58,16 @@ nonisolated enum AppStrings {
     static let renameDeckAccessibility: LocalizedStringKey = "accessibility.renameDeck"
     static let settingsAccessibility: LocalizedStringKey = "accessibility.settings"
     static let switchDeckAccessibility: LocalizedStringKey = "accessibility.switchDeck"
+    static let exportDeckTitle: LocalizedStringKey = "decks.export.title"
+    static let importDeckTitle: LocalizedStringKey = "decks.import.title"
+    static let exportDeckAccessibility: LocalizedStringKey = "accessibility.exportDeck"
+    static let importDeckAccessibility: LocalizedStringKey = "accessibility.importDeck"
+    static let includeProgressDataTitle: LocalizedStringKey = "decks.includeProgressData.title"
+    static let exportDeckPickerTitle: LocalizedStringKey = "decks.export.deckPicker.title"
+    static let exportActionTitle: LocalizedStringKey = "action.export"
+    static let importActionTitle: LocalizedStringKey = "action.import"
+    static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
+    static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
@@ -69,6 +79,17 @@ nonisolated enum AppStrings {
             locale: Locale.current,
             deckName
         )
+    }
+
+    static func importErrorMessage(for error: DeckImportError) -> String {
+        switch error {
+        case .unsupportedSpecVersion:
+            localized("decks.import.error.unsupportedVersion")
+        case .malformedFile:
+            localized("decks.import.error.malformed")
+        case .noDecksInFile:
+            localized("decks.import.error.noDecks")
+        }
     }
 
 }
