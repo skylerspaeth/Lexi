@@ -30,9 +30,8 @@ struct PracticeView: View {
                 if let currentItem = currentItem {
                     FlippableCardView(isFlipped: $isFlipped, item: currentItem)
                         .id(currentItem.cardID)
-                        .onTapGesture {
-                            isFlipped.toggle()
-                            if isFlipped {
+                        .onChange(of: isFlipped) { _, newValue in
+                            if newValue {
                                 hasRevealedAnswer = true
                             }
                         }
@@ -107,6 +106,14 @@ struct PracticeView: View {
             }
             .frame(width: 300, height: 400)
             .rotation3DEffect(.degrees(displayAngle), axis: (x: 0, y: 1, z: 0))
+            .contentShape(cardShape)
+            .onTapGesture {
+                // Ignore taps that land mid-flip: a fast double-tap could otherwise fire a
+                // second flip before the first one's animation completion handlers have run,
+                // producing two overlapping animation chains that fight each other.
+                guard !isRotating else { return }
+                isFlipped.toggle()
+            }
             .onChange(of: isFlipped) { _, newValue in
                 flip(toBack: newValue)
             }
