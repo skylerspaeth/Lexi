@@ -53,6 +53,7 @@ struct ExportDeckSheet: View {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
                 }
             }
+            .contentMargins(.top, 0, for: .scrollContent)
             .navigationTitle(AppStrings.exportDeckTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
