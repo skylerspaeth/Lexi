@@ -24,52 +24,54 @@ struct PracticeView: View {
     @State private var ratingPreviewedAt: Date?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
+        VStack(spacing: 18) {
+            Spacer(minLength: 0)
 
-                if let currentItem = currentItem {
-                    FlippableCardView(isFlipped: $isFlipped, item: currentItem)
-                        .id(currentItem.cardID)
-                        .onChange(of: isFlipped) { _, newValue in
-                            if newValue {
-                                hasRevealedAnswer = true
-                            }
+            if let currentItem = currentItem {
+                FlippableCardView(isFlipped: $isFlipped, item: currentItem)
+                    .id(currentItem.cardID)
+                    .onChange(of: isFlipped) { _, newValue in
+                        if newValue {
+                            hasRevealedAnswer = true
                         }
-                        .padding(.top, 24)
-                        .offset(x: cardOffset)
-                        .opacity(cardOpacity)
-                        .allowsHitTesting(!isAdvancing)
+                    }
+                    .offset(x: cardOffset)
+                    .opacity(cardOpacity)
+                    .allowsHitTesting(!isAdvancing)
 
-                } else {
-                    ContentUnavailableView(
-                        AppStrings.practiceEmptyTitle,
-                        systemImage: "checkmark.circle"
-                    )
-                    .padding(.top, 48)
-                }
-
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            } else {
+                ContentUnavailableView(
+                    AppStrings.practiceEmptyTitle,
+                    systemImage: "checkmark.circle"
+                )
             }
-            .padding(16)
-            .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 0)
+
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(AppStrings.practiceTitle)
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: activeDeckID) {
             loadQueue()
         }
         .safeAreaInset(edge: .bottom) {
-            if hasRevealedAnswer, !isAdvancing, let item = currentItem {
-                ratingButtons(for: item)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-                    .padding(.bottom, 48)
-                    .background(.bar)
-            }
+            let ratingsVisible = hasRevealedAnswer && !isAdvancing && currentItem != nil
+
+            ratingButtons(for: currentItem)
+                .padding(.horizontal, 8)
+                .padding(.top, 8)
+                .padding(.bottom, 48)
+                .background(.bar)
+                .opacity(ratingsVisible ? 1 : 0)
+                .allowsHitTesting(ratingsVisible)
         }
     }
 
@@ -150,11 +152,13 @@ struct PracticeView: View {
 
     // MARK: - Rating Buttons
 
-    private func ratingButtons(for item: PracticeQueueItem) -> some View {
+    private func ratingButtons(for item: PracticeQueueItem?) -> some View {
         HStack(spacing: 8) {
             ForEach(ReviewRating.allCases, id: \.self) { rating in
                 Button {
-                    rate(item, rating: rating)
+                    if let item {
+                        rate(item, rating: rating)
+                    }
                 } label: {
                     VStack(spacing: 3) {
                         Text(rating.title)
