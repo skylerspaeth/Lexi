@@ -54,6 +54,7 @@ struct ExportDeckSheet: View {
                 }
             }
             .navigationTitle(AppStrings.exportDeckTitle)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppStrings.cancelTitle) {
