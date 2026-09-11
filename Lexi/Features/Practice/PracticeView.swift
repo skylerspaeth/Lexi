@@ -28,29 +28,19 @@ struct PracticeView: View {
             VStack(spacing: 18) {
 
                 if let currentItem = currentItem {
-                    // MARK: - Medium Article Card Flip Implementation
-                    ZStack {
-                        // BACK SIDE (CardOneView from Medium)
-                        CardBackView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
-
-                        // FRONT SIDE (CardTwoView from Medium)
-                        CardFrontView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
-                    }
-                    .onTapGesture {
-                        isFlipped.toggle()
-                        if isFlipped {
-                            hasRevealedAnswer = true
+                    FlippableCardView(isFlipped: $isFlipped, item: currentItem)
+                        .id(currentItem.cardID)
+                        .onTapGesture {
+                            isFlipped.toggle()
+                            if isFlipped {
+                                hasRevealedAnswer = true
+                            }
                         }
-                    }
-                    .padding(.top, 24)
-                    .offset(x: cardOffset)
-                    .opacity(cardOpacity)
-                    .allowsHitTesting(!isAdvancing)
-                    
+                        .padding(.top, 24)
+                        .offset(x: cardOffset)
+                        .opacity(cardOpacity)
+                        .allowsHitTesting(!isAdvancing)
+
                 } else {
                     ContentUnavailableView(
                         AppStrings.practiceEmptyTitle,
@@ -84,59 +74,60 @@ struct PracticeView: View {
         }
     }
 
-    // MARK: - Front / Back Surfaces
+    // MARK: - Flip Card
 
-    private struct CardFrontView: View {
+    private struct FlippableCardView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
+        @State private var displayAngle: Double = 0
+        @State private var isBack = false
+        @State private var isRotating = false
         @Environment(\.colorScheme) private var colorScheme
+
+        private var cardShape: RoundedRectangle {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+        }
 
         var body: some View {
             ZStack {
-                Rectangle()
-                    .fill(cardSurfaceColor)
-                    .cornerRadius(12)
-                    .shadow(radius: 8)
-                
-                Text(item.card.frontText)
+                if isRotating {
+                    cardShape
+                        .fill(cardSurfaceColor)
+                } else {
+                    cardShape
+                        .fill(cardSurfaceColor)
+                        .glassEffect(.regular, in: cardShape)
+                }
+
+                Text(isBack ? backText : item.card.frontText)
                     .foregroundStyle(cardTextColor)
                     .font(.largeTitle)
                     .multilineTextAlignment(.center)
                     .padding(16)
             }
             .frame(width: 300, height: 400)
-        }
-
-        private var cardSurfaceColor: Color {
-            colorScheme == .dark
-                ? Color(red: 0.15, green: 0.16, blue: 0.18)
-                : Color(red: 0.92, green: 0.93, blue: 0.95)
-        }
-
-        private var cardTextColor: Color {
-            colorScheme == .dark ? .white : .black
-        }
-    }
-
-    private struct CardBackView: View {
-        @Binding var isFlipped: Bool
-        let item: PracticeQueueItem
-        @Environment(\.colorScheme) private var colorScheme
-
-        var body: some View {
-            ZStack {
-                Rectangle()
-                    .fill(cardSurfaceColor)
-                    .cornerRadius(12)
-                    .shadow(radius: 8)
-                
-                Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .foregroundStyle(cardTextColor)
-                    .font(.largeTitle)
-                    .multilineTextAlignment(.center)
-                    .padding(16)
+            .rotation3DEffect(.degrees(displayAngle), axis: (x: 0, y: 1, z: 0))
+            .onChange(of: isFlipped) { _, newValue in
+                flip(toBack: newValue)
             }
-            .frame(width: 270, height: 400)
+        }
+
+        private func flip(toBack: Bool) {
+            isRotating = true
+            withAnimation(.linear(duration: 0.0875)) {
+                displayAngle = toBack ? 90 : -90
+            } completion: {
+                isBack = toBack
+                withAnimation(.linear(duration: 0.0875)) {
+                    displayAngle = 0
+                } completion: {
+                    isRotating = false
+                }
+            }
+        }
+
+        private var backText: String {
+            item.card.backText ?? AppStrings.localized("practice.noAnswer.title")
         }
 
         private var cardSurfaceColor: Color {
