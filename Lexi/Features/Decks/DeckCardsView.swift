@@ -32,7 +32,7 @@ struct DeckCardsView: View {
                     EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
                         .frame(width: 56, height: 56)
                         .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
                                 .fill(Color(.secondarySystemFill))
                         )
                         .accessibilityLabel(AppStrings.deckEmojiTitle)
@@ -59,7 +59,7 @@ struct DeckCardsView: View {
                     .padding(.horizontal, 14)
                     .frame(height: 56)
                     .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .fill(Color(.secondarySystemFill))
                     )
                 }
