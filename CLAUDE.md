@@ -790,7 +790,26 @@ Delete-vs-edit conflicts should be recoverable or surfaced when necessary rather
 
 ---
 
-# 28. Testing
+# 28. Recently Deleted / Recovery
+
+This is a future consideration, planned for **after iCloud/CloudKit sync is implemented**. Do not prioritize or implement this until sync (§5) is in place.
+
+The tombstone approach in §27 (`deletedAt` on Deck, Card, CardAsset, ReviewState) exists primarily to keep multi-device sync safe: it prevents delete-vs-offline-write races from silently dropping data or resurrecting deleted objects. On its own, that mechanism gives no user-facing benefit once a delete has fully synced — the data is retained but permanently unreachable, which is not a promise Lexi should make to the user without a way to redeem it.
+
+Once sync exists, Lexi should add a **Recently Deleted** view (deck-level to start) that:
+
+- Lists decks with `deletedAt` set, most recently deleted first
+- Lets the user restore a deck, which clears `deletedAt` on the deck and its associated cards/assets/review state
+- Lets the user permanently erase a deck before its natural expiration
+- Purges tombstoned decks (and their cards/assets/review state) automatically after a bounded retention window (e.g. on the order of 30 days), rather than retaining them indefinitely
+
+Until this exists, deletion-related UI copy should not claim a benefit the user cannot act on (for example, do not tell the user "review history is kept" if there is no way for them to see or restore it). Copy should describe only what is actually true and available to the user at that time.
+
+`ReviewEvent` records remain append-only per §19 regardless of this feature; recovery and purging apply to the derived/tombstoned objects (Deck, Card, CardAsset, ReviewState), not to rewriting review history itself.
+
+---
+
+# 29. Testing
 
 The architecture should support independent testing of:
 
@@ -815,7 +834,7 @@ Do not create excessive UI tests for logic that can be tested more reliably at t
 
 ---
 
-# 29. Design Philosophy
+# 30. Design Philosophy
 
 Lexi should feel like a native Apple application rather than a web application wrapped in SwiftUI.
 
@@ -839,7 +858,7 @@ The visual design should not become more complicated merely for the sake of look
 
 ---
 
-# 30. Localization
+# 31. Localization
 
 Lexi should be designed for localization from the beginning.
 
@@ -851,7 +870,7 @@ The data model should avoid hardcoded assumptions about English linguistic termi
 
 ---
 
-# 31. Architectural Principle
+# 32. Architectural Principle
 
 When making implementation decisions, prefer the simplest architecture that satisfies the actual requirements.
 
@@ -879,7 +898,7 @@ However, the following boundaries are important and should remain explicit:
 
 ---
 
-# 32. Source of Truth
+# 33. Source of Truth
 
 When deciding between competing implementations, use these principles:
 
@@ -909,7 +928,7 @@ SwiftUI is a presentation layer, not the location where domain state or scheduli
 
 ---
 
-# 33. Overall Product Priority
+# 34. Overall Product Priority
 
 If forced to choose between two features, prioritize the one that improves this loop:
 

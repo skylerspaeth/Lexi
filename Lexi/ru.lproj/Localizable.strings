@@ -13,7 +13,7 @@
 "decks.add.title" = "Добавить колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
-"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";
+"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.nameAndIcon.title" = "Название и значок";

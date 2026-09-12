@@ -13,7 +13,7 @@
 "decks.add.title" = "Add Deck";
 "decks.delete.title" = "Delete Deck";
 "decks.delete.confirmation.title" = "Delete Deck?";
-"decks.delete.confirmation.message" = "This removes the deck and its cards from Lexi. Review history is kept.";
+"decks.delete.confirmation.message" = "This removes the deck and its cards from Lexi.";
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
 "decks.nameAndIcon.title" = "Name and Icon";
