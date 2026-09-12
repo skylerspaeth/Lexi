@@ -7,29 +7,6 @@
 
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
-
-struct LexiDeckFileDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.lexiDeck] }
-    static var writableContentTypes: [UTType] { [.lexiDeck] }
-
-    var document: LexiDeckExportDocument
-
-    init(document: LexiDeckExportDocument) {
-        self.document = document
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        document = try DeckArchive.readDocument(from: data)
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: try DeckArchive.makeZipData(for: document))
-    }
-}
 
 struct ExportDeckState: Identifiable {
     let id = UUID()
@@ -42,8 +19,7 @@ struct ExportDeckSheet: View {
     let state: ExportDeckState
 
     @State private var includeProgress = true
-    @State private var exportDocument: LexiDeckFileDocument?
-    @State private var isExporting = false
+    @State private var shareURL: URL?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -64,23 +40,17 @@ struct ExportDeckSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(AppStrings.exportActionTitle) {
-                        beginExport()
+                    if let shareURL {
+                        ShareLink(item: shareURL) {
+                            Text(AppStrings.exportActionTitle)
+                        }
+                    } else {
+                        ProgressView()
                     }
                 }
             }
-            .fileExporter(
-                isPresented: $isExporting,
-                document: exportDocument,
-                contentType: .lexiDeck,
-                defaultFilename: DeckExportService.suggestedFileName(for: state.deck)
-            ) { result in
-                switch result {
-                case .success:
-                    dismiss()
-                case .failure(let error):
-                    errorMessage = error.localizedDescription
-                }
+            .task(id: includeProgress) {
+                prepareShareFile()
             }
             .alert(AppStrings.exportErrorTitle, isPresented: isShowingError, presenting: errorMessage) { _ in
                 Button(AppStrings.cancelTitle, role: .cancel) {}
@@ -91,12 +61,20 @@ struct ExportDeckSheet: View {
         .presentationDetents([.medium])
     }
 
-    private func beginExport() {
+    /// Writes the archive to a temp file eagerly so `ShareLink` has an item ready the
+    /// moment the user taps it — `ShareLink` needs its `item` up front, it can't build
+    /// one lazily on tap the way `.fileExporter`'s callback could.
+    private func prepareShareFile() {
         do {
             let document = try DeckExportService.buildDocument(for: state.deck, includeProgress: includeProgress, in: modelContext)
-            exportDocument = LexiDeckFileDocument(document: document)
-            isExporting = true
+            let data = try DeckArchive.makeZipData(for: document)
+            let fileName = DeckExportService.suggestedFileName(for: state.deck) + ".lexideck"
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+            try? FileManager.default.removeItem(at: url)
+            try data.write(to: url, options: .atomic)
+            shareURL = url
         } catch {
+            shareURL = nil
             errorMessage = error.localizedDescription
         }
     }

@@ -14,6 +14,7 @@ final class AppSettings {
     var activeDeckID: UUID?
     var isICloudSyncEnabled: Bool = false
     var isDebugModeEnabled: Bool = false
+    var showsFrontTextOnCardBack: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
@@ -22,6 +23,7 @@ final class AppSettings {
         activeDeckID: UUID? = nil,
         isICloudSyncEnabled: Bool = false,
         isDebugModeEnabled: Bool = false,
+        showsFrontTextOnCardBack: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -29,6 +31,7 @@ final class AppSettings {
         self.activeDeckID = activeDeckID
         self.isICloudSyncEnabled = isICloudSyncEnabled
         self.isDebugModeEnabled = isDebugModeEnabled
+        self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

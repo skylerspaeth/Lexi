@@ -15,6 +15,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle(AppStrings.showFrontTextOnBackTitle, isOn: showFrontTextOnBackBinding)
+            } header: {
+                Text(AppStrings.practiceSettingsTitle)
+            } footer: {
+                Text(AppStrings.showFrontTextOnBackFooter)
+            }
+
             Section(AppStrings.debugTitle) {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
             }
@@ -34,6 +42,14 @@ struct SettingsView: View {
             currentSettings?.isDebugModeEnabled ?? false
         } set: { isEnabled in
             try? LexiDataService.setDebugModeEnabled(isEnabled, in: modelContext)
+        }
+    }
+
+    private var showFrontTextOnBackBinding: Binding<Bool> {
+        Binding {
+            currentSettings?.showsFrontTextOnCardBack ?? false
+        } set: { isEnabled in
+            try? LexiDataService.setShowsFrontTextOnCardBack(isEnabled, in: modelContext)
         }
     }
 

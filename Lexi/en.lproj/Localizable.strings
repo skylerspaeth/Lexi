@@ -53,6 +53,9 @@
 
 "settings.debug.title" = "Debug";
 "settings.debugMode.title" = "Debug Mode";
+"settings.practice.title" = "Practice";
+"settings.showFrontTextOnBack.title" = "Repeat Front on Back";
+"settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
 

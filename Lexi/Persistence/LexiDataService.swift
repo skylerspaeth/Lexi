@@ -102,6 +102,13 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setShowsFrontTextOnCardBack(_ isEnabled: Bool, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.showsFrontTextOnCardBack = isEnabled
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
     @discardableResult
     static func createCard(front: String, back: String?, deck: Deck, in context: ModelContext) throws -> Card {
         let frontText = front.trimmingCharacters(in: .whitespacesAndNewlines)

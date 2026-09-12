@@ -28,7 +28,7 @@ struct PracticeView: View {
             Spacer(minLength: 0)
 
             if let currentItem = currentItem {
-                FlippableCardView(isFlipped: $isFlipped, item: currentItem)
+                FlippableCardView(isFlipped: $isFlipped, item: currentItem, showsFrontTextOnBack: showsFrontTextOnBack)
                     .id(currentItem.cardID)
                     .onChange(of: isFlipped) { _, newValue in
                         if newValue {
@@ -80,6 +80,7 @@ struct PracticeView: View {
     private struct FlippableCardView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
+        let showsFrontTextOnBack: Bool
         @State private var displayAngle: Double = 0
         @State private var isBack = false
         @State private var isRotating = false
@@ -100,11 +101,15 @@ struct PracticeView: View {
                         .glassEffect(.regular, in: cardShape)
                 }
 
-                Text(isBack ? backText : item.card.frontText)
-                    .foregroundStyle(cardTextColor)
-                    .font(.largeTitle)
-                    .multilineTextAlignment(.center)
-                    .padding(16)
+                if isBack {
+                    backContent
+                } else {
+                    Text(item.card.frontText)
+                        .foregroundStyle(cardTextColor)
+                        .font(.largeTitle)
+                        .multilineTextAlignment(.center)
+                        .padding(16)
+                }
             }
             .frame(width: 300, height: 400)
             .rotation3DEffect(.degrees(displayAngle), axis: (x: 0, y: 1, z: 0))
@@ -135,8 +140,40 @@ struct PracticeView: View {
             }
         }
 
+        @ViewBuilder
+        private var backContent: some View {
+            VStack(spacing: 12) {
+                if showsFrontTextOnBack {
+                    Text(item.card.frontText)
+                        .foregroundStyle(cardTextColor.opacity(0.7))
+                        .font(.title3)
+                        .multilineTextAlignment(.center)
+
+                    Divider()
+                }
+
+                Text(backText)
+                    .foregroundStyle(cardTextColor)
+                    .font(.largeTitle)
+                    .multilineTextAlignment(.center)
+
+                if let note {
+                    Text(note)
+                        .foregroundStyle(cardTextColor.opacity(0.7))
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(16)
+        }
+
         private var backText: String {
             item.card.backText ?? AppStrings.localized("practice.noAnswer.title")
+        }
+
+        private var note: String? {
+            let trimmed = item.card.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
         }
 
         private var cardSurfaceColor: Color {
@@ -190,6 +227,10 @@ struct PracticeView: View {
 
     private var activeDeckID: UUID? {
         activeDeck?.id
+    }
+
+    private var showsFrontTextOnBack: Bool {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? false
     }
 
     private var currentItem: PracticeQueueItem? {
