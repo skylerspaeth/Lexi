@@ -39,7 +39,10 @@ struct SettingsView: View {
             } header: {
                 Text(AppStrings.cardFontSizeTitle)
             } footer: {
-                Text(AppStrings.cardFontSizeFooter)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(AppStrings.cardFontSizePrimaryFooter)
+                    Text(AppStrings.cardFontSizeSecondaryFooter)
+                }
             }
 
             Section(AppStrings.debugTitle) {
