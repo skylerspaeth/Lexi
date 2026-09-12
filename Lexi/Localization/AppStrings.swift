@@ -19,7 +19,6 @@ nonisolated enum AppStrings {
     static let noDecksAvailable: LocalizedStringKey = "decks.empty.available"
     static let manageDecksTitle: LocalizedStringKey = "decks.manage.title"
     static let addDeckTitle: LocalizedStringKey = "decks.add.title"
-    static let renameDeckTitle: LocalizedStringKey = "decks.rename.title"
     static let deleteDeckTitle: LocalizedStringKey = "decks.delete.title"
     static let deleteDeckConfirmationTitle: LocalizedStringKey = "decks.delete.confirmation.title"
     static let deleteDeckConfirmationMessage: LocalizedStringKey = "decks.delete.confirmation.message"

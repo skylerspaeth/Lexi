@@ -11,7 +11,6 @@
 "decks.empty.available" = "Колоды отсутствуют";
 "decks.manage.title" = "Управление колодами";
 "decks.add.title" = "Добавить колоду";
-"decks.rename.title" = "Переименовать колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
 "decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";

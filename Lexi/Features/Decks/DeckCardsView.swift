@@ -7,6 +7,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct DeckCardsView: View {
     let deck: Deck
@@ -16,9 +17,47 @@ struct DeckCardsView: View {
     @Query private var reviewStates: [ReviewState]
     @Query private var settings: [AppSettings]
     @State private var exportState: ExportDeckState?
+    @State private var name: String
+    @State private var emoji: String
+
+    init(deck: Deck) {
+        self.deck = deck
+        _name = State(initialValue: deck.name)
+        _emoji = State(initialValue: deck.emoji)
+    }
 
     var body: some View {
         List {
+            Section(AppStrings.deckNameTitle) {
+                HStack(spacing: 12) {
+                    EmojiTextField(text: $emoji)
+                        .frame(width: 44, height: 44)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color(.secondarySystemFill))
+                        )
+                        .accessibilityLabel(AppStrings.deckEmojiTitle)
+                        .onChange(of: emoji) { _, newValue in
+                            rename(name: name, emoji: newValue)
+                        }
+
+                    TextField(AppStrings.deckNameTitle, text: $name)
+                        .onChange(of: name) { _, newValue in
+                            rename(name: newValue, emoji: emoji)
+                        }
+
+                    if !name.isEmpty {
+                        Button {
+                            name = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
             ForEach(activeCards) { card in
                 NavigationLink {
                     CardDetailView(
@@ -53,6 +92,8 @@ struct DeckCardsView: View {
                 ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
         }
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(TapGesture().onEnded(dismissKeyboard))
         .navigationTitle(deck.name)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -87,6 +128,14 @@ struct DeckCardsView: View {
 
     private func delete(_ card: Card) {
         try? LexiDataService.deleteCard(card, in: modelContext)
+    }
+
+    private func rename(name: String, emoji: String) {
+        try? LexiDataService.renameDeck(deck, name: name, emoji: emoji, in: modelContext)
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

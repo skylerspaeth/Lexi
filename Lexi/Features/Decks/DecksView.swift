@@ -13,7 +13,7 @@ struct DecksView: View {
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
-    @State private var editor: DeckEditorState?
+    @State private var isAddingDeck = false
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
     @State private var importState: ImportDeckState?
@@ -42,13 +42,7 @@ struct DecksView: View {
                         }
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button {
-                        editor = .rename(deck)
-                    } label: {
-                        Label(AppStrings.renameDeckTitle, systemImage: "pencil")
-                    }
-
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button(role: .destructive) {
                         deckPendingDeletion = deck
                     } label: {
@@ -60,12 +54,6 @@ struct DecksView: View {
                         try? LexiDataService.setActiveDeck(deck, in: modelContext)
                     } label: {
                         Label(AppStrings.activeDeckTitle, systemImage: "checkmark.circle")
-                    }
-
-                    Button {
-                        editor = .rename(deck)
-                    } label: {
-                        Label(AppStrings.renameDeckTitle, systemImage: "pencil")
                     }
 
                     Button(role: .destructive) {
@@ -93,16 +81,16 @@ struct DecksView: View {
 
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    editor = .add
+                    isAddingDeck = true
                 } label: {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(AppStrings.addDeckAccessibility)
             }
         }
-        .sheet(item: $editor) { editor in
-            DeckEditorSheet(editor: editor) { name, emoji in
-                save(editor: editor, name: name, emoji: emoji)
+        .sheet(isPresented: $isAddingDeck) {
+            DeckEditorSheet { name, emoji in
+                save(name: name, emoji: emoji)
             }
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
@@ -149,13 +137,9 @@ struct DecksView: View {
         LexiDataService.activeDeck(from: decks, settings: settings)
     }
 
-    private func save(editor: DeckEditorState, name: String, emoji: String) {
+    private func save(name: String, emoji: String) {
         do {
-            if let deck = editor.deck {
-                try LexiDataService.renameDeck(deck, name: name, emoji: emoji, in: modelContext)
-            } else {
-                try LexiDataService.createDeck(name: name, emoji: emoji, in: modelContext)
-            }
+            try LexiDataService.createDeck(name: name, emoji: emoji, in: modelContext)
         } catch {
         }
     }
@@ -222,36 +206,11 @@ struct DecksView: View {
     }
 }
 
-private struct DeckEditorState: Identifiable {
-    let id = UUID()
-    var deck: Deck?
-    var name: String
-    var emoji: String
-
-    static let add = DeckEditorState(deck: nil, name: "", emoji: "🌎")
-
-    static func rename(_ deck: Deck) -> DeckEditorState {
-        DeckEditorState(deck: deck, name: deck.name, emoji: deck.emoji)
-    }
-
-    var title: LocalizedStringKey {
-        deck == nil ? AppStrings.addDeckTitle : AppStrings.renameDeckTitle
-    }
-}
-
 private struct DeckEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var emoji: String
-    let editor: DeckEditorState
+    @State private var name = ""
+    @State private var emoji = "🌎"
     let onSave: (String, String) -> Void
-
-    init(editor: DeckEditorState, onSave: @escaping (String, String) -> Void) {
-        self.editor = editor
-        self.onSave = onSave
-        _name = State(initialValue: editor.name)
-        _emoji = State(initialValue: editor.emoji)
-    }
 
     var body: some View {
         NavigationStack {
@@ -261,7 +220,7 @@ private struct DeckEditorSheet: View {
                     TextField(AppStrings.deckNameTitle, text: $name)
                 }
             }
-            .navigationTitle(editor.title)
+            .navigationTitle(AppStrings.addDeckTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppStrings.cancelTitle) {
