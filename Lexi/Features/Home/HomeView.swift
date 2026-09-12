@@ -130,7 +130,7 @@ struct HomeView: View {
             Button {
                 isShowingDecks = true
             } label: {
-                Label(AppStrings.manageDecksTitle, systemImage: "rectangle.stack")
+                Label(AppStrings.myDecksTitle, systemImage: "rectangle.stack")
             }
         } label: {
             CurrentDeckBadge(deck: currentDeckDisplay)

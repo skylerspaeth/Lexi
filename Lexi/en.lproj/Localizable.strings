@@ -9,7 +9,7 @@
 "decks.defaultName" = "My Words";
 "decks.empty.title" = "No Decks";
 "decks.empty.available" = "No Decks Available";
-"decks.manage.title" = "Manage Decks";
+"decks.myDecks.title" = "My Decks";
 "decks.add.title" = "Add Deck";
 "decks.delete.title" = "Delete Deck";
 "decks.delete.confirmation.title" = "Delete Deck?";

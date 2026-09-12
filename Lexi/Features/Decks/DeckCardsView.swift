@@ -28,11 +28,11 @@ struct DeckCardsView: View {
     var body: some View {
         List {
             Section(AppStrings.deckNameAndIconSectionTitle) {
-                HStack(spacing: 12) {
-                    EmojiTextField(text: $emoji)
-                        .frame(width: 44, height: 44)
+                HStack(spacing: 10) {
+                    EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
+                        .frame(width: 56, height: 56)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 .fill(Color(.secondarySystemFill))
                         )
                         .accessibilityLabel(AppStrings.deckEmojiTitle)
@@ -40,21 +40,31 @@ struct DeckCardsView: View {
                             rename(name: name, emoji: newValue)
                         }
 
-                    TextField(AppStrings.deckNameTitle, text: $name)
-                        .onChange(of: name) { _, newValue in
-                            rename(name: newValue, emoji: emoji)
-                        }
+                    HStack(spacing: 6) {
+                        TextField(AppStrings.deckNameTitle, text: $name)
+                            .onChange(of: name) { _, newValue in
+                                rename(name: newValue, emoji: emoji)
+                            }
 
-                    if !name.isEmpty {
-                        Button {
-                            name = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                        if !name.isEmpty {
+                            Button {
+                                name = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.horizontal, 14)
+                    .frame(height: 56)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color(.secondarySystemFill))
+                    )
                 }
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
             }
 
             Section(AppStrings.cardsTitle) {

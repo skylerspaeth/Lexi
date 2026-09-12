@@ -68,7 +68,7 @@ struct DecksView: View {
                 ContentUnavailableView(AppStrings.noDecksTitle, systemImage: "rectangle.stack.badge.plus")
             }
         }
-        .navigationTitle(AppStrings.manageDecksTitle)
+        .navigationTitle(AppStrings.myDecksTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
