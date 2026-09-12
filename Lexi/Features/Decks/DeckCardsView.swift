@@ -28,12 +28,12 @@ struct DeckCardsView: View {
     var body: some View {
         List {
             Section(AppStrings.deckNameAndIconSectionTitle) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
                         .frame(width: 56, height: 56)
                         .background(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(Color(.secondarySystemFill))
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color(.tertiarySystemFill))
                         )
                         .accessibilityLabel(AppStrings.deckEmojiTitle)
                         .onChange(of: emoji) { _, newValue in
@@ -57,12 +57,18 @@ struct DeckCardsView: View {
                         }
                     }
                     .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(Color(.secondarySystemFill))
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(.tertiarySystemFill))
                     )
                 }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                )
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
             }
