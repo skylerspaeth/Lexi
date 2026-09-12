@@ -28,9 +28,9 @@ nonisolated enum AppStrings {
     static let deleteCardTitle: LocalizedStringKey = "cards.delete.title"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
     static let activeDeckTitle: LocalizedStringKey = "home.activeDeck.title"
-    static let cardsInDeckTitle: LocalizedStringKey = "home.cardsInDeck.title"
-    static let dueTodayTitle: LocalizedStringKey = "home.dueToday.title"
-    static let newCardsTitle: LocalizedStringKey = "home.newCards.title"
+    static let totalTitle: LocalizedStringKey = "home.total.title"
+    static let laterTodayTitle: LocalizedStringKey = "home.laterToday.title"
+    static let nowTitle: LocalizedStringKey = "home.now.title"
     static let frontTextTitle: LocalizedStringKey = "addWord.front.title"
     static let frontTextPrompt: LocalizedStringKey = "addWord.front.prompt"
     static let backTextTitle: LocalizedStringKey = "addWord.back.title"
@@ -44,6 +44,14 @@ nonisolated enum AppStrings {
     static let savedTitle: LocalizedStringKey = "action.saved"
     static let debugTitle: LocalizedStringKey = "settings.debug.title"
     static let debugModeTitle: LocalizedStringKey = "settings.debugMode.title"
+    static let practiceSettingsTitle: LocalizedStringKey = "settings.practice.title"
+    static let showFrontTextOnBackTitle: LocalizedStringKey = "settings.showFrontTextOnBack.title"
+    static let showFrontTextOnBackFooter: LocalizedStringKey = "settings.showFrontTextOnBack.footer"
+    static let cardFontSizeTitle: LocalizedStringKey = "settings.cardFontSize.title"
+    static let cardFontSizePrimaryFooter: LocalizedStringKey = "settings.cardFontSize.footer.primary"
+    static let cardFontSizeSecondaryFooter: LocalizedStringKey = "settings.cardFontSize.footer.secondary"
+    static let primaryCardFontSizeTitle: LocalizedStringKey = "settings.cardFontSize.primary.title"
+    static let secondaryCardFontSizeTitle: LocalizedStringKey = "settings.cardFontSize.secondary.title"
     static let iCloudSyncTitle: LocalizedStringKey = "settings.icloudSync.title"
     static let syncStatusTitle: LocalizedStringKey = "settings.syncStatus.title"
     static let fsrsPhaseTitle: LocalizedStringKey = "debug.fsrs.phase.title"
@@ -58,6 +66,15 @@ nonisolated enum AppStrings {
     static let renameDeckAccessibility: LocalizedStringKey = "accessibility.renameDeck"
     static let settingsAccessibility: LocalizedStringKey = "accessibility.settings"
     static let switchDeckAccessibility: LocalizedStringKey = "accessibility.switchDeck"
+    static let exportDeckTitle: LocalizedStringKey = "decks.export.title"
+    static let importDeckTitle: LocalizedStringKey = "decks.import.title"
+    static let exportDeckAccessibility: LocalizedStringKey = "accessibility.exportDeck"
+    static let importDeckAccessibility: LocalizedStringKey = "accessibility.importDeck"
+    static let includeProgressDataTitle: LocalizedStringKey = "decks.includeProgressData.title"
+    static let exportActionTitle: LocalizedStringKey = "action.export"
+    static let importActionTitle: LocalizedStringKey = "action.import"
+    static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
+    static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
@@ -71,7 +88,15 @@ nonisolated enum AppStrings {
         )
     }
 
-    static func cardCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(localized("home.cardsInDeck.count"), count)
+    static func importErrorMessage(for error: DeckImportError) -> String {
+        switch error {
+        case .unsupportedSpecVersion:
+            localized("decks.import.error.unsupportedVersion")
+        case .malformedFile:
+            localized("decks.import.error.malformed")
+        case .noDecksInFile:
+            localized("decks.import.error.noDecks")
+        }
     }
+
 }

@@ -25,12 +25,7 @@ struct PracticeQueueItem: Identifiable {
 
 struct PracticeCounts: Equatable, Sendable {
     var dueNow: Int
-    var dueToday: Int
-    var newCardsAvailable: Int
-
-    var availableNow: Int {
-        dueNow + newCardsAvailable
-    }
+    var dueLaterToday: Int
 }
 
 enum PracticeQueueService {
@@ -118,31 +113,24 @@ enum PracticeQueueService {
         deck: Deck?,
         now: Date = Date()
     ) -> PracticeCounts {
-        guard let deck else {
-            return PracticeCounts(dueNow: 0, dueToday: 0, newCardsAvailable: 0)
-        }
+        guard let deck else { return PracticeCounts(dueNow: 0, dueLaterToday: 0) }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
         let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
         let endOfToday = Calendar.current.endOfDay(for: now)
 
-        return activeCards.reduce(
-            into: PracticeCounts(dueNow: 0, dueToday: 0, newCardsAvailable: 0)
-        ) { counts, card in
+        let dueLaterToday = activeCards.reduce(into: 0) { count, card in
             let state = statesByCardID[card.id]
-
-            if isDueNow(state, now: now) {
-                counts.dueNow += 1
-            }
-
-            if isDue(state, through: endOfToday, now: now) {
-                counts.dueToday += 1
-            }
-
-            if isNewAndAvailable(state, now: now) {
-                counts.newCardsAvailable += 1
-            }
+            guard let availableAt = nextAvailableAt(state, now: now),
+                  availableAt > now,
+                  availableAt <= endOfToday else { return }
+            count += 1
         }
+
+        return PracticeCounts(
+            dueNow: queue(cards: cards, reviewStates: reviewStates, deck: deck, now: now).count,
+            dueLaterToday: dueLaterToday
+        )
     }
 
     private static func latestStatesByCardID(
@@ -175,6 +163,27 @@ enum PracticeQueueService {
         guard let state else { return true }
         guard state.phase == .new else { return false }
         return isAvailable(state, now: now)
+    }
+
+    private static func nextAvailableAt(_ state: ReviewState?, now: Date) -> Date? {
+        guard let state else { return now }
+        guard !state.isSuspended else { return nil }
+
+        let burialExpiry: Date?
+        if state.isBuried {
+            guard let buriedUntil = state.buriedUntil else { return nil }
+            burialExpiry = buriedUntil
+        } else {
+            burialExpiry = nil
+        }
+
+        if state.phase == .new {
+            return burialExpiry ?? now
+        }
+
+        guard let dueAt = state.dueAt else { return nil }
+        guard let burialExpiry else { return dueAt }
+        return max(dueAt, burialExpiry)
     }
 
     private static func isAvailable(_ state: ReviewState, now: Date) -> Bool {

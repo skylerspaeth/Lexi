@@ -18,15 +18,22 @@
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.activeIndicator" = "Активная";
+"decks.export.title" = "Экспорт колоды";
+"decks.export.error.title" = "Не удалось экспортировать колоду";
+"decks.import.title" = "Импорт колоды";
+"decks.import.error.title" = "Не удалось импортировать колоду";
+"decks.import.error.unsupportedVersion" = "Этот файл создан в более новой версии Lexi. Обновите приложение, чтобы импортировать его.";
+"decks.import.error.malformed" = "Это не похоже на файл колоды Lexi.";
+"decks.import.error.noDecks" = "В этом файле нет колод.";
+"decks.includeProgressData.title" = "Включить данные о прогрессе";
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
 
 "home.activeDeck.title" = "Активная колода";
-"home.cardsInDeck.title" = "Карточки";
-"home.cardsInDeck.count" = "%lld карточек";
-"home.dueToday.title" = "Сегодня к повторению";
-"home.newCards.title" = "Новые";
+"home.total.title" = "Всего";
+"home.laterToday.title" = "Позже сегодня";
+"home.now.title" = "Сейчас";
 
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";
@@ -41,9 +48,19 @@
 "action.cancel" = "Отмена";
 "action.delete" = "Удалить";
 "action.saved" = "Сохранено";
+"action.export" = "Экспорт";
+"action.import" = "Импорт";
 
 "settings.debug.title" = "Отладка";
 "settings.debugMode.title" = "Режим отладки";
+"settings.practice.title" = "Практика";
+"settings.showFrontTextOnBack.title" = "Повторять слово на обороте";
+"settings.showFrontTextOnBack.footer" = "Показывает слово или фразу над ответом, когда вы переворачиваете карточку на обратную сторону.";
+"settings.cardFontSize.title" = "Размер текста карточки";
+"settings.cardFontSize.footer.primary" = "Основной текст используется на лицевой стороне карточки и для основного определения на обороте.";
+"settings.cardFontSize.footer.secondary" = "Дополнительный текст — это дополнительные заметки карточки и повторяемое слово с лицевой стороны (если включено).";
+"settings.cardFontSize.primary.title" = "Основной текст";
+"settings.cardFontSize.secondary.title" = "Дополнительный текст";
 "settings.icloudSync.title" = "Синхронизация iCloud";
 "settings.syncStatus.title" = "Статус";
 
@@ -61,6 +78,8 @@
 "accessibility.renameDeck" = "Переименовать колоду";
 "accessibility.settings" = "Настройки";
 "accessibility.switchDeck" = "Переключить колоду";
+"accessibility.exportDeck" = "Экспортировать колоду";
+"accessibility.importDeck" = "Импортировать колоду";
 
 "labelSlot.target.title" = "Цель";
 "labelSlot.target.prompt" = "Слово или фраза";

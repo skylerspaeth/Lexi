@@ -15,6 +15,7 @@ struct DeckCardsView: View {
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
     @Query private var settings: [AppSettings]
+    @State private var exportState: ExportDeckState?
 
     var body: some View {
         List {
@@ -53,6 +54,19 @@ struct DeckCardsView: View {
             }
         }
         .navigationTitle(deck.name)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    exportState = ExportDeckState(deck: deck)
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel(AppStrings.exportDeckAccessibility)
+            }
+        }
+        .sheet(item: $exportState) { state in
+            ExportDeckSheet(state: state)
+        }
     }
 
     private var activeCards: [Card] {

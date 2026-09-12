@@ -6,5 +6,25 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>net.skyspa.lexi.deck</string>
+			<key>UTTypeDescription</key>
+			<string>Lexi Deck</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>lexideck</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

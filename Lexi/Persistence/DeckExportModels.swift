@@ -1,0 +1,140 @@
+//
+//  DeckExportModels.swift
+//  Lexi
+//
+//  Created by Skyler Spaeth on 9/11/26.
+//
+
+import Foundation
+import UniformTypeIdentifiers
+
+nonisolated let lexiExportSpecVersion = 1
+
+nonisolated struct LexiDeckExportDocument: Codable {
+    var specVersion: Int
+    var exportedAt: Date
+    var includesProgress: Bool
+    var decks: [ExportedDeck]
+
+    init(exportedAt: Date = Date(), includesProgress: Bool, decks: [ExportedDeck]) {
+        self.specVersion = lexiExportSpecVersion
+        self.exportedAt = exportedAt
+        self.includesProgress = includesProgress
+        self.decks = decks
+    }
+}
+
+nonisolated struct ExportedDeck: Codable {
+    var specVersion: Int
+    var id: UUID
+    var name: String
+    var emoji: String
+    var labelSlots: [LabelSlot]
+    var createdAt: Date
+    var updatedAt: Date
+    var cards: [ExportedCard]
+
+    init(
+        id: UUID,
+        name: String,
+        emoji: String,
+        labelSlots: [LabelSlot],
+        createdAt: Date,
+        updatedAt: Date,
+        cards: [ExportedCard]
+    ) {
+        self.specVersion = lexiExportSpecVersion
+        self.id = id
+        self.name = name
+        self.emoji = emoji
+        self.labelSlots = labelSlots
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.cards = cards
+    }
+}
+
+nonisolated struct ExportedCard: Codable {
+    var specVersion: Int
+    var id: UUID
+    var frontText: String
+    var backText: String?
+    var slotValues: [LabelSlotValue]
+    var note: String
+    var createdAt: Date
+    var updatedAt: Date
+    var assets: [ExportedCardAsset]
+    var review: ReviewStateSnapshot?
+
+    init(
+        id: UUID,
+        frontText: String,
+        backText: String?,
+        slotValues: [LabelSlotValue],
+        note: String,
+        createdAt: Date,
+        updatedAt: Date,
+        assets: [ExportedCardAsset] = [],
+        review: ReviewStateSnapshot?
+    ) {
+        self.specVersion = lexiExportSpecVersion
+        self.id = id
+        self.frontText = frontText
+        self.backText = backText
+        self.slotValues = slotValues
+        self.note = note
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.assets = assets
+        self.review = review
+    }
+}
+
+/// Reserved for future image/audio card attachments. Nothing populates this yet —
+/// `CardAsset` has no file I/O wired up in the app. `fileName` will name the archive
+/// entry (e.g. "assets/<id>.m4a") once that feature exists.
+nonisolated struct ExportedCardAsset: Codable {
+    var specVersion: Int
+    var id: UUID
+    var kind: CardAssetKind
+    var fileName: String
+    var mimeType: String?
+
+    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?) {
+        self.specVersion = lexiExportSpecVersion
+        self.id = id
+        self.kind = kind
+        self.fileName = fileName
+        self.mimeType = mimeType
+    }
+}
+
+/// JSON coding for the manifest embedded in a `.lexideck` archive. Kept separate from
+/// `ModelCoding` (used for internal SwiftData blob storage) since this manifest is a
+/// portable, human-readable file — ISO8601 dates rather than the default epoch-seconds strategy.
+nonisolated enum DeckExportCoding {
+    static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }()
+
+    static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+}
+
+nonisolated enum DeckImportError: Error, Equatable {
+    case unsupportedSpecVersion(found: Int)
+    case malformedFile
+    case noDecksInFile
+}
+
+extension UTType {
+    static var lexiDeck: UTType {
+        UTType(exportedAs: "net.skyspa.lexi.deck")
+    }
+}

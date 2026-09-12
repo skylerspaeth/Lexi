@@ -102,6 +102,27 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setShowsFrontTextOnCardBack(_ isEnabled: Bool, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.showsFrontTextOnCardBack = isEnabled
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
+    static func setPrimaryCardFontSize(_ size: Double, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.primaryCardFontSize = size
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
+    static func setSecondaryCardFontSize(_ size: Double, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.secondaryCardFontSize = size
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
     @discardableResult
     static func createCard(front: String, back: String?, deck: Deck, in context: ModelContext) throws -> Card {
         let frontText = front.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -187,12 +208,12 @@ enum LexiDataService {
         card.updatedAt = deletedAt
     }
 
-    private static func sanitizedName(_ name: String, fallback: String) -> String {
+    static func sanitizedName(_ name: String, fallback: String) -> String {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedName.isEmpty ? fallback : trimmedName
     }
 
-    private static func sanitizedEmoji(_ emoji: String) -> String {
+    static func sanitizedEmoji(_ emoji: String) -> String {
         let trimmedEmoji = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedEmoji.isEmpty ? "🌎" : String(trimmedEmoji.prefix(1))
     }

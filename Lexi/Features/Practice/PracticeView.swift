@@ -24,117 +24,198 @@ struct PracticeView: View {
     @State private var ratingPreviewedAt: Date?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
+        VStack(spacing: 18) {
+            Spacer(minLength: 0)
 
-                if let currentItem = currentItem {
-                    // MARK: - Medium Article Card Flip Implementation
-                    ZStack {
-                        // BACK SIDE (CardOneView from Medium)
-                        CardBackView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 0: -90), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear.delay(0.35) : .linear, value: isFlipped)
-
-                        // FRONT SIDE (CardTwoView from Medium)
-                        CardFrontView(isFlipped: $isFlipped, item: currentItem)
-                            .rotation3DEffect(.degrees(isFlipped ? 90 : 0), axis: (x: 0, y: 1, z: 0))
-                            .animation(isFlipped ? .linear : .linear.delay(0.35), value: isFlipped)
-                    }
-                    .onTapGesture {
-                        isFlipped.toggle()
-                        if isFlipped {
+            if let currentItem = currentItem {
+                FlippableCardView(
+                    isFlipped: $isFlipped,
+                    item: currentItem,
+                    showsFrontTextOnBack: showsFrontTextOnBack,
+                    primaryFontSize: primaryFontSize,
+                    secondaryFontSize: secondaryFontSize
+                )
+                    .id(currentItem.cardID)
+                    .onChange(of: isFlipped) { _, newValue in
+                        if newValue {
                             hasRevealedAnswer = true
                         }
                     }
-                    .padding(.top, 24)
                     .offset(x: cardOffset)
                     .opacity(cardOpacity)
                     .allowsHitTesting(!isAdvancing)
-                    
-                } else {
-                    ContentUnavailableView(
-                        AppStrings.practiceEmptyTitle,
-                        systemImage: "checkmark.circle"
-                    )
-                    .padding(.top, 48)
-                }
 
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            } else {
+                ContentUnavailableView(
+                    AppStrings.practiceEmptyTitle,
+                    systemImage: "checkmark.circle"
+                )
             }
-            .padding(16)
-            .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 0)
+
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(AppStrings.practiceTitle)
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: activeDeckID) {
             loadQueue()
         }
         .safeAreaInset(edge: .bottom) {
-            if hasRevealedAnswer, !isAdvancing, let item = currentItem {
-                ratingButtons(for: item)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-                    .padding(.bottom, 48)
-                    .background(.bar)
-            }
+            let ratingsVisible = hasRevealedAnswer && !isAdvancing && currentItem != nil
+
+            ratingButtons(for: currentItem)
+                .padding(.horizontal, 8)
+                .padding(.top, 8)
+                .padding(.bottom, 48)
+                .background(.bar)
+                .opacity(ratingsVisible ? 1 : 0)
+                .allowsHitTesting(ratingsVisible)
         }
     }
 
-    // MARK: - Front / Back Surfaces
+    // MARK: - Flip Card
 
-    private struct CardFrontView: View {
+    private struct FlippableCardView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
+        let showsFrontTextOnBack: Bool
+        let primaryFontSize: Double
+        let secondaryFontSize: Double
+        @State private var displayAngle: Double = 0
+        @State private var isBack = false
+        @State private var isRotating = false
+        @Environment(\.colorScheme) private var colorScheme
+
+        private var cardShape: RoundedRectangle {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+        }
 
         var body: some View {
             ZStack {
-                Rectangle()
-                    .fill(.gray)
-                    .cornerRadius(12)
-                    .shadow(radius: 8)
-                
-                Text(item.card.frontText)
-                    .foregroundStyle(.white)
-                    .font(.largeTitle)
-                    .multilineTextAlignment(.center)
+                if isRotating {
+                    cardShape
+                        .fill(cardSurfaceColor)
+                } else {
+                    cardShape
+                        .fill(cardSurfaceColor)
+                        .glassEffect(.regular, in: cardShape)
+                }
+
+                if isBack {
+                    backContent
+                } else {
+                    HyphenatingText(
+                        text: item.card.frontText,
+                        fontSize: primaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor
+                    )
+                    .frame(maxWidth: .infinity)
                     .padding(16)
+                }
             }
             .frame(width: 300, height: 400)
-        }
-    }
-
-    private struct CardBackView: View {
-        @Binding var isFlipped: Bool
-        let item: PracticeQueueItem
-
-        var body: some View {
-            ZStack {
-                Rectangle()
-                    .fill(.white)
-                    .cornerRadius(12)
-                    .shadow(radius: 8)
-                
-                Text(item.card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .foregroundStyle(.black)
-                    .font(.largeTitle)
-                    .multilineTextAlignment(.center)
-                    .padding(16)
+            .rotation3DEffect(.degrees(displayAngle), axis: (x: 0, y: 1, z: 0))
+            .contentShape(cardShape)
+            .onTapGesture {
+                // Ignore taps that land mid-flip: a fast double-tap could otherwise fire a
+                // second flip before the first one's animation completion handlers have run,
+                // producing two overlapping animation chains that fight each other.
+                guard !isRotating else { return }
+                isFlipped.toggle()
             }
-            .frame(width: 270, height: 400)
+            .onChange(of: isFlipped) { _, newValue in
+                flip(toBack: newValue)
+            }
+        }
+
+        private func flip(toBack: Bool) {
+            isRotating = true
+            withAnimation(.linear(duration: 0.0875)) {
+                displayAngle = toBack ? 89.9999 : -89.9999
+            } completion: {
+                isBack = toBack
+                withAnimation(.linear(duration: 0.0875)) {
+                    displayAngle = 0
+                } completion: {
+                    isRotating = false
+                }
+            }
+        }
+
+        @ViewBuilder
+        private var backContent: some View {
+            VStack(spacing: 12) {
+                if showsFrontTextOnBack {
+                    HyphenatingText(
+                        text: item.card.frontText,
+                        fontSize: secondaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor.opacity(0.7)
+                    )
+                    .frame(maxWidth: .infinity)
+
+                    Divider()
+                }
+
+                HyphenatingText(
+                    text: backText,
+                    fontSize: primaryFontSize,
+                    weight: .regular,
+                    color: cardTextColor
+                )
+                .frame(maxWidth: .infinity)
+
+                if let note {
+                    HyphenatingText(
+                        text: note,
+                        fontSize: secondaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor.opacity(0.7)
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(16)
+        }
+
+        private var backText: String {
+            item.card.backText ?? AppStrings.localized("practice.noAnswer.title")
+        }
+
+        private var note: String? {
+            let trimmed = item.card.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+
+        private var cardSurfaceColor: Color {
+            colorScheme == .dark
+                ? Color(red: 0.12, green: 0.12, blue: 0.11)
+                : Color(red: 0.93, green: 0.93, blue: 0.92)
+        }
+
+        private var cardTextColor: Color {
+            colorScheme == .dark ? .white : .black
         }
     }
 
     // MARK: - Rating Buttons
 
-    private func ratingButtons(for item: PracticeQueueItem) -> some View {
+    private func ratingButtons(for item: PracticeQueueItem?) -> some View {
         HStack(spacing: 8) {
             ForEach(ReviewRating.allCases, id: \.self) { rating in
                 Button {
-                    rate(item, rating: rating)
+                    if let item {
+                        rate(item, rating: rating)
+                    }
                 } label: {
                     VStack(spacing: 3) {
                         Text(rating.title)
@@ -166,6 +247,18 @@ struct PracticeView: View {
 
     private var activeDeckID: UUID? {
         activeDeck?.id
+    }
+
+    private var showsFrontTextOnBack: Bool {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? false
+    }
+
+    private var primaryFontSize: Double {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.primaryCardFontSize ?? CardTypography.primaryDefaultSize
+    }
+
+    private var secondaryFontSize: Double {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.secondaryCardFontSize ?? CardTypography.secondaryDefaultSize
     }
 
     private var currentItem: PracticeQueueItem? {

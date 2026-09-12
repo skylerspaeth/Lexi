@@ -79,16 +79,15 @@ struct HomeView: View {
     }
 
     private var deckSummary: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let practiceCounts = practiceCounts(now: timeline.date)
+
             HStack(spacing: 14) {
-                metric(AppStrings.cardsInDeckTitle, value: "\(activeCardCount)")
-                metric(AppStrings.dueTodayTitle, value: "\(practiceCounts.dueToday)")
-                metric(AppStrings.newCardsTitle, value: "\(practiceCounts.newCardsAvailable)")
+                metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
+                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
+                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
     }
 
     private func metric(_ title: LocalizedStringKey, value: String) -> some View {
@@ -167,11 +166,12 @@ struct HomeView: View {
         LexiDataService.activeCards(in: cards, for: activeDeck).count
     }
 
-    private var practiceCounts: PracticeCounts {
+    private func practiceCounts(now: Date) -> PracticeCounts {
         PracticeQueueService.counts(
             cards: cards,
             reviewStates: reviewStates,
-            deck: activeDeck
+            deck: activeDeck,
+            now: now
         )
     }
 }
