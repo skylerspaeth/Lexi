@@ -16,6 +16,8 @@
 "decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
+"decks.nameAndIcon.title" = "Название и значок";
+"decks.edit.title" = "Изменить колоду";
 "decks.activeIndicator" = "Активная";
 "decks.export.title" = "Экспорт колоды";
 "decks.export.error.title" = "Не удалось экспортировать колоду";

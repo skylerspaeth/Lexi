@@ -16,6 +16,8 @@
 "decks.delete.confirmation.message" = "This removes the deck and its cards from Lexi. Review history is kept.";
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
+"decks.nameAndIcon.title" = "Name and Icon";
+"decks.edit.title" = "Edit Deck";
 "decks.activeIndicator" = "Active";
 "decks.export.title" = "Export Deck";
 "decks.export.error.title" = "Couldn't Export Deck";

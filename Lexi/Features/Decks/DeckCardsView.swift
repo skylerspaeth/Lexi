@@ -7,7 +7,6 @@
 
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct DeckCardsView: View {
     let deck: Deck
@@ -28,7 +27,7 @@ struct DeckCardsView: View {
 
     var body: some View {
         List {
-            Section(AppStrings.deckNameTitle) {
+            Section(AppStrings.deckNameAndIconSectionTitle) {
                 HStack(spacing: 12) {
                     EmojiTextField(text: $emoji)
                         .frame(width: 44, height: 44)
@@ -58,43 +57,45 @@ struct DeckCardsView: View {
                 }
             }
 
-            ForEach(activeCards) { card in
-                NavigationLink {
-                    CardDetailView(
-                        card: card,
-                        reviewState: reviewState(for: card),
-                        isDebugModeEnabled: isDebugModeEnabled
-                    )
-                } label: {
-                    CardRowView(
-                        card: card,
-                        reviewState: reviewState(for: card),
-                        isDebugModeEnabled: isDebugModeEnabled
-                    )
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) {
-                        delete(card)
+            Section(AppStrings.cardsTitle) {
+                ForEach(activeCards) { card in
+                    NavigationLink {
+                        CardDetailView(
+                            card: card,
+                            reviewState: reviewState(for: card),
+                            isDebugModeEnabled: isDebugModeEnabled
+                        )
                     } label: {
-                        Label(AppStrings.deleteCardTitle, systemImage: "trash")
+                        CardRowView(
+                            card: card,
+                            reviewState: reviewState(for: card),
+                            isDebugModeEnabled: isDebugModeEnabled
+                        )
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            delete(card)
+                        } label: {
+                            Label(AppStrings.deleteCardTitle, systemImage: "trash")
+                        }
+                    }
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            delete(card)
+                        } label: {
+                            Label(AppStrings.deleteCardTitle, systemImage: "trash")
+                        }
                     }
                 }
-                .contextMenu {
-                    Button(role: .destructive) {
-                        delete(card)
-                    } label: {
-                        Label(AppStrings.deleteCardTitle, systemImage: "trash")
-                    }
-                }
-            }
 
-            if activeCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+                if activeCards.isEmpty {
+                    ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+                }
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .simultaneousGesture(TapGesture().onEnded(dismissKeyboard))
-        .navigationTitle(deck.name)
+        .dismissesKeyboardOnBackgroundTap()
+        .navigationTitle(AppStrings.editDeckTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -132,10 +133,6 @@ struct DeckCardsView: View {
 
     private func rename(name: String, emoji: String) {
         try? LexiDataService.renameDeck(deck, name: name, emoji: emoji, in: modelContext)
-    }
-
-    private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
