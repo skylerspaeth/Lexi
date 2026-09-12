@@ -15,6 +15,8 @@ final class AppSettings {
     var isICloudSyncEnabled: Bool = false
     var isDebugModeEnabled: Bool = false
     var showsFrontTextOnCardBack: Bool = false
+    var primaryCardFontSize: Double = CardTypography.primaryDefaultSize
+    var secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
@@ -24,6 +26,8 @@ final class AppSettings {
         isICloudSyncEnabled: Bool = false,
         isDebugModeEnabled: Bool = false,
         showsFrontTextOnCardBack: Bool = false,
+        primaryCardFontSize: Double = CardTypography.primaryDefaultSize,
+        secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -32,6 +36,8 @@ final class AppSettings {
         self.isICloudSyncEnabled = isICloudSyncEnabled
         self.isDebugModeEnabled = isDebugModeEnabled
         self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
+        self.primaryCardFontSize = primaryCardFontSize
+        self.secondaryCardFontSize = secondaryCardFontSize
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

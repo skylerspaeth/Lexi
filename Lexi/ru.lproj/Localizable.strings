@@ -56,6 +56,10 @@
 "settings.practice.title" = "Практика";
 "settings.showFrontTextOnBack.title" = "Повторять слово на обороте";
 "settings.showFrontTextOnBack.footer" = "Показывает слово или фразу над ответом, когда вы переворачиваете карточку на обратную сторону.";
+"settings.cardFontSize.title" = "Размер текста карточки";
+"settings.cardFontSize.footer" = "Основной текст используется на лицевой стороне карточки и для основного определения на обороте.\nДополнительный текст — это дополнительные заметки карточки и повторяемое слово с лицевой стороны (если включено).";
+"settings.cardFontSize.primary.title" = "Основной текст";
+"settings.cardFontSize.secondary.title" = "Дополнительный текст";
 "settings.icloudSync.title" = "Синхронизация iCloud";
 "settings.syncStatus.title" = "Статус";
 

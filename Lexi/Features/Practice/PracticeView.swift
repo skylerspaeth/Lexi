@@ -28,7 +28,13 @@ struct PracticeView: View {
             Spacer(minLength: 0)
 
             if let currentItem = currentItem {
-                FlippableCardView(isFlipped: $isFlipped, item: currentItem, showsFrontTextOnBack: showsFrontTextOnBack)
+                FlippableCardView(
+                    isFlipped: $isFlipped,
+                    item: currentItem,
+                    showsFrontTextOnBack: showsFrontTextOnBack,
+                    primaryFontSize: primaryFontSize,
+                    secondaryFontSize: secondaryFontSize
+                )
                     .id(currentItem.cardID)
                     .onChange(of: isFlipped) { _, newValue in
                         if newValue {
@@ -81,6 +87,8 @@ struct PracticeView: View {
         @Binding var isFlipped: Bool
         let item: PracticeQueueItem
         let showsFrontTextOnBack: Bool
+        let primaryFontSize: Double
+        let secondaryFontSize: Double
         @State private var displayAngle: Double = 0
         @State private var isBack = false
         @State private var isRotating = false
@@ -104,11 +112,14 @@ struct PracticeView: View {
                 if isBack {
                     backContent
                 } else {
-                    Text(item.card.frontText)
-                        .foregroundStyle(cardTextColor)
-                        .font(.largeTitle)
-                        .multilineTextAlignment(.center)
-                        .padding(16)
+                    HyphenatingText(
+                        text: item.card.frontText,
+                        fontSize: primaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
                 }
             }
             .frame(width: 300, height: 400)
@@ -144,24 +155,33 @@ struct PracticeView: View {
         private var backContent: some View {
             VStack(spacing: 12) {
                 if showsFrontTextOnBack {
-                    Text(item.card.frontText)
-                        .foregroundStyle(cardTextColor.opacity(0.7))
-                        .font(.title3)
-                        .multilineTextAlignment(.center)
+                    HyphenatingText(
+                        text: item.card.frontText,
+                        fontSize: secondaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor.opacity(0.7)
+                    )
+                    .frame(maxWidth: .infinity)
 
                     Divider()
                 }
 
-                Text(backText)
-                    .foregroundStyle(cardTextColor)
-                    .font(.largeTitle)
-                    .multilineTextAlignment(.center)
+                HyphenatingText(
+                    text: backText,
+                    fontSize: primaryFontSize,
+                    weight: .regular,
+                    color: cardTextColor
+                )
+                .frame(maxWidth: .infinity)
 
                 if let note {
-                    Text(note)
-                        .foregroundStyle(cardTextColor.opacity(0.7))
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
+                    HyphenatingText(
+                        text: note,
+                        fontSize: secondaryFontSize,
+                        weight: .regular,
+                        color: cardTextColor.opacity(0.7)
+                    )
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(16)
@@ -231,6 +251,14 @@ struct PracticeView: View {
 
     private var showsFrontTextOnBack: Bool {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? false
+    }
+
+    private var primaryFontSize: Double {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.primaryCardFontSize ?? CardTypography.primaryDefaultSize
+    }
+
+    private var secondaryFontSize: Double {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.secondaryCardFontSize ?? CardTypography.secondaryDefaultSize
     }
 
     private var currentItem: PracticeQueueItem? {

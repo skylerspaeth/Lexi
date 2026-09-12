@@ -56,6 +56,10 @@
 "settings.practice.title" = "Practice";
 "settings.showFrontTextOnBack.title" = "Repeat Front on Back";
 "settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";
+"settings.cardFontSize.title" = "Card Text Size";
+"settings.cardFontSize.footer" = "Primary text is used on the front of the card and the main definition on the back.\nSecondary text is the card's additional notes and the repeated front word (if enabled).";
+"settings.cardFontSize.primary.title" = "Primary Text";
+"settings.cardFontSize.secondary.title" = "Secondary Text";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
 
