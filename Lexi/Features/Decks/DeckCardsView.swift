@@ -28,7 +28,7 @@ struct DeckCardsView: View {
     var body: some View {
         List {
             Section(AppStrings.deckNameAndIconSectionTitle) {
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
                     EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
                         .frame(width: 56, height: 56)
                         .background(
