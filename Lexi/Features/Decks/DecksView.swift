@@ -42,13 +42,6 @@ struct DecksView: View {
                         }
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button(role: .destructive) {
-                        deckPendingDeletion = deck
-                    } label: {
-                        Label(AppStrings.deleteDeckTitle, systemImage: "trash")
-                    }
-                }
                 .contextMenu {
                     Button {
                         try? LexiDataService.setActiveDeck(deck, in: modelContext)
@@ -63,6 +56,7 @@ struct DecksView: View {
                     }
                 }
             }
+            .onDelete(perform: requestDeletion)
 
             if availableDecks.isEmpty {
                 ContentUnavailableView(AppStrings.noDecksTitle, systemImage: "rectangle.stack.badge.plus")
@@ -152,6 +146,11 @@ struct DecksView: View {
                 deckPendingDeletion = nil
             }
         }
+    }
+
+    private func requestDeletion(at offsets: IndexSet) {
+        guard let index = offsets.first else { return }
+        deckPendingDeletion = availableDecks[index]
     }
 
     private func delete(_ deck: Deck) {
