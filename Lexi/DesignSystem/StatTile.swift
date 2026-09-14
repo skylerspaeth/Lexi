@@ -13,10 +13,11 @@ struct StatTile: View {
     var symbol: String
     var gradient: [Color]
 
-    /// Both the tile's outer padding and the gap between the icon row and the
-    /// label use this same value, so the whitespace above the icon matches
-    /// the whitespace below it.
+    /// The tile's outer padding.
     private static let contentSpacing: CGFloat = 16
+
+    /// The gap between the number/icon row and the label below it.
+    private static let labelGap: CGFloat = 12
 
     /// Every icon is boxed to this same size, since different SF Symbols
     /// (e.g. "tray.full.fill" vs "flame.fill") have different natural glyph
@@ -30,7 +31,7 @@ struct StatTile: View {
         // driven by the icon's fixed slot height, not the taller number's
         // height or the particular symbol's natural glyph bounds.
         ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: Self.contentSpacing) {
+            VStack(alignment: .leading, spacing: Self.labelGap) {
                 Color.clear
                     .frame(width: Self.iconSlotSize, height: Self.iconSlotSize)
 
@@ -44,12 +45,12 @@ struct StatTile: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: Self.iconSlotSize, height: Self.iconSlotSize)
+                .frame(maxWidth: .infinity, alignment: .trailing)
 
             Text(Self.formattedCount(value))
                 .font(.system(size: 32, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .trailing)
                 .offset(y: -6)
         }
         .padding(Self.contentSpacing)
