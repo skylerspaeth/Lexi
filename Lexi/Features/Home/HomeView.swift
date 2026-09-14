@@ -7,6 +7,7 @@
 
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HomeView: View {
     @Query private var decks: [Deck]
@@ -19,6 +20,7 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
+    @State private var draggedStatKind: HomeStatKind?
 
     var body: some View {
         NavigationStack {
@@ -42,6 +44,8 @@ struct HomeView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .disabled(isEditingStats)
+                    .opacity(isEditingStats ? 0.4 : 1)
 
                     NavigationLink {
                         PracticeView()
@@ -53,6 +57,8 @@ struct HomeView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .disabled(isEditingStats)
+                    .opacity(isEditingStats ? 0.4 : 1)
 
                     Spacer(minLength: 0)
                 }
@@ -66,6 +72,7 @@ struct HomeView: View {
                 if isEditingStats {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
+                            draggedStatKind = nil
                             isEditingStats = false
                         } label: {
                             Image(systemName: "xmark")
@@ -88,6 +95,7 @@ struct HomeView: View {
 
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
+                            draggedStatKind = nil
                             editedStatOrder = persistedStatOrder
                             isEditingStats = true
                         } label: {
@@ -110,9 +118,11 @@ struct HomeView: View {
                 DecksView()
             }
             .sheet(isPresented: $isShowingAddStatSheet) {
-                AddStatTileSheet(availableKinds: availableStatKinds) { kind in
+                AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in
                     addToEdit(kind)
                 }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
     }
@@ -124,10 +134,12 @@ struct HomeView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                 ForEach(items) { item in
                     statTile(for: item)
+                        .transition(.scale.combined(with: .opacity))
                 }
 
                 if isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount {
                     addStatPlaceholder
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
         }
@@ -144,13 +156,22 @@ struct HomeView: View {
 
         if isEditingStats {
             tile
+                .opacity(draggedStatKind == item.kind ? 0.5 : 1)
                 .overlay(alignment: .topLeading) {
                     removeBadge(for: item.kind)
                 }
-                .draggable(item.kind.rawValue)
-                .dropDestination(for: String.self) { droppedValues, _ in
-                    return handleDrop(droppedValues, onto: item.kind)
+                .onDrag {
+                    draggedStatKind = item.kind
+                    return NSItemProvider(object: item.kind.rawValue as NSString)
                 }
+                .onDrop(
+                    of: [.text],
+                    delegate: HomeStatDropDelegate(
+                        kind: item.kind,
+                        order: $editedStatOrder,
+                        draggedKind: $draggedStatKind
+                    )
+                )
         } else {
             NavigationLink {
                 destinationView(for: item.route)
@@ -197,51 +218,45 @@ struct HomeView: View {
                     .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 6]))
                     .foregroundStyle(Color.secondary.opacity(0.4))
             )
+            .contentShape(.rect(cornerRadius: 24))
         }
         .buttonStyle(.plain)
     }
 
-    private func handleDrop(_ droppedValues: [String], onto kind: HomeStatKind) -> Bool {
-        guard let draggedRaw = droppedValues.first,
-              let draggedKind = HomeStatKind(rawValue: draggedRaw),
-              draggedKind != kind,
-              let fromIndex = editedStatOrder.firstIndex(of: draggedKind),
-              let toIndex = editedStatOrder.firstIndex(of: kind) else { return false }
-
-        withAnimation {
-            editedStatOrder.move(
-                fromOffsets: IndexSet(integer: fromIndex),
-                toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex
-            )
-        }
-        return true
-    }
-
     private func addToEdit(_ kind: HomeStatKind) {
         guard !editedStatOrder.contains(kind), editedStatOrder.count < HomeStatKind.maxVisibleCount else { return }
-        editedStatOrder.append(kind)
+        withAnimation(.easeInOut(duration: 0.2)) {
+            editedStatOrder.append(kind)
+        }
     }
 
     private func removeFromEdit(_ kind: HomeStatKind) {
-        editedStatOrder.removeAll { $0 == kind }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            editedStatOrder.removeAll { $0 == kind }
+        }
     }
 
     private func saveStatOrder() {
         try? LexiDataService.setHomeStatOrder(editedStatOrder.map(\.rawValue), in: modelContext)
+        draggedStatKind = nil
         isEditingStats = false
     }
 
     private var persistedStatOrder: [HomeStatKind] {
-        let rawValues = settings.sorted { $0.createdAt < $1.createdAt }.first?.homeStatOrder ?? []
-        return HomeStatKind.order(from: rawValues)
+        guard let record = settings.sorted(by: { $0.createdAt < $1.createdAt }).first,
+              record.hasCustomizedHomeStats else {
+            return HomeStatKind.defaultOrder
+        }
+        return HomeStatKind.order(from: record.homeStatOrder)
     }
 
     private var displayedStatOrder: [HomeStatKind] {
         isEditingStats ? editedStatOrder : persistedStatOrder
     }
 
-    private var availableStatKinds: [HomeStatKind] {
-        HomeStatKind.allCases.filter { !editedStatOrder.contains($0) }
+    private func availableStatItems(now: Date) -> [HomeStatItem] {
+        statItems(for: HomeStatKind.allCases, now: now)
+            .filter { !editedStatOrder.contains($0.kind) }
     }
 
     private func statItems(for order: [HomeStatKind], now: Date) -> [HomeStatItem] {
@@ -354,4 +369,36 @@ struct HomeView: View {
 #Preview {
     HomeView()
         .modelContainer(LexiModelContainer.preview)
+}
+
+/// Reorders `order` live as the dragged tile hovers over another tile,
+/// mirroring the classic Home Screen swap-in-place feel rather than only
+/// reacting once the finger lifts. Forcing `.move` in `dropUpdated` is what
+/// keeps the system drag cursor from showing the "+" (copy) badge.
+private struct HomeStatDropDelegate: DropDelegate {
+    let kind: HomeStatKind
+    @Binding var order: [HomeStatKind]
+    @Binding var draggedKind: HomeStatKind?
+
+    func dropEntered(info: DropInfo) {
+        guard let draggedKind, draggedKind != kind,
+              let fromIndex = order.firstIndex(of: draggedKind),
+              let toIndex = order.firstIndex(of: kind) else { return }
+
+        withAnimation {
+            order.move(
+                fromOffsets: IndexSet(integer: fromIndex),
+                toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex
+            )
+        }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        draggedKind = nil
+        return true
+    }
 }

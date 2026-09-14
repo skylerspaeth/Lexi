@@ -52,10 +52,11 @@ enum HomeStatKind: String, CaseIterable, Identifiable, Codable {
     static let maxVisibleCount = 6
 
     /// Decodes a persisted list of raw values, dropping anything no longer
-    /// recognized and falling back to the default set when nothing (or
-    /// nothing valid) was persisted yet.
+    /// recognized. An empty result is a legitimate outcome — the user may
+    /// have intentionally cleared every stat — so no fallback happens here;
+    /// see `AppSettings.hasCustomizedHomeStats` for the "never customized"
+    /// case, which is handled separately.
     static func order(from rawValues: [String]) -> [HomeStatKind] {
-        let decoded = rawValues.compactMap(HomeStatKind.init(rawValue:))
-        return decoded.isEmpty ? defaultOrder : decoded
+        rawValues.compactMap(HomeStatKind.init(rawValue:))
     }
 }

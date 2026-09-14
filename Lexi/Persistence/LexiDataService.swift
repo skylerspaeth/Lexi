@@ -126,6 +126,7 @@ enum LexiDataService {
     static func setHomeStatOrder(_ rawValues: [String], in context: ModelContext) throws {
         let settings = try settings(in: context)
         settings.homeStatOrder = rawValues
+        settings.hasCustomizedHomeStats = true
         settings.updatedAt = Date()
         try context.save()
     }

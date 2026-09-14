@@ -8,9 +8,10 @@
 import SwiftUI
 
 /// Lets the user tap in one of the stat kinds currently hidden from the home
-/// screen grid. Presented while editing the home screen's stat layout.
+/// screen grid. Reuses `StatTile` directly (with each stat's real current
+/// value) so what they see here is exactly what lands on the home screen.
 struct AddStatTileSheet: View {
-    let availableKinds: [HomeStatKind]
+    let availableItems: [HomeStatItem]
     let onSelect: (HomeStatKind) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -18,40 +19,30 @@ struct AddStatTileSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if availableKinds.isEmpty {
+                if availableItems.isEmpty {
                     ContentUnavailableView(
                         AppStrings.addStatEmptyTitle,
                         systemImage: "checkmark.circle"
                     )
                 } else {
-                    List(availableKinds) { kind in
-                        Button {
-                            onSelect(kind)
-                            dismiss()
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: kind.symbol)
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 32, height: 32)
-                                    .background(
-                                        LinearGradient(
-                                            colors: kind.gradient,
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        in: .rect(cornerRadius: 9)
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+                            ForEach(availableItems) { item in
+                                Button {
+                                    onSelect(item.kind)
+                                    dismiss()
+                                } label: {
+                                    StatTile(
+                                        title: item.title,
+                                        value: item.value,
+                                        symbol: item.symbol,
+                                        gradient: item.gradient
                                     )
-
-                                Text(kind.title)
-                                    .foregroundStyle(.primary)
-
-                                Spacer()
-
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(.green)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
+                        .padding(16)
                     }
                 }
             }
@@ -69,5 +60,10 @@ struct AddStatTileSheet: View {
 }
 
 #Preview {
-    AddStatTileSheet(availableKinds: [.streak, .totalCards]) { _ in }
+    AddStatTileSheet(
+        availableItems: [
+            HomeStatItem(kind: .streak, value: 24, route: nil),
+            HomeStatItem(kind: .totalCards, value: 132, route: nil)
+        ]
+    ) { _ in }
 }
