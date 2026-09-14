@@ -12,6 +12,7 @@ struct HomeView: View {
     @Query private var decks: [Deck]
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
+    @Query private var reviewEvents: [ReviewEvent]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @State private var isShowingDecks = false
@@ -80,28 +81,83 @@ struct HomeView: View {
 
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            let practiceCounts = practiceCounts(now: timeline.date)
+            let rows = statItems(now: timeline.date).chunked(into: 2)
 
-            HStack(spacing: 14) {
-                metric(AppStrings.nowTitle, value: "\(practiceCounts.dueNow)")
-                metric(AppStrings.laterTodayTitle, value: "\(practiceCounts.dueLaterToday)")
-                metric(AppStrings.totalTitle, value: "\(activeCardCount)")
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    GridRow {
+                        ForEach(row) { item in
+                            NavigationLink {
+                                destinationView(for: item.route)
+                            } label: {
+                                StatTile(
+                                    title: item.title,
+                                    value: item.value,
+                                    symbol: item.symbol,
+                                    gradient: item.gradient
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .allowsHitTesting(item.route != nil)
+                        }
+                    }
+                }
             }
         }
     }
 
-    private func metric(_ title: LocalizedStringKey, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.title2.weight(.bold))
+    private func statItems(now: Date) -> [HomeStatItem] {
+        let counts = practiceCounts(now: now)
 
-            Text(title)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
+        return [
+            HomeStatItem(
+                id: "now",
+                title: AppStrings.nowTitle,
+                value: counts.dueNow,
+                symbol: "bolt.circle.fill",
+                gradient: StatTile.greenGradient,
+                route: .practice
+            ),
+            HomeStatItem(
+                id: "laterToday",
+                title: AppStrings.laterTodayTitle,
+                value: counts.dueLaterToday,
+                symbol: "clock.fill",
+                gradient: StatTile.orangeGradient,
+                route: nil
+            ),
+            HomeStatItem(
+                id: "streak",
+                title: AppStrings.streakTitle,
+                value: currentStreak(now: now),
+                symbol: "flame.fill",
+                gradient: StatTile.redGradient,
+                route: nil
+            ),
+            HomeStatItem(
+                id: "total",
+                title: AppStrings.totalTitle,
+                value: activeCardCount,
+                symbol: "tray.full.fill",
+                gradient: StatTile.blueGradient,
+                route: activeDeck.map { .cardList(deckID: $0.id) }
+            )
+        ]
+    }
+
+    @ViewBuilder
+    private func destinationView(for route: HomeStatRoute?) -> some View {
+        switch route {
+        case .practice:
+            PracticeView()
+        case .cardList(let deckID):
+            if let deck = decks.first(where: { $0.id == deckID }) {
+                CardListView(deck: deck)
+            }
+        case nil:
+            EmptyView()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
     }
 
     private var deckMenu: some View {
@@ -174,9 +230,23 @@ struct HomeView: View {
             now: now
         )
     }
+
+    private func currentStreak(now: Date) -> Int {
+        StreakService.currentStreak(reviewEvents: reviewEvents, now: now)
+    }
 }
 
 #Preview {
     HomeView()
         .modelContainer(LexiModelContainer.preview)
+}
+
+private extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        guard size > 0 else { return [self] }
+
+        return stride(from: 0, to: count, by: size).map {
+            Array(self[$0..<Swift.min($0 + size, count)])
+        }
+    }
 }

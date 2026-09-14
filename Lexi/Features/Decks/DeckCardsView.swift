@@ -12,12 +12,13 @@ struct DeckCardsView: View {
     let deck: Deck
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query private var cards: [Card]
-    @Query private var reviewStates: [ReviewState]
-    @Query private var settings: [AppSettings]
+    @Query private var assets: [CardAsset]
     @State private var exportState: ExportDeckState?
     @State private var name: String
     @State private var emoji: String
+    @State private var isShowingDeleteConfirmation = false
 
     init(deck: Deck) {
         self.deck = deck
@@ -28,77 +29,26 @@ struct DeckCardsView: View {
     var body: some View {
         List {
             Section(AppStrings.deckNameAndIconSectionTitle) {
-                HStack(spacing: 12) {
-                    EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
-                        .frame(width: 56, height: 56)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color(.tertiarySystemFill))
-                        )
-                        .accessibilityLabel(AppStrings.deckEmojiTitle)
-                        .onChange(of: emoji) { _, newValue in
-                            rename(name: name, emoji: newValue)
-                        }
-
-                    HStack(spacing: 6) {
-                        TextField(AppStrings.deckNameTitle, text: $name)
-                            .onChange(of: name) { _, newValue in
-                                rename(name: newValue, emoji: emoji)
-                            }
-
-                        if !name.isEmpty {
-                            Button {
-                                name = ""
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(.tertiarySystemFill))
-                    )
-                }
+                DeckNameAndIconField(
+                    name: $name,
+                    emoji: $emoji,
+                    onNameChange: { rename(name: $0, emoji: emoji) },
+                    onEmojiChange: { rename(name: name, emoji: $0) }
+                )
             }
 
             Section(AppStrings.cardsTitle) {
-                ForEach(activeCards) { card in
-                    NavigationLink {
-                        CardDetailView(
-                            card: card,
-                            reviewState: reviewState(for: card),
-                            isDebugModeEnabled: isDebugModeEnabled
-                        )
-                    } label: {
-                        CardRowView(
-                            card: card,
-                            reviewState: reviewState(for: card),
-                            isDebugModeEnabled: isDebugModeEnabled
-                        )
-                    }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            delete(card)
-                        } label: {
-                            Label(AppStrings.deleteCardTitle, systemImage: "trash")
-                        }
-                    }
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            delete(card)
-                        } label: {
-                            Label(AppStrings.deleteCardTitle, systemImage: "trash")
-                        }
-                    }
-                }
+                LabeledContent(AppStrings.cardsWithMediaTitle, value: "\(cardsWithMediaCount)")
+                LabeledContent(AppStrings.totalCardsTitle, value: "\(activeCards.count)")
 
-                if activeCards.isEmpty {
-                    ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+                NavigationLink(AppStrings.viewAllCardsTitle) {
+                    CardListView(deck: deck)
+                }
+            }
+
+            Section(AppStrings.deckManagementTitle) {
+                Button(AppStrings.deleteDeckTitle, role: .destructive) {
+                    isShowingDeleteConfirmation = true
                 }
             }
         }
@@ -118,6 +68,18 @@ struct DeckCardsView: View {
         .sheet(item: $exportState) { state in
             ExportDeckSheet(state: state)
         }
+        .alert(
+            AppStrings.deleteDeckConfirmationTitle,
+            isPresented: $isShowingDeleteConfirmation
+        ) {
+            Button(AppStrings.deleteTitle, role: .destructive) {
+                deleteDeck()
+            }
+
+            Button(AppStrings.cancelTitle, role: .cancel) {}
+        } message: {
+            Text(AppStrings.deleteDeckConfirmationMessage)
+        }
     }
 
     private var activeCards: [Card] {
@@ -125,111 +87,22 @@ struct DeckCardsView: View {
             .sorted { $0.createdAt < $1.createdAt }
     }
 
-    private var isDebugModeEnabled: Bool {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.isDebugModeEnabled ?? false
-    }
-
-    private func reviewState(for card: Card) -> ReviewState? {
-        reviewStates
-            .filter { $0.cardID == card.id && $0.deletedAt == nil }
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .first
-    }
-
-    private func delete(_ card: Card) {
-        try? LexiDataService.deleteCard(card, in: modelContext)
+    private var cardsWithMediaCount: Int {
+        let cardIDsWithMedia = Set(
+            assets
+                .filter { $0.deckID == deck.id && $0.deletedAt == nil }
+                .map(\.cardID)
+        )
+        return activeCards.filter { cardIDsWithMedia.contains($0.id) }.count
     }
 
     private func rename(name: String, emoji: String) {
         try? LexiDataService.renameDeck(deck, name: name, emoji: emoji, in: modelContext)
     }
-}
 
-private struct CardRowView: View {
-    let card: Card
-    let reviewState: ReviewState?
-    let isDebugModeEnabled: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(card.frontText)
-                .font(.body.weight(.semibold))
-                .lineLimit(2)
-
-            Text(card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-
-            if isDebugModeEnabled {
-                let metrics = ReviewDebugMetricsService.metrics(for: reviewState)
-                HStack(spacing: 10) {
-                    Text(metrics.phase.rawValue.capitalized)
-                    Text(metrics.retrievabilityText)
-                    Text("S \(formatted(metrics.stability))")
-                    Text("D \(formatted(metrics.difficulty))")
-                }
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func formatted(_ value: Double?) -> String {
-        guard let value else { return "--" }
-        return value.formatted(.number.precision(.fractionLength(2)))
-    }
-}
-
-private struct CardDetailView: View {
-    let card: Card
-    let reviewState: ReviewState?
-    let isDebugModeEnabled: Bool
-
-    var body: some View {
-        List {
-            Section(AppStrings.frontTextTitle) {
-                Text(card.frontText)
-            }
-
-            Section(AppStrings.backTextTitle) {
-                Text(card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .foregroundStyle(card.backText == nil ? .secondary : .primary)
-            }
-
-            if isDebugModeEnabled {
-                DebugMetricsSection(metrics: ReviewDebugMetricsService.metrics(for: reviewState))
-            }
-        }
-        .navigationTitle(AppStrings.cardsTitle)
-    }
-}
-
-private struct DebugMetricsSection: View {
-    let metrics: ReviewDebugMetrics
-
-    var body: some View {
-        Section(AppStrings.debugTitle) {
-            LabeledContent(AppStrings.fsrsPhaseTitle, value: metrics.phase.rawValue.capitalized)
-            LabeledContent(AppStrings.fsrsDueTitle, value: formatted(metrics.dueAt))
-            LabeledContent(AppStrings.fsrsScheduledDaysTitle, value: "\(metrics.scheduledDays)")
-            LabeledContent(AppStrings.fsrsRepsTitle, value: "\(metrics.reps)")
-            LabeledContent(AppStrings.fsrsLapsesTitle, value: "\(metrics.lapses)")
-            LabeledContent(AppStrings.fsrsStabilityTitle, value: formatted(metrics.stability))
-            LabeledContent(AppStrings.fsrsDifficultyTitle, value: formatted(metrics.difficulty))
-            LabeledContent(AppStrings.fsrsRetrievabilityTitle, value: metrics.retrievabilityText)
-        }
-    }
-
-    private func formatted(_ value: Date?) -> String {
-        guard let value else { return "--" }
-        return value.formatted(date: .abbreviated, time: .shortened)
-    }
-
-    private func formatted(_ value: Double?) -> String {
-        guard let value else { return "--" }
-        return value.formatted(.number.precision(.fractionLength(3)))
+    private func deleteDeck() {
+        try? LexiDataService.deleteDeck(deck, in: modelContext)
+        dismiss()
     }
 }
 

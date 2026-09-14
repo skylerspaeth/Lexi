@@ -1,4 +1,4 @@
-"app.name" = "Лекси";
+"app.name" = "Lexi";
 
 "addWord.title" = "Добавить слово";
 "practice.title" = "Практика";
@@ -30,11 +30,21 @@
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
+"cards.viewAll.title" = "Все карточки";
+"cards.total.title" = "Всего карточек";
+"cards.withMedia.title" = "Карточки с аудио/изображениями";
+"decks.management.title" = "Управление";
+"cards.search.prompt" = "Поиск карточек";
+"cards.sort.title" = "Сортировка";
+"cards.sort.alphabetical.title" = "По алфавиту";
+"cards.sort.lastPracticed.title" = "По последней практике";
+"cards.sort.dateCreated.title" = "По дате создания";
 
 "home.activeDeck.title" = "Активная колода";
-"home.total.title" = "Всего";
+"home.total.title" = "Всего карточек";
 "home.laterToday.title" = "Позже сегодня";
-"home.now.title" = "Сейчас";
+"home.now.title" = "Пора повторить";
+"home.streak.title" = "Дней подряд";
 
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";

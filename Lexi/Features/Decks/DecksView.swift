@@ -215,8 +215,7 @@ private struct DeckEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(AppStrings.deckEmojiTitle, text: $emoji)
-                    TextField(AppStrings.deckNameTitle, text: $name)
+                    DeckNameAndIconField(name: $name, emoji: $emoji)
                 }
             }
             .navigationTitle(AppStrings.addDeckTitle)
