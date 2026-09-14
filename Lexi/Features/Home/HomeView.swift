@@ -65,6 +65,17 @@ struct HomeView: View {
                 .padding(.horizontal, 16.5) // this hacky number seems to be what's necessary to get title and subtitle to align. we can't use official SwiftUI subtitle since its too small and you have no control over its size
                 .padding(.top, -6)
                 .padding(.bottom, 20)
+                .contentShape(Rectangle())
+                .onDrop(of: [.text], isTargeted: nil) { _ in
+                    // Belt-and-suspenders: a drag can be released anywhere
+                    // on screen (overshoot past the grid, over the disabled
+                    // Add Word/Practice rows, etc.), and every one of those
+                    // releases needs to clear the dimmed "being dragged"
+                    // tile — otherwise it stays stuck until the tile
+                    // happens to be dragged again.
+                    draggedStatKind = nil
+                    return true
+                }
             }
             .navigationTitle(AppStrings.appName)
             .toolbarTitleDisplayMode(.large)
@@ -142,6 +153,12 @@ struct HomeView: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
+            .onDrop(of: [.text], isTargeted: nil) { _ in
+                // Safety net for a drag released in the grid's gutters,
+                // outside every tile's own drop target.
+                draggedStatKind = nil
+                return true
+            }
         }
     }
 
@@ -156,13 +173,18 @@ struct HomeView: View {
 
         if isEditingStats {
             tile
-                .opacity(draggedStatKind == item.kind ? 0.5 : 1)
                 .overlay(alignment: .topLeading) {
                     removeBadge(for: item.kind)
                 }
                 .onDrag {
                     draggedStatKind = item.kind
                     return NSItemProvider(object: item.kind.rawValue as NSString)
+                } preview: {
+                    // A plain, badge-free snapshot for the floating drag
+                    // image — the overlaid remove button isn't part of the
+                    // tile's own bounds, so letting the system snapshot the
+                    // live (badged) view crops it awkwardly mid-drag.
+                    tile.frame(width: 170)
                 }
                 .onDrop(
                     of: [.text],
@@ -221,6 +243,12 @@ struct HomeView: View {
             .contentShape(.rect(cornerRadius: 24))
         }
         .buttonStyle(.plain)
+        .onDrop(of: [.text], isTargeted: nil) { _ in
+            // Not a real reorder target — just a safety net so a drag that
+            // ends here still clears the dimmed "being dragged" tile.
+            draggedStatKind = nil
+            return true
+        }
     }
 
     private func addToEdit(_ kind: HomeStatKind) {
