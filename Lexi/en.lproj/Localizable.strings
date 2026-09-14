@@ -23,6 +23,13 @@
 "decks.export.error.title" = "Couldn't Export Deck";
 "decks.import.title" = "Import Deck";
 "decks.import.error.title" = "Couldn't Import Deck";
+"accessibility.rearrangeStats" = "Rearrange Stats";
+"accessibility.cancelEditStats" = "Cancel";
+"accessibility.saveEditStats" = "Save";
+"accessibility.removeStat" = "Remove";
+"home.addStat.title" = "Add Stat";
+"home.addStat.empty" = "All stats are already on your home screen.";
+"accessibility.addStat" = "Add Stat";
 "decks.import.error.unsupportedVersion" = "This file was made with a newer version of Lexi. Update the app to import it.";
 "decks.import.error.malformed" = "This doesn't look like a valid Lexi deck file.";
 "decks.import.error.noDecks" = "This file doesn't contain any decks.";

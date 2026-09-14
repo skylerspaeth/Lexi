@@ -7,16 +7,18 @@
 
 import SwiftUI
 
-/// A single data-driven entry for one of the home screen's stat pills, so the
-/// grid can be built from an array instead of one hand-written tile per stat
-/// (which is what let one tile drift out of sync with the others before).
+/// A `HomeStatKind` paired with its current live value, so the grid can be
+/// built from an array instead of one hand-written tile per stat (which is
+/// what let one tile drift out of sync with the others before).
 struct HomeStatItem: Identifiable {
-    let id: String
-    let title: LocalizedStringKey
+    let kind: HomeStatKind
     let value: Int
-    let symbol: String
-    let gradient: [Color]
     let route: HomeStatRoute?
+
+    var id: String { kind.id }
+    var title: LocalizedStringKey { kind.title }
+    var symbol: String { kind.symbol }
+    var gradient: [Color] { kind.gradient }
 }
 
 enum HomeStatRoute: Hashable {

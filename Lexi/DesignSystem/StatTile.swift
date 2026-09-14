@@ -13,17 +13,19 @@ struct StatTile: View {
     var symbol: String
     var gradient: [Color]
 
-    /// The tile's outer padding.
-    private static let contentSpacing: CGFloat = 16
+    /// The tile's outer padding. Internal (not private) so other home
+    /// screen views — like the "add stat" placeholder — can match this
+    /// tile's layout rhythm exactly instead of guessing at magic numbers.
+    static let contentSpacing: CGFloat = 16
 
     /// The gap between the number/icon row and the label below it.
-    private static let labelGap: CGFloat = 12
+    static let labelGap: CGFloat = 12
 
     /// Every icon is boxed to this same size, since different SF Symbols
     /// (e.g. "tray.full.fill" vs "flame.fill") have different natural glyph
     /// heights at the same font — without this, each tile's height would
     /// vary slightly depending on which symbol it happens to show.
-    private static let iconSlotSize: CGFloat = 24
+    static let iconSlotSize: CGFloat = 24
 
     var body: some View {
         // The icon and number are overlaid on top of an invisible layout
@@ -42,16 +44,16 @@ struct StatTile: View {
             }
 
             Image(systemName: symbol)
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 21, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: Self.iconSlotSize, height: Self.iconSlotSize)
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             Text(Self.formattedCount(value))
-                .font(.system(size: 32, weight: .bold))
+                .font(.system(size: Self.iconSlotSize, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .offset(y: -6)
+                .offset(y: -2)
         }
         .padding(Self.contentSpacing)
         .frame(maxWidth: .infinity, alignment: .topLeading)

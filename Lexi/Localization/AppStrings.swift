@@ -86,6 +86,13 @@ nonisolated enum AppStrings {
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
     static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
+    static let rearrangeStatsAccessibility: LocalizedStringKey = "accessibility.rearrangeStats"
+    static let cancelEditStatsAccessibility: LocalizedStringKey = "accessibility.cancelEditStats"
+    static let saveEditStatsAccessibility: LocalizedStringKey = "accessibility.saveEditStats"
+    static let removeStatAccessibility: LocalizedStringKey = "accessibility.removeStat"
+    static let addStatTitle: LocalizedStringKey = "home.addStat.title"
+    static let addStatEmptyTitle: LocalizedStringKey = "home.addStat.empty"
+    static let addStatAccessibility: LocalizedStringKey = "accessibility.addStat"
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

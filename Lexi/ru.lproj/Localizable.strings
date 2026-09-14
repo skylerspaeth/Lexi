@@ -23,6 +23,13 @@
 "decks.export.error.title" = "Не удалось экспортировать колоду";
 "decks.import.title" = "Импорт колоды";
 "decks.import.error.title" = "Не удалось импортировать колоду";
+"accessibility.rearrangeStats" = "Изменить порядок";
+"accessibility.cancelEditStats" = "Отмена";
+"accessibility.saveEditStats" = "Сохранить";
+"accessibility.removeStat" = "Удалить";
+"home.addStat.title" = "Добавить показатель";
+"home.addStat.empty" = "Все показатели уже на главном экране.";
+"accessibility.addStat" = "Добавить показатель";
 "decks.import.error.unsupportedVersion" = "Этот файл создан в более новой версии Lexi. Обновите приложение, чтобы импортировать его.";
 "decks.import.error.malformed" = "Это не похоже на файл колоды Lexi.";
 "decks.import.error.noDecks" = "В этом файле нет колод.";
