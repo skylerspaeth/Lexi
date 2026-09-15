@@ -168,7 +168,8 @@ struct HomeView: View {
             title: item.title,
             value: item.value,
             symbol: item.symbol,
-            gradient: item.gradient
+            gradient: item.gradient,
+            valueStyle: item.valueStyle
         )
 
         if isEditingStats {
@@ -289,6 +290,8 @@ struct HomeView: View {
 
     private func statItems(for order: [HomeStatKind], now: Date) -> [HomeStatItem] {
         let counts = practiceCounts(now: now)
+        let deckStats = practiceStats
+        let cardListRoute = activeDeck.map { HomeStatRoute.cardList(deckID: $0.id) }
 
         return order.map { kind in
             switch kind {
@@ -299,7 +302,19 @@ struct HomeView: View {
             case .streak:
                 HomeStatItem(kind: kind, value: currentStreak(now: now), route: nil)
             case .totalCards:
-                HomeStatItem(kind: kind, value: activeCardCount, route: activeDeck.map { .cardList(deckID: $0.id) })
+                HomeStatItem(kind: kind, value: activeCardCount, route: cardListRoute)
+            case .cardsStudied:
+                HomeStatItem(kind: kind, value: deckStats.cardsStudied, route: cardListRoute)
+            case .newCards:
+                HomeStatItem(kind: kind, value: deckStats.newCards, route: cardListRoute)
+            case .deckCompletion:
+                HomeStatItem(kind: kind, value: deckStats.completionPercentage, route: cardListRoute)
+            case .timeToday:
+                HomeStatItem(kind: kind, value: timeSpentMinutes(.today, now: now), route: nil)
+            case .timeWeek:
+                HomeStatItem(kind: kind, value: timeSpentMinutes(.week, now: now), route: nil)
+            case .timeAllTime:
+                HomeStatItem(kind: kind, value: timeSpentMinutes(.allTime, now: now), route: nil)
             }
         }
     }
@@ -391,6 +406,19 @@ struct HomeView: View {
 
     private func currentStreak(now: Date) -> Int {
         StreakService.currentStreak(reviewEvents: reviewEvents, now: now)
+    }
+
+    private var practiceStats: DeckPracticeStats {
+        PracticeStatsService.stats(cards: cards, reviewStates: reviewStates, deck: activeDeck)
+    }
+
+    private func timeSpentMinutes(_ range: PracticeTimeRange, now: Date) -> Int {
+        PracticeStatsService.timeSpentMinutes(
+            reviewEvents: reviewEvents,
+            deck: activeDeck,
+            range: range,
+            now: now
+        )
     }
 }
 

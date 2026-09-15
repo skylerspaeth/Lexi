@@ -36,7 +36,8 @@ struct AddStatTileSheet: View {
                                         title: item.title,
                                         value: item.value,
                                         symbol: item.symbol,
-                                        gradient: item.gradient
+                                        gradient: item.gradient,
+                                        valueStyle: item.valueStyle
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -49,8 +50,8 @@ struct AddStatTileSheet: View {
             .navigationTitle(AppStrings.addStatTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(AppStrings.cancelTitle) {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(AppStrings.doneTitle) {
                         dismiss()
                     }
                 }

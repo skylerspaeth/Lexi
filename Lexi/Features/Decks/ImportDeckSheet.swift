@@ -25,6 +25,11 @@ struct ImportDeckSheet: View {
 
     @State private var includeProgress: Bool
 
+    /// Whether the archive actually has progress data to offer — when it
+    /// doesn't, the toggle is shown disabled and locked off rather than
+    /// hidden, so it's clear what wasn't included at export.
+    private var canImportProgress: Bool { state.document.includesProgress }
+
     init(state: ImportDeckState, onConfirm: @escaping (Bool) -> Void) {
         self.state = state
         self.onConfirm = onConfirm
@@ -35,20 +40,21 @@ struct ImportDeckSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 12) {
-                        Text(state.exportedDeck.emoji)
-                            .font(.title2)
-                        Text(state.exportedDeck.name)
-                            .font(.body.weight(.medium))
+                    LabeledContent(AppStrings.deckNameTitle) {
+                        HStack(spacing: 6) {
+                            Text(state.exportedDeck.emoji)
+                            Text(state.exportedDeck.name)
+                        }
                     }
 
                     LabeledContent(AppStrings.cardsTitle, value: "\(state.exportedDeck.cards.count)")
                 }
 
-                if state.document.includesProgress {
-                    Section {
-                        Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
-                    }
+                Section {
+                    Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                        .disabled(!canImportProgress)
+                } footer: {
+                    Text(AppStrings.includeProgressDataFooter)
                 }
             }
             .navigationTitle(AppStrings.importDeckTitle)

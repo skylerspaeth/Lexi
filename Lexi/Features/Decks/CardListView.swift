@@ -68,7 +68,7 @@ struct CardListView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down.circle")
+                    Image(systemName: "arrow.up.arrow.down")
                 }
                 .accessibilityLabel(AppStrings.sortTitle)
             }
@@ -85,7 +85,7 @@ struct CardListView: View {
                 ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
         }
-        .contentMargins(.top, 16, for: .scrollContent)
+        .contentMargins(.top, 10, for: .scrollContent)
     }
 
     private var alphabeticalList: some View {

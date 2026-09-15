@@ -16,6 +16,7 @@ enum ReviewSessionService {
         reviewState: ReviewState?,
         rating: ReviewRating,
         reviewedAt: Date = Date(),
+        duration: TimeInterval = 0,
         scheduler: SpacedRepetitionScheduler = FSRSSchedulerService(),
         in context: ModelContext
     ) throws -> ReviewEvent {
@@ -33,6 +34,7 @@ enum ReviewSessionService {
         )
         let result = try scheduler.scheduleReview(input: input, rating: rating)
         let event = ReviewEvent(draft: result.eventDraft)
+        event.durationSeconds = max(0, duration)
 
         context.insert(event)
         state.apply(result.nextState, updatedAt: reviewedAt)

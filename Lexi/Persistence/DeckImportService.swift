@@ -23,7 +23,11 @@ enum DeckImportService {
     }
 
     @discardableResult
-    static func importDeck(from exportedDeck: ExportedDeck, includeProgress: Bool, in context: ModelContext) throws -> Deck {
+    static func importDeck(
+        from exportedDeck: ExportedDeck,
+        includeProgress: Bool,
+        in context: ModelContext
+    ) throws -> Deck {
         let deck = Deck(
             name: LexiDataService.sanitizedName(exportedDeck.name, fallback: AppStrings.localized("decks.defaultName")),
             emoji: LexiDataService.sanitizedEmoji(exportedDeck.emoji),
@@ -47,12 +51,34 @@ enum DeckImportService {
             )
             context.insert(card)
 
-            let reviewState: ReviewState
-            if includeProgress, let snapshot = exportedCard.review {
-                reviewState = ReviewState(deckID: deck.id, cardID: card.id)
-                reviewState.apply(snapshot)
-            } else {
-                reviewState = ReviewState(deckID: deck.id, cardID: card.id, phase: .new)
+            // `ReviewState` is a derived projection (§20) — rather than trust a
+            // standalone snapshot, replay the real review events (in order) and
+            // let the last one's resulting state become current, same as the
+            // app does locally. This is what makes an import with progress
+            // included a true continuation rather than a lossy copy.
+            var latestResultingState: ReviewStateSnapshot?
+            if includeProgress {
+                for exportedEvent in exportedCard.reviewEvents.sorted(by: { $0.reviewedAt < $1.reviewedAt }) {
+                    let event = ReviewEvent(
+                        deckID: deck.id,
+                        cardID: card.id,
+                        rating: exportedEvent.rating,
+                        schedulerKind: exportedEvent.schedulerKind,
+                        schedulerVersion: exportedEvent.schedulerVersion,
+                        reviewedAt: exportedEvent.reviewedAt,
+                        elapsedDays: exportedEvent.elapsedDays,
+                        previousState: exportedEvent.previousState,
+                        resultingState: exportedEvent.resultingState,
+                        durationSeconds: exportedEvent.durationSeconds
+                    )
+                    context.insert(event)
+                    latestResultingState = exportedEvent.resultingState ?? latestResultingState
+                }
+            }
+
+            let reviewState = ReviewState(deckID: deck.id, cardID: card.id, phase: .new)
+            if let latestResultingState {
+                reviewState.apply(latestResultingState, updatedAt: latestResultingState.lastReviewedAt ?? Date())
             }
             context.insert(reviewState)
         }

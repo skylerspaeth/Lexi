@@ -64,7 +64,10 @@ nonisolated struct ExportedCard: Codable {
     var createdAt: Date
     var updatedAt: Date
     var assets: [ExportedCardAsset]
-    var review: ReviewStateSnapshot?
+    /// The card's full review history — the source of truth per §19/20.
+    /// `ReviewState` is never exported directly; on import it's rebuilt by
+    /// replaying these events, same as the app does locally.
+    var reviewEvents: [ExportedReviewEvent]
 
     init(
         id: UUID,
@@ -75,7 +78,7 @@ nonisolated struct ExportedCard: Codable {
         createdAt: Date,
         updatedAt: Date,
         assets: [ExportedCardAsset] = [],
-        review: ReviewStateSnapshot?
+        reviewEvents: [ExportedReviewEvent] = []
     ) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
@@ -86,8 +89,19 @@ nonisolated struct ExportedCard: Codable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.assets = assets
-        self.review = review
+        self.reviewEvents = reviewEvents
     }
+}
+
+nonisolated struct ExportedReviewEvent: Codable {
+    var rating: ReviewRating
+    var schedulerKind: SchedulerKind
+    var schedulerVersion: String?
+    var reviewedAt: Date
+    var elapsedDays: Int
+    var durationSeconds: Double
+    var previousState: ReviewStateSnapshot?
+    var resultingState: ReviewStateSnapshot?
 }
 
 /// Reserved for future image/audio card attachments. Nothing populates this yet —

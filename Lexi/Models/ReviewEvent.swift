@@ -21,6 +21,9 @@ final class ReviewEvent {
     var previousStateData: Data?
     var resultingStateData: Data?
     var createdAt: Date = Date()
+    /// How long the card was on screen before this rating, in seconds. Used
+    /// only for the "time spent practicing" home stats — not scheduling.
+    var durationSeconds: Double = 0
 
     init(
         id: UUID = UUID(),
@@ -33,7 +36,8 @@ final class ReviewEvent {
         elapsedDays: Int = 0,
         previousState: ReviewStateSnapshot? = nil,
         resultingState: ReviewStateSnapshot? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        durationSeconds: Double = 0
     ) {
         self.id = id
         self.deckID = deckID
@@ -46,6 +50,7 @@ final class ReviewEvent {
         self.previousStateData = previousState.map(ModelCoding.encode)
         self.resultingStateData = resultingState.map(ModelCoding.encode)
         self.createdAt = createdAt
+        self.durationSeconds = durationSeconds
     }
 
     convenience init(draft: ReviewEventDraft, createdAt: Date = Date()) {

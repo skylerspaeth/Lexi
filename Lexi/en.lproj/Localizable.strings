@@ -34,6 +34,7 @@
 "decks.import.error.malformed" = "This doesn't look like a valid Lexi deck file.";
 "decks.import.error.noDecks" = "This file doesn't contain any decks.";
 "decks.includeProgressData.title" = "Include Progress Data";
+"decks.includeProgressData.footer" = "Progress includes each card's full review history — every rating, review date, and time spent — so importing it on another device picks up exactly where you left off.";
 
 "cards.delete.title" = "Delete Card";
 "cards.empty.title" = "No Cards";
@@ -52,6 +53,12 @@
 "home.laterToday.title" = "Later Today";
 "home.now.title" = "Due Now";
 "home.streak.title" = "Day Streak";
+"home.cardsStudied.title" = "Cards Studied";
+"home.newCards.title" = "New Cards";
+"home.deckCompletion.title" = "Deck Completion";
+"home.timeToday.title" = "Time Today";
+"home.timeWeek.title" = "Time This Week";
+"home.timeAllTime.title" = "Time All-Time";
 
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";
@@ -64,6 +71,7 @@
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
+"action.done" = "Done";
 "action.delete" = "Delete";
 "action.saved" = "Saved";
 "action.export" = "Export";

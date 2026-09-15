@@ -9,25 +9,27 @@ import Foundation
 import SwiftData
 
 enum DeckExportService {
-    static func buildDocument(for deck: Deck, includeProgress: Bool, in context: ModelContext) throws -> LexiDeckExportDocument {
+    static func buildDocument(
+        for deck: Deck,
+        includeProgress: Bool,
+        in context: ModelContext
+    ) throws -> LexiDeckExportDocument {
         let allCards = try context.fetch(FetchDescriptor<Card>())
         let deckCards = allCards.filter { card in
             card.deletedAt == nil && (card.deck?.id == deck.id || card.deckID == deck.id)
         }
 
-        let reviewStates: [UUID: ReviewState]
+        let eventsByCardID: [UUID: [ReviewEvent]]
         if includeProgress {
-            let allStates = try context.fetch(FetchDescriptor<ReviewState>())
-            reviewStates = Dictionary(
-                allStates.filter { $0.deletedAt == nil }.map { ($0.cardID, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
+            let allEvents = try context.fetch(FetchDescriptor<ReviewEvent>())
+            eventsByCardID = Dictionary(grouping: allEvents.filter { $0.deckID == deck.id }, by: \.cardID)
         } else {
-            reviewStates = [:]
+            eventsByCardID = [:]
         }
 
         let exportedCards = deckCards.map { card in
-            ExportedCard(
+            let events = (eventsByCardID[card.id] ?? []).sorted { $0.reviewedAt < $1.reviewedAt }
+            return ExportedCard(
                 id: card.id,
                 frontText: card.frontText,
                 backText: card.backText,
@@ -35,7 +37,18 @@ enum DeckExportService {
                 note: card.note,
                 createdAt: card.createdAt,
                 updatedAt: card.updatedAt,
-                review: reviewStates[card.id]?.snapshot
+                reviewEvents: events.map { event in
+                    ExportedReviewEvent(
+                        rating: event.rating,
+                        schedulerKind: event.schedulerKind,
+                        schedulerVersion: event.schedulerVersion,
+                        reviewedAt: event.reviewedAt,
+                        elapsedDays: event.elapsedDays,
+                        durationSeconds: event.durationSeconds,
+                        previousState: event.previousState,
+                        resultingState: event.resultingState
+                    )
+                }
             )
         }
 

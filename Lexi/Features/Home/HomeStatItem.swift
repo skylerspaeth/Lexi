@@ -19,6 +19,7 @@ struct HomeStatItem: Identifiable {
     var title: LocalizedStringKey { kind.title }
     var symbol: String { kind.symbol }
     var gradient: [Color] { kind.gradient }
+    var valueStyle: HomeStatValueStyle { kind.valueStyle }
 }
 
 enum HomeStatRoute: Hashable {
