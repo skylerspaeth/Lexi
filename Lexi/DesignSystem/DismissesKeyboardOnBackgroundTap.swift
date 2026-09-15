@@ -51,6 +51,16 @@ private struct DismissesKeyboardOnBackgroundTap: UIViewRepresentable {
         ) -> Bool {
             true
         }
+
+        /// Without this, a tap that lands directly on another focusable
+        /// field (e.g. switching from the emoji field to the name field)
+        /// still resigns first responder here first — the keyboard briefly
+        /// closes before the tapped field reopens it, which is visible as
+        /// the whole sheet dipping down and popping back up. Only fire for
+        /// taps that land on something that can't take focus itself.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            !(touch.view?.canBecomeFirstResponder ?? false)
+        }
     }
 }
 

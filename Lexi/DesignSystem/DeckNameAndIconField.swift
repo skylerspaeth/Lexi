@@ -12,13 +12,20 @@ struct DeckNameAndIconField: View {
     var onNameChange: ((String) -> Void)?
     var onEmojiChange: ((String) -> Void)?
 
+    @State private var isEmojiFieldFocused = false
+
     var body: some View {
         HStack(spacing: 12) {
-            EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32))
+            EmojiTextField(text: $emoji, font: .systemFont(ofSize: 32), isFocused: $isEmojiFieldFocused)
                 .frame(width: 56, height: 56)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Color(.tertiarySystemFill))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                        .opacity(isEmojiFieldFocused ? 1 : 0)
                 )
                 .accessibilityLabel(AppStrings.deckEmojiTitle)
                 .onChange(of: emoji) { _, newValue in

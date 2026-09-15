@@ -25,12 +25,14 @@ enum DeckImportService {
     @discardableResult
     static func importDeck(
         from exportedDeck: ExportedDeck,
+        name: String,
+        emoji: String,
         includeProgress: Bool,
         in context: ModelContext
     ) throws -> Deck {
         let deck = Deck(
-            name: LexiDataService.sanitizedName(exportedDeck.name, fallback: AppStrings.localized("decks.defaultName")),
-            emoji: LexiDataService.sanitizedEmoji(exportedDeck.emoji),
+            name: LexiDataService.sanitizedName(name, fallback: AppStrings.localized("decks.defaultName")),
+            emoji: LexiDataService.sanitizedEmoji(emoji),
             labelSlots: exportedDeck.labelSlots
         )
         context.insert(deck)

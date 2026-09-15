@@ -92,8 +92,8 @@ struct DecksView: View {
             handleImport(result)
         }
         .sheet(item: $importState) { state in
-            ImportDeckSheet(state: state) { includeProgress in
-                confirmImport(state: state, includeProgress: includeProgress)
+            ImportDeckSheet(state: state) { name, emoji, includeProgress in
+                confirmImport(state: state, name: name, emoji: emoji, includeProgress: includeProgress)
             }
         }
         .alert(
@@ -187,9 +187,15 @@ struct DecksView: View {
         }
     }
 
-    private func confirmImport(state: ImportDeckState, includeProgress: Bool) {
+    private func confirmImport(state: ImportDeckState, name: String, emoji: String, includeProgress: Bool) {
         do {
-            try DeckImportService.importDeck(from: state.exportedDeck, includeProgress: includeProgress, in: modelContext)
+            try DeckImportService.importDeck(
+                from: state.exportedDeck,
+                name: name,
+                emoji: emoji,
+                includeProgress: includeProgress,
+                in: modelContext
+            )
         } catch {
             importErrorMessage = error.localizedDescription
         }
@@ -219,6 +225,8 @@ private struct DeckEditorSheet: View {
                     DeckNameAndIconField(name: $name, emoji: $emoji)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .dismissesKeyboardOnBackgroundTap()
             .navigationTitle(AppStrings.addDeckTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

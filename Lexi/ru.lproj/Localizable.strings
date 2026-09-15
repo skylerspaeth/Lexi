@@ -17,6 +17,7 @@
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.nameAndIcon.title" = "Название и значок";
+"decks.importAs.title" = "Импортировать как";
 "decks.edit.title" = "Изменить колоду";
 "decks.activeIndicator" = "Активная";
 "decks.export.title" = "Экспорт колоды";

@@ -21,33 +21,33 @@ struct ImportDeckState: Identifiable {
 struct ImportDeckSheet: View {
     @Environment(\.dismiss) private var dismiss
     let state: ImportDeckState
-    let onConfirm: (Bool) -> Void
+    let onConfirm: (_ name: String, _ emoji: String, _ includeProgress: Bool) -> Void
 
     @State private var includeProgress: Bool
+    @State private var name: String
+    @State private var emoji: String
 
     /// Whether the archive actually has progress data to offer — when it
     /// doesn't, the toggle is shown disabled and locked off rather than
     /// hidden, so it's clear what wasn't included at export.
     private var canImportProgress: Bool { state.document.includesProgress }
 
-    init(state: ImportDeckState, onConfirm: @escaping (Bool) -> Void) {
+    init(
+        state: ImportDeckState,
+        onConfirm: @escaping (_ name: String, _ emoji: String, _ includeProgress: Bool) -> Void
+    ) {
         self.state = state
         self.onConfirm = onConfirm
         _includeProgress = State(initialValue: state.document.includesProgress)
+        _name = State(initialValue: state.exportedDeck.name)
+        _emoji = State(initialValue: state.exportedDeck.emoji)
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    LabeledContent(AppStrings.deckNameTitle) {
-                        HStack(spacing: 6) {
-                            Text(state.exportedDeck.emoji)
-                            Text(state.exportedDeck.name)
-                        }
-                    }
-
-                    LabeledContent(AppStrings.cardsTitle, value: "\(state.exportedDeck.cards.count)")
+            List {
+                Section(AppStrings.importAsSectionTitle) {
+                    DeckNameAndIconField(name: $name, emoji: $emoji)
                 }
 
                 Section {
@@ -57,6 +57,8 @@ struct ImportDeckSheet: View {
                     Text(AppStrings.includeProgressDataFooter)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .dismissesKeyboardOnBackgroundTap()
             .navigationTitle(AppStrings.importDeckTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -67,7 +69,7 @@ struct ImportDeckSheet: View {
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(AppStrings.importActionTitle) {
-                        onConfirm(includeProgress)
+                        onConfirm(name, emoji, includeProgress)
                         dismiss()
                     }
                 }
