@@ -85,6 +85,7 @@ struct CardListView: View {
                 ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
         }
+        .contentMargins(.top, 16, for: .scrollContent)
     }
 
     private var alphabeticalList: some View {
