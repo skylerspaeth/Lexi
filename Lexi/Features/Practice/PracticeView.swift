@@ -137,13 +137,31 @@ struct PracticeView: View {
             }
         }
 
+        private static let flipHalfDuration: TimeInterval = 0.2
+        private static let flipEdgeAngle: Double = 89.9999
+
         private func flip(toBack: Bool) {
             isRotating = true
-            withAnimation(.linear(duration: 0.0875)) {
-                displayAngle = toBack ? 89.9999 : -89.9999
+            let edgeAngle = toBack ? Self.flipEdgeAngle : -Self.flipEdgeAngle
+
+            // A believable 180° flip is done in two halves: rotate to the edge-on angle
+            // (where the card is invisibly thin face-on to the viewer), swap the displayed
+            // content at that instant, then continue from the mirrored edge angle back to
+            // flat. Animating straight back to 0 from wherever the first half landed (as
+            // opposed to jumping to the mirror angle first) just retraces the same path in
+            // reverse, which reads as the card bouncing back instead of completing the flip.
+            withAnimation(.easeIn(duration: Self.flipHalfDuration)) {
+                displayAngle = edgeAngle
             } completion: {
                 isBack = toBack
-                withAnimation(.linear(duration: 0.0875)) {
+
+                var noAnimation = Transaction()
+                noAnimation.disablesAnimations = true
+                withTransaction(noAnimation) {
+                    displayAngle = -edgeAngle
+                }
+
+                withAnimation(.easeOut(duration: Self.flipHalfDuration)) {
                     displayAngle = 0
                 } completion: {
                     isRotating = false
