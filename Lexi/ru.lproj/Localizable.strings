@@ -1,4 +1,4 @@
-"app.name" = "Лекси";
+"app.name" = "Lexi";
 
 "addWord.title" = "Добавить слово";
 "practice.title" = "Практика";
@@ -9,31 +9,57 @@
 "decks.defaultName" = "Мои слова";
 "decks.empty.title" = "Нет колод";
 "decks.empty.available" = "Колоды отсутствуют";
-"decks.manage.title" = "Управление колодами";
+"decks.myDecks.title" = "Мои колоды";
 "decks.add.title" = "Добавить колоду";
-"decks.rename.title" = "Переименовать колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
-"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi. История повторений сохранится.";
+"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
+"decks.nameAndIcon.title" = "Название и значок";
+"decks.importAs.title" = "Импортировать как";
+"decks.edit.title" = "Изменить колоду";
 "decks.activeIndicator" = "Активная";
 "decks.export.title" = "Экспорт колоды";
 "decks.export.error.title" = "Не удалось экспортировать колоду";
 "decks.import.title" = "Импорт колоды";
 "decks.import.error.title" = "Не удалось импортировать колоду";
+"accessibility.rearrangeStats" = "Изменить порядок";
+"accessibility.cancelEditStats" = "Отмена";
+"accessibility.saveEditStats" = "Сохранить";
+"accessibility.removeStat" = "Удалить";
+"home.addStat.title" = "Добавить показатель";
+"home.addStat.empty" = "Все показатели уже на главном экране.";
+"accessibility.addStat" = "Добавить показатель";
 "decks.import.error.unsupportedVersion" = "Этот файл создан в более новой версии Lexi. Обновите приложение, чтобы импортировать его.";
 "decks.import.error.malformed" = "Это не похоже на файл колоды Lexi.";
 "decks.import.error.noDecks" = "В этом файле нет колод.";
 "decks.includeProgressData.title" = "Включить данные о прогрессе";
+"decks.includeProgressData.footer" = "Прогресс включает полную историю повторений каждой карточки — все оценки, даты повторений и время практики — поэтому на другом устройстве вы продолжите ровно с того места, где остановились.";
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
+"cards.viewAll.title" = "Все карточки";
+"cards.total.title" = "Всего карточек";
+"cards.withMedia.title" = "Карточки с аудио/изображениями";
+"decks.management.title" = "Управление";
+"cards.search.prompt" = "Поиск карточек";
+"cards.sort.title" = "Сортировка";
+"cards.sort.alphabetical.title" = "По алфавиту";
+"cards.sort.lastPracticed.title" = "По последней практике";
+"cards.sort.dateCreated.title" = "По дате создания";
 
 "home.activeDeck.title" = "Активная колода";
-"home.total.title" = "Всего";
+"home.total.title" = "Всего карточек";
 "home.laterToday.title" = "Позже сегодня";
-"home.now.title" = "Сейчас";
+"home.now.title" = "Пора повторить";
+"home.streak.title" = "Дней подряд";
+"home.cardsStudied.title" = "Изучено карточек";
+"home.newCards.title" = "Новые карточки";
+"home.deckCompletion.title" = "Прогресс колоды";
+"home.timeToday.title" = "Время сегодня";
+"home.timeWeek.title" = "Время за неделю";
+"home.timeAllTime.title" = "Время всего";
 
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";
@@ -46,6 +72,7 @@
 
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
+"action.done" = "Готово";
 "action.delete" = "Удалить";
 "action.saved" = "Сохранено";
 "action.export" = "Экспорт";

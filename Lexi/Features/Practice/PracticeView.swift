@@ -311,11 +311,13 @@ struct PracticeView: View {
 
     private func rate(_ item: PracticeQueueItem, rating: ReviewRating) {
         do {
+            let shownAt = ratingPreviewedAt ?? Date()
             try ReviewSessionService.recordReview(
                 card: item.card,
                 reviewState: item.reviewState,
                 rating: rating,
-                reviewedAt: ratingPreviewedAt ?? Date(),
+                reviewedAt: shownAt,
+                duration: Date().timeIntervalSince(shownAt),
                 in: modelContext
             )
 

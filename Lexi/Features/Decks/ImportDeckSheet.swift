@@ -21,36 +21,44 @@ struct ImportDeckState: Identifiable {
 struct ImportDeckSheet: View {
     @Environment(\.dismiss) private var dismiss
     let state: ImportDeckState
-    let onConfirm: (Bool) -> Void
+    let onConfirm: (_ name: String, _ emoji: String, _ includeProgress: Bool) -> Void
 
     @State private var includeProgress: Bool
+    @State private var name: String
+    @State private var emoji: String
 
-    init(state: ImportDeckState, onConfirm: @escaping (Bool) -> Void) {
+    /// Whether the archive actually has progress data to offer — when it
+    /// doesn't, the toggle is shown disabled and locked off rather than
+    /// hidden, so it's clear what wasn't included at export.
+    private var canImportProgress: Bool { state.document.includesProgress }
+
+    init(
+        state: ImportDeckState,
+        onConfirm: @escaping (_ name: String, _ emoji: String, _ includeProgress: Bool) -> Void
+    ) {
         self.state = state
         self.onConfirm = onConfirm
         _includeProgress = State(initialValue: state.document.includesProgress)
+        _name = State(initialValue: state.exportedDeck.name)
+        _emoji = State(initialValue: state.exportedDeck.emoji)
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    HStack(spacing: 12) {
-                        Text(state.exportedDeck.emoji)
-                            .font(.title2)
-                        Text(state.exportedDeck.name)
-                            .font(.body.weight(.medium))
-                    }
-
-                    LabeledContent(AppStrings.cardsTitle, value: "\(state.exportedDeck.cards.count)")
+            List {
+                Section(AppStrings.importAsSectionTitle) {
+                    DeckNameAndIconField(name: $name, emoji: $emoji)
                 }
 
-                if state.document.includesProgress {
-                    Section {
-                        Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
-                    }
+                Section {
+                    Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                        .disabled(!canImportProgress)
+                } footer: {
+                    Text(AppStrings.includeProgressDataFooter)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .dismissesKeyboardOnBackgroundTap()
             .navigationTitle(AppStrings.importDeckTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -61,7 +69,7 @@ struct ImportDeckSheet: View {
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(AppStrings.importActionTitle) {
-                        onConfirm(includeProgress)
+                        onConfirm(name, emoji, includeProgress)
                         dismiss()
                     }
                 }

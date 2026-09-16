@@ -27,6 +27,8 @@ struct ExportDeckSheet: View {
             Form {
                 Section {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                } footer: {
+                    Text(AppStrings.includeProgressDataFooter)
                 }
             }
             .contentMargins(.top, 0, for: .scrollContent)
@@ -66,7 +68,11 @@ struct ExportDeckSheet: View {
     /// one lazily on tap the way `.fileExporter`'s callback could.
     private func prepareShareFile() {
         do {
-            let document = try DeckExportService.buildDocument(for: state.deck, includeProgress: includeProgress, in: modelContext)
+            let document = try DeckExportService.buildDocument(
+                for: state.deck,
+                includeProgress: includeProgress,
+                in: modelContext
+            )
             let data = try DeckArchive.makeZipData(for: document)
             let fileName = DeckExportService.suggestedFileName(for: state.deck) + ".lexideck"
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)

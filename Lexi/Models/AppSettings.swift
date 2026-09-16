@@ -17,6 +17,17 @@ final class AppSettings {
     var showsFrontTextOnCardBack: Bool = false
     var primaryCardFontSize: Double = CardTypography.primaryDefaultSize
     var secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize
+    /// Raw values of the home screen's visible stat pills, in display order.
+    /// Only meaningful once `hasCustomizedHomeStats` is true — until then the
+    /// home screen falls back to its built-in default order. Kept as plain
+    /// strings here (rather than the `HomeStatKind` enum) so the persistence
+    /// layer doesn't depend on a Features-layer type.
+    var homeStatOrder: [String] = []
+    /// Whether the user has ever saved the home screen stat editor. Needed
+    /// because an empty `homeStatOrder` is itself a valid, intentional
+    /// choice (the user removed every stat) — without this flag we couldn't
+    /// tell that apart from "never customized, use the default order".
+    var hasCustomizedHomeStats: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
@@ -28,6 +39,8 @@ final class AppSettings {
         showsFrontTextOnCardBack: Bool = false,
         primaryCardFontSize: Double = CardTypography.primaryDefaultSize,
         secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,
+        homeStatOrder: [String] = [],
+        hasCustomizedHomeStats: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -38,6 +51,8 @@ final class AppSettings {
         self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
         self.primaryCardFontSize = primaryCardFontSize
         self.secondaryCardFontSize = secondaryCardFontSize
+        self.homeStatOrder = homeStatOrder
+        self.hasCustomizedHomeStats = hasCustomizedHomeStats
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
