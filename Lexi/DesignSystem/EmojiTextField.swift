@@ -108,9 +108,13 @@ final class UnderlyingEmojiTextField: UITextField {
         // Calling becomeFirstResponder() while already first responder
         // still makes UIKit briefly resign/reacquire it — visible as the
         // keyboard flickering closed and immediately back open. Tapping an
-        // already-active field should just do nothing.
-        guard !isFirstResponder else { return }
-        becomeFirstResponder()
+        // already-active field instead toggles it off, like tapping a
+        // pressed toggle button.
+        if isFirstResponder {
+            resignFirstResponder()
+        } else {
+            becomeFirstResponder()
+        }
     }
 
     /// Only one emoji is ever shown, so a blinking caret next to it just
