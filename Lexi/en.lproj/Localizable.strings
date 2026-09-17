@@ -69,6 +69,12 @@
 "addWord.front.prompt" = "What did you just learn?";
 "addWord.back.title" = "Translation or note";
 "addWord.back.prompt" = "Optional";
+"addWord.section.front" = "Card Front";
+"addWord.section.back" = "Card Back";
+"addWord.field.required" = "Required";
+"addWord.field.meaning" = "Meaning";
+"addWord.field.context" = "Context";
+"addWord.back.context.prompt" = "Example or note";
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
@@ -101,7 +107,6 @@
 "debug.fsrs.retrievability.title" = "Retrievability";
 
 "accessibility.addDeck" = "Add deck";
-"accessibility.currentDeck" = "Current deck: %@";
 "accessibility.renameDeck" = "Rename deck";
 "accessibility.settings" = "Settings";
 "accessibility.switchDeck" = "Switch deck";

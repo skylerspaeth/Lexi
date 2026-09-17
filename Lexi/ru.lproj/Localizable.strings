@@ -69,6 +69,12 @@
 "addWord.front.prompt" = "Что вы только что выучили?";
 "addWord.back.title" = "Перевод или заметка";
 "addWord.back.prompt" = "Необязательно";
+"addWord.section.front" = "Лицевая сторона";
+"addWord.section.back" = "Обратная сторона";
+"addWord.field.required" = "Обязательно";
+"addWord.field.meaning" = "Значение";
+"addWord.field.context" = "Контекст";
+"addWord.back.context.prompt" = "Пример или заметка";
 
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
@@ -101,7 +107,6 @@
 "debug.fsrs.retrievability.title" = "Вспоминаемость";
 
 "accessibility.addDeck" = "Добавить колоду";
-"accessibility.currentDeck" = "Текущая колода: %@";
 "accessibility.renameDeck" = "Переименовать колоду";
 "accessibility.settings" = "Настройки";
 "accessibility.switchDeck" = "Переключить колоду";

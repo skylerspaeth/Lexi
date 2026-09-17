@@ -132,7 +132,7 @@ enum LexiDataService {
     }
 
     @discardableResult
-    static func createCard(front: String, back: String?, deck: Deck, in context: ModelContext) throws -> Card {
+    static func createCard(front: String, back: String?, note: String = "", deck: Deck, in context: ModelContext) throws -> Card {
         let frontText = front.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !frontText.isEmpty else {
             throw LexiDataError.emptyCardFront
@@ -140,12 +140,14 @@ enum LexiDataService {
 
         let backText = back?.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedBackText = backText?.isEmpty == true ? nil : backText
+        let normalizedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let card = Card(
             deck: deck,
             deckID: deck.id,
             frontText: frontText,
             backText: normalizedBackText,
-            slotValues: slotValues(front: frontText, back: normalizedBackText)
+            slotValues: slotValues(front: frontText, back: normalizedBackText),
+            note: normalizedNote
         )
         context.insert(card)
 
