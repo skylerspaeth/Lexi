@@ -449,39 +449,90 @@ struct HomeView: View {
         .modelContainer(LexiModelContainer.preview)
 }
 
-/// Sets `UINavigationItem.largeAttributedSubtitle` directly, bypassing
-/// SwiftUI's `ToolbarItem(placement: .largeSubtitle)`. That convenience
-/// wraps an arbitrary custom view (`largeSubtitleView`), and UIKit reserves
-/// generous, view-agnostic space above the title to fit it. Setting the
-/// attributed-string property instead lets UIKit size the header from the
-/// subtitle's own known font metrics — tight spacing like Mail's — while
-/// still letting us pick the font/color ourselves (the plain `largeSubtitle`
-/// string property renders using a small fixed style we can't override via
-/// `UINavigationBarAppearance`, so it must be the attributed variant).
+/// Sets `UINavigationItem.largeAttributedSubtitle`/`attributedSubtitle`
+/// directly rather than SwiftUI's `.navigationSubtitle` or a `ToolbarItem`
+/// at `.subtitle`/`.largeSubtitle`, because those either render at a fixed
+/// size we can't restyle (not even through `UINavigationBarAppearance`'s
+/// `subtitleTextAttributes`/`largeSubtitleTextAttributes`) or center the
+/// subtitle regardless of the content view's own alignment — this app
+/// wants it left-aligned under the title, at a specific font/color.
+///
+/// UIKit builds its compact title view lazily and won't always re-derive
+/// it from a later `attributedSubtitle` property write. This shows up on
+/// cold launch: the first layout pass can happen with placeholder text,
+/// before the real deck has loaded, and there's no documented signal for
+/// exactly when it becomes safe to write the real value so the compact
+/// view actually picks it up. Rather than guess that timing again, just
+/// keep re-applying (text + a `prefersLargeTitles` toggle, which forces
+/// UIKit to rebuild both title representations) for the first couple of
+/// seconds after this view attaches — cheap, and lands correctly
+/// regardless of how long the data takes to settle on a given device.
 private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
     var subtitle: String
 
     func makeUIView(context: Context) -> UIView {
-        UIView(frame: .zero)
+        let hostView = SubtitleHostView()
+        hostView.onMoveToWindow = { [weak hostView] in
+            guard let hostView else { return }
+            Self.scheduleRetries(for: hostView)
+        }
+        return hostView
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
-        DispatchQueue.main.async {
-            guard let item = uiView.parentViewController?.navigationItem else { return }
+        guard let hostView = uiView as? SubtitleHostView else { return }
+        hostView.subtitle = subtitle
+        Self.apply(to: hostView)
+    }
 
-            var large = AttributedString(subtitle)
-            large.font = UIFont.preferredFont(forTextStyle: .body)
-            large.foregroundColor = UIColor.secondaryLabel
-            item.largeAttributedSubtitle = large
+    private static let retryDelays: [Double] = [0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 2.5]
 
-            // Without this, the compact bar has no subtitle counterpart to
-            // interpolate/crossfade into as the large title collapses on
-            // scroll (e.g. an interactive drag that doesn't fully commit),
-            // so only the title animates and the subtitle just pops away.
-            var compact = AttributedString(subtitle)
-            compact.font = UIFont.preferredFont(forTextStyle: .footnote)
-            compact.foregroundColor = UIColor.secondaryLabel
-            item.attributedSubtitle = compact
+    private static func scheduleRetries(for hostView: SubtitleHostView) {
+        for delay in retryDelays {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak hostView] in
+                guard let hostView else { return }
+                apply(to: hostView)
+            }
+        }
+    }
+
+    private static func apply(to hostView: SubtitleHostView) {
+        guard let viewController = hostView.parentViewController,
+              let subtitle = hostView.subtitle else { return }
+        let item = viewController.navigationItem
+
+        var large = AttributedString(subtitle)
+        large.font = UIFont.preferredFont(forTextStyle: .body)
+        large.foregroundColor = UIColor.secondaryLabel
+        item.largeAttributedSubtitle = large
+
+        // Without this, the compact bar has no subtitle counterpart to
+        // interpolate/crossfade into as the large title collapses on
+        // scroll (e.g. an interactive drag that doesn't fully commit),
+        // so only the title animates and the subtitle just pops away.
+        var compact = AttributedString(subtitle)
+        compact.font = UIFont.preferredFont(forTextStyle: .footnote)
+        compact.foregroundColor = UIColor.secondaryLabel
+        item.attributedSubtitle = compact
+
+        if let navigationBar = viewController.navigationController?.navigationBar {
+            let prefersLargeTitles = navigationBar.prefersLargeTitles
+            navigationBar.prefersLargeTitles = !prefersLargeTitles
+            navigationBar.prefersLargeTitles = prefersLargeTitles
+            navigationBar.setNeedsLayout()
+            navigationBar.layoutIfNeeded()
+        }
+    }
+
+    final class SubtitleHostView: UIView {
+        var subtitle: String?
+        var onMoveToWindow: (() -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil {
+                onMoveToWindow?()
+            }
         }
     }
 }
