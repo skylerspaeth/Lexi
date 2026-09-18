@@ -70,10 +70,16 @@ struct StatTile: View {
         }
         .padding(Self.contentSpacing)
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        // The gradient is ordinary view content, drawn on top of the glass,
+        // so it keeps its color even where the system drops glass styling
+        // (e.g. the app switcher). The glass supplies the border and the
+        // interactive press scale, same as `HomeActionButton`.
         .background(
-            LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: .rect(cornerRadius: 24)
         )
-        .clipShape(.rect(cornerRadius: 24))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 24, style: .continuous))
     }
 
     static func formattedValue(_ value: Int, style: HomeStatValueStyle) -> String {

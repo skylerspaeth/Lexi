@@ -66,15 +66,17 @@
 "practice.noAnswer.title" = "No answer";
 
 "addWord.front.title" = "Word or phrase";
-"addWord.front.prompt" = "What did you just learn?";
+"addWord.front.prompt" = "Word or phrase";
 "addWord.back.title" = "Translation or note";
-"addWord.back.prompt" = "Optional";
+"addWord.section.front" = "Card Front";
+"addWord.section.back" = "Card Back";
+"addWord.field.meaning" = "Meaning";
+"addWord.back.context.prompt" = "Context or example sentence";
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
 "action.done" = "Done";
 "action.delete" = "Delete";
-"action.saved" = "Saved";
 "action.export" = "Export";
 "action.import" = "Import";
 
@@ -101,7 +103,6 @@
 "debug.fsrs.retrievability.title" = "Retrievability";
 
 "accessibility.addDeck" = "Add deck";
-"accessibility.currentDeck" = "Current deck: %@";
 "accessibility.renameDeck" = "Rename deck";
 "accessibility.settings" = "Settings";
 "accessibility.switchDeck" = "Switch deck";

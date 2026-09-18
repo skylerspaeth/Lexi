@@ -21,70 +21,22 @@ struct HomeView: View {
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
     @State private var draggedStatKind: HomeStatKind?
+    @State private var isShowingAddWord = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(currentDeckDisplay.name)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(AppStrings.currentDeckAccessibility(currentDeckDisplay.name))
-                    deckSummary
-
-                    NavigationLink {
-                        AddWordView()
-                    } label: {
-                        HomeActionButton(
-                            title: AppStrings.addWordTitle,
-                            systemImage: "plus.circle.fill",
-                            tint: .green
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isEditingStats)
-                    .opacity(isEditingStats ? 0.4 : 1)
-
-                    NavigationLink {
-                        PracticeView()
-                    } label: {
-                        HomeActionButton(
-                            title: AppStrings.practiceTitle,
-                            systemImage: "rectangle.stack.fill",
-                            tint: .blue
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isEditingStats)
-                    .opacity(isEditingStats ? 0.4 : 1)
-
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16.5) // this hacky number seems to be what's necessary to get title and subtitle to align. we can't use official SwiftUI subtitle since its too small and you have no control over its size
-                .padding(.top, -6)
-                .padding(.bottom, 20)
-                .contentShape(Rectangle())
-                .onDrop(of: [.text], isTargeted: nil) { _ in
-                    // Belt-and-suspenders: a drag can be released anywhere
-                    // on screen (overshoot past the grid, over the disabled
-                    // Add Word/Practice rows, etc.), and every one of those
-                    // releases needs to clear the dimmed "being dragged"
-                    // tile — otherwise it stays stuck until the tile
-                    // happens to be dragged again.
-                    draggedStatKind = nil
-                    return true
-                }
-            }
+            content
             .navigationTitle(AppStrings.appName)
             .toolbarTitleDisplayMode(.large)
+            .background(NavigationItemSubtitleConfigurator(subtitle: currentDeckDisplay.name))
             .toolbar {
                 if isEditingStats {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             draggedStatKind = nil
-                            isEditingStats = false
+                            withAnimation {
+                                isEditingStats = false
+                            }
                         } label: {
                             Image(systemName: "xmark")
                         }
@@ -108,7 +60,9 @@ struct HomeView: View {
                         Button {
                             draggedStatKind = nil
                             editedStatOrder = persistedStatOrder
-                            isEditingStats = true
+                            withAnimation {
+                                isEditingStats = true
+                            }
                         } label: {
                             Image(systemName: "square.grid.2x2")
                         }
@@ -128,6 +82,11 @@ struct HomeView: View {
             .navigationDestination(isPresented: $isShowingDecks) {
                 DecksView()
             }
+            .sheet(isPresented: $isShowingAddWord) {
+                AddWordSheet(deck: activeDeck)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in
                     addToEdit(kind)
@@ -136,6 +95,64 @@ struct HomeView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+    }
+
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                deckSummary
+
+                Button {
+                    isShowingAddWord = true
+                } label: {
+                    HomeActionButton(
+                        title: AppStrings.addWordTitle,
+                        systemImage: "plus.circle.fill",
+                        tint: .green
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isEditingStats)
+                .opacity(isEditingStats ? 0.4 : 1)
+
+                NavigationLink {
+                    PracticeView()
+                } label: {
+                    HomeActionButton(
+                        title: AppStrings.practiceTitle,
+                        systemImage: "rectangle.stack.fill",
+                        tint: .blue
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isEditingStats)
+                .opacity(isEditingStats ? 0.4 : 1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 3)
+            .padding(.bottom, 20)
+            .contentShape(Rectangle())
+            .onDrop(of: [.text], isTargeted: nil) { _ in
+                // Belt-and-suspenders: a drag can be released anywhere
+                // on screen (overshoot past the grid, over the disabled
+                // Add Word/Practice rows, etc.), and every one of those
+                // releases needs to clear the dimmed "being dragged"
+                // tile — otherwise it stays stuck until the tile
+                // happens to be dragged again.
+                draggedStatKind = nil
+                return true
+            }
+        }
+        // Toggling `isEditingStats` is wrapped in `withAnimation` so the
+        // toolbar buttons morph into each other, but that same transaction
+        // would also animate everything below (tile/badge swaps, the "add
+        // stat" placeholder, the Add Word/Practice rows sliding down). Keep
+        // the content snapping; the toolbar lives outside this subtree.
+        // Add/remove-a-tile animations don't flip `isEditingStats`, so they
+        // are unaffected.
+        .transaction(value: isEditingStats) { $0.animation = nil }
     }
 
     private var deckSummary: some View {
@@ -268,7 +285,9 @@ struct HomeView: View {
     private func saveStatOrder() {
         try? LexiDataService.setHomeStatOrder(editedStatOrder.map(\.rawValue), in: modelContext)
         draggedStatKind = nil
-        isEditingStats = false
+        withAnimation {
+            isEditingStats = false
+        }
     }
 
     private var persistedStatOrder: [HomeStatKind] {
@@ -425,6 +444,100 @@ struct HomeView: View {
 #Preview {
     HomeView()
         .modelContainer(LexiModelContainer.preview)
+}
+
+/// Sets `UINavigationItem.largeAttributedSubtitle`/`attributedSubtitle`
+/// directly rather than SwiftUI's `.navigationSubtitle` or a `ToolbarItem`
+/// at `.subtitle`/`.largeSubtitle`, because those either render at a fixed
+/// size we can't restyle (not even through `UINavigationBarAppearance`'s
+/// `subtitleTextAttributes`/`largeSubtitleTextAttributes`) or center the
+/// subtitle regardless of the content view's own alignment — this app
+/// wants it left-aligned under the title, at a specific font/color.
+///
+/// UIKit builds its compact title view lazily and won't always re-derive
+/// it from a later `attributedSubtitle` property write. This shows up on
+/// cold launch: the first layout pass can happen with placeholder text,
+/// before the real deck has loaded, and there's no documented signal for
+/// exactly when it becomes safe to write the real value so the compact
+/// view actually picks it up. Rather than guess that timing again, just
+/// keep re-applying (text + a `prefersLargeTitles` toggle, which forces
+/// UIKit to rebuild both title representations) for the first couple of
+/// seconds after this view attaches — cheap, and lands correctly
+/// regardless of how long the data takes to settle on a given device.
+private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
+    var subtitle: String
+
+    func makeUIView(context: Context) -> UIView {
+        let hostView = SubtitleHostView()
+        hostView.onMoveToWindow = { [weak hostView] in
+            guard let hostView else { return }
+            Self.scheduleRetries(for: hostView)
+        }
+        return hostView
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        guard let hostView = uiView as? SubtitleHostView else { return }
+        hostView.subtitle = subtitle
+        Self.apply(to: hostView)
+    }
+
+    private static let retryDelays: [Double] = [0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 2.5]
+
+    private static func scheduleRetries(for hostView: SubtitleHostView) {
+        for delay in retryDelays {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak hostView] in
+                guard let hostView else { return }
+                apply(to: hostView)
+            }
+        }
+    }
+
+    private static func apply(to hostView: SubtitleHostView) {
+        guard let viewController = hostView.parentViewController,
+              let subtitle = hostView.subtitle else { return }
+        let item = viewController.navigationItem
+
+        var large = AttributedString(subtitle)
+        large.font = UIFont.preferredFont(forTextStyle: .body)
+        large.foregroundColor = UIColor.secondaryLabel
+        item.largeAttributedSubtitle = large
+
+        // Without this, the compact bar has no subtitle counterpart to
+        // interpolate/crossfade into as the large title collapses on
+        // scroll (e.g. an interactive drag that doesn't fully commit),
+        // so only the title animates and the subtitle just pops away.
+        var compact = AttributedString(subtitle)
+        compact.font = UIFont.preferredFont(forTextStyle: .footnote)
+        compact.foregroundColor = UIColor.secondaryLabel
+        item.attributedSubtitle = compact
+
+        if let navigationBar = viewController.navigationController?.navigationBar {
+            let prefersLargeTitles = navigationBar.prefersLargeTitles
+            navigationBar.prefersLargeTitles = !prefersLargeTitles
+            navigationBar.prefersLargeTitles = prefersLargeTitles
+            navigationBar.setNeedsLayout()
+            navigationBar.layoutIfNeeded()
+        }
+    }
+
+    final class SubtitleHostView: UIView {
+        var subtitle: String?
+        var onMoveToWindow: (() -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil {
+                onMoveToWindow?()
+            }
+        }
+    }
+}
+
+private extension UIResponder {
+    var parentViewController: UIViewController? {
+        next as? UIViewController ?? next?.parentViewController
+    }
 }
 
 /// Reorders `order` live as the dragged tile hovers over another tile,

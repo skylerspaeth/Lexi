@@ -52,7 +52,10 @@ nonisolated enum AppStrings {
     static let frontTextTitle: LocalizedStringKey = "addWord.front.title"
     static let frontTextPrompt: LocalizedStringKey = "addWord.front.prompt"
     static let backTextTitle: LocalizedStringKey = "addWord.back.title"
-    static let backTextPrompt: LocalizedStringKey = "addWord.back.prompt"
+    static let addWordFrontSectionTitle: LocalizedStringKey = "addWord.section.front"
+    static let addWordBackSectionTitle: LocalizedStringKey = "addWord.section.back"
+    static let meaningFieldTitle: LocalizedStringKey = "addWord.field.meaning"
+    static let contextFieldPrompt: LocalizedStringKey = "addWord.back.context.prompt"
     static let practiceEmptyTitle: LocalizedStringKey = "practice.empty.title"
     static let showAnswerTitle: LocalizedStringKey = "practice.showAnswer.title"
     static let noAnswerTitle: LocalizedStringKey = "practice.noAnswer.title"
@@ -60,7 +63,6 @@ nonisolated enum AppStrings {
     static let cancelTitle: LocalizedStringKey = "action.cancel"
     static let doneTitle: LocalizedStringKey = "action.done"
     static let deleteTitle: LocalizedStringKey = "action.delete"
-    static let savedTitle: LocalizedStringKey = "action.saved"
     static let debugTitle: LocalizedStringKey = "settings.debug.title"
     static let debugModeTitle: LocalizedStringKey = "settings.debugMode.title"
     static let practiceSettingsTitle: LocalizedStringKey = "settings.practice.title"
@@ -105,14 +107,6 @@ nonisolated enum AppStrings {
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
-    }
-
-    static func currentDeckAccessibility(_ deckName: String) -> String {
-        String(
-            format: localized("accessibility.currentDeck"),
-            locale: Locale.current,
-            deckName
-        )
     }
 
     static func importErrorMessage(for error: DeckImportError) -> String {
