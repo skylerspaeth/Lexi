@@ -40,7 +40,9 @@ struct HomeView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             draggedStatKind = nil
-                            isEditingStats = false
+                            withAnimation {
+                                isEditingStats = false
+                            }
                         } label: {
                             Image(systemName: "xmark")
                         }
@@ -65,7 +67,9 @@ struct HomeView: View {
                             Button {
                                 draggedStatKind = nil
                                 editedStatOrder = persistedStatOrder
-                                isEditingStats = true
+                                withAnimation {
+                                    isEditingStats = true
+                                }
                             } label: {
                                 Image(systemName: "square.grid.2x2")
                             }
@@ -146,6 +150,14 @@ struct HomeView: View {
                 return true
             }
         }
+        // Toggling `isEditingStats` is wrapped in `withAnimation` so the
+        // toolbar buttons morph into each other, but that same transaction
+        // would also animate everything below (tile/badge swaps, the "add
+        // stat" placeholder, the Add Word/Practice rows sliding down). Keep
+        // the content snapping; the toolbar lives outside this subtree.
+        // Add/remove-a-tile animations don't flip `isEditingStats`, so they
+        // are unaffected.
+        .transaction(value: isEditingStats) { $0.animation = nil }
     }
 
     private var addWordContent: some View {
@@ -290,7 +302,9 @@ struct HomeView: View {
     private func saveStatOrder() {
         try? LexiDataService.setHomeStatOrder(editedStatOrder.map(\.rawValue), in: modelContext)
         draggedStatKind = nil
-        isEditingStats = false
+        withAnimation {
+            isEditingStats = false
+        }
     }
 
     private var persistedStatOrder: [HomeStatKind] {
