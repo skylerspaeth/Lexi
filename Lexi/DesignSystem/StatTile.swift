@@ -70,10 +70,19 @@ struct StatTile: View {
         }
         .padding(Self.contentSpacing)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(
-            LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+        .glassEffect(
+            .regular.tint(Self.glassTint(for: gradient)).interactive(),
+            in: .rect(cornerRadius: 24)
         )
-        .clipShape(.rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 24, style: .continuous))
+    }
+
+    /// Glass takes a single tint, so blend the gradient's endpoints into
+    /// one representative color instead of dropping the tile's identity.
+    private static func glassTint(for gradient: [Color]) -> Color {
+        let start = gradient.first ?? .accentColor
+        let end = gradient.last ?? start
+        return start.mix(with: end, by: 0.5).opacity(0.85)
     }
 
     static func formattedValue(_ value: Int, style: HomeStatValueStyle) -> String {
