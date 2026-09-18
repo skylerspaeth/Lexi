@@ -21,17 +21,11 @@ struct HomeView: View {
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
     @State private var draggedStatKind: HomeStatKind?
-    @State private var isAddingWord = false
+    @State private var isShowingAddWord = false
 
     var body: some View {
         NavigationStack {
-            Group {
-                if isAddingWord {
-                    addWordContent
-                } else {
-                    normalContent
-                }
-            }
+            content
             .navigationTitle(AppStrings.appName)
             .toolbarTitleDisplayMode(.large)
             .background(NavigationItemSubtitleConfigurator(subtitle: currentDeckDisplay.name))
@@ -62,19 +56,17 @@ struct HomeView: View {
                         deckMenu
                     }
 
-                    if !isAddingWord {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                draggedStatKind = nil
-                                editedStatOrder = persistedStatOrder
-                                withAnimation {
-                                    isEditingStats = true
-                                }
-                            } label: {
-                                Image(systemName: "square.grid.2x2")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            draggedStatKind = nil
+                            editedStatOrder = persistedStatOrder
+                            withAnimation {
+                                isEditingStats = true
                             }
-                            .accessibilityLabel(AppStrings.rearrangeStatsAccessibility)
+                        } label: {
+                            Image(systemName: "square.grid.2x2")
                         }
+                        .accessibilityLabel(AppStrings.rearrangeStatsAccessibility)
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
@@ -90,6 +82,11 @@ struct HomeView: View {
             .navigationDestination(isPresented: $isShowingDecks) {
                 DecksView()
             }
+            .sheet(isPresented: $isShowingAddWord) {
+                AddWordSheet(deck: activeDeck)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in
                     addToEdit(kind)
@@ -100,15 +97,13 @@ struct HomeView: View {
         }
     }
 
-    private var normalContent: some View {
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 deckSummary
 
                 Button {
-                    withAnimation(.easeInOut(duration: 0.22)) {
-                        isAddingWord = true
-                    }
+                    isShowingAddWord = true
                 } label: {
                     HomeActionButton(
                         title: AppStrings.addWordTitle,
@@ -158,18 +153,6 @@ struct HomeView: View {
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
-    }
-
-    private var addWordContent: some View {
-        AddWordCard(deck: activeDeck) {
-            withAnimation(.easeInOut(duration: 0.22)) {
-                isAddingWord = false
-            }
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.horizontal, 16)
-        .padding(.top, 3)
-        .padding(.bottom, 20)
     }
 
     private var deckSummary: some View {

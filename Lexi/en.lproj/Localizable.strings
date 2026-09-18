@@ -66,21 +66,17 @@
 "practice.noAnswer.title" = "No answer";
 
 "addWord.front.title" = "Word or phrase";
-"addWord.front.prompt" = "What did you just learn?";
+"addWord.front.prompt" = "Word or phrase";
 "addWord.back.title" = "Translation or note";
-"addWord.back.prompt" = "Optional";
 "addWord.section.front" = "Card Front";
 "addWord.section.back" = "Card Back";
-"addWord.field.required" = "Required";
 "addWord.field.meaning" = "Meaning";
-"addWord.field.context" = "Context";
-"addWord.back.context.prompt" = "Example or note";
+"addWord.back.context.prompt" = "Context or example sentence";
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
 "action.done" = "Done";
 "action.delete" = "Delete";
-"action.saved" = "Saved";
 "action.export" = "Export";
 "action.import" = "Import";
 

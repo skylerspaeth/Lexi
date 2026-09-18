@@ -66,21 +66,17 @@
 "practice.noAnswer.title" = "Нет ответа";
 
 "addWord.front.title" = "Слово или фраза";
-"addWord.front.prompt" = "Что вы только что выучили?";
+"addWord.front.prompt" = "Слово или фраза";
 "addWord.back.title" = "Перевод или заметка";
-"addWord.back.prompt" = "Необязательно";
 "addWord.section.front" = "Лицевая сторона";
 "addWord.section.back" = "Обратная сторона";
-"addWord.field.required" = "Обязательно";
 "addWord.field.meaning" = "Значение";
-"addWord.field.context" = "Контекст";
-"addWord.back.context.prompt" = "Пример или заметка";
+"addWord.back.context.prompt" = "Контекст или пример предложения";
 
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
 "action.done" = "Готово";
 "action.delete" = "Удалить";
-"action.saved" = "Сохранено";
 "action.export" = "Экспорт";
 "action.import" = "Импорт";
 
