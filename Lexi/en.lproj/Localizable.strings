@@ -10,6 +10,7 @@
 "decks.empty.title" = "No Decks";
 "decks.empty.available" = "No Decks Available";
 "decks.myDecks.title" = "My Decks";
+"decks.picker.manage.title" = "Manage";
 "decks.add.title" = "Add Deck";
 "decks.delete.title" = "Delete Deck";
 "decks.delete.confirmation.title" = "Delete Deck?";

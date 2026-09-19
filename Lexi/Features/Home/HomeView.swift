@@ -17,6 +17,7 @@ struct HomeView: View {
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @State private var isShowingDecks = false
+    @State private var contentWidth: CGFloat = 0
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
@@ -153,6 +154,7 @@ struct HomeView: View {
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
     }
 
     private var deckSummary: some View {
@@ -353,39 +355,24 @@ struct HomeView: View {
     }
 
     private var deckMenu: some View {
-        Menu {
-            ForEach(availableDecks) { deck in
-                Button {
-                    try? LexiDataService.setActiveDeck(deck, in: modelContext)
-                } label: {
-                    HStack {
-                        Text("\(deck.emoji)   \(deck.name)")
-
-                        if deck.id == activeDeck?.id {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-
-            if availableDecks.isEmpty {
-                Text(AppStrings.noDecksAvailable)
-            }
-
-            Divider()
-
-            Button {
-                isShowingDecks = true
-            } label: {
-                Label(AppStrings.myDecksTitle, systemImage: "rectangle.stack")
-            }
-        } label: {
-            CurrentDeckBadge(deck: currentDeckDisplay)
-        }
-        .accessibilityLabel(AppStrings.switchDeckAccessibility)
+        DeckPickerMenu(
+            currentDeck: currentDeckDisplay,
+            decks: recentDecks.map { DeckPickerEntry(id: $0.id, emoji: $0.emoji, name: $0.name) },
+            availableWidth: contentWidth,
+            onSelect: selectDeck(withID:),
+            onManage: { isShowingDecks = true }
+        )
     }
 
+    private func selectDeck(withID id: UUID) {
+        guard let deck = availableDecks.first(where: { $0.id == id }) else { return }
+        try? LexiDataService.setActiveDeck(deck, in: modelContext)
+    }
+
+    /// Decks as the switcher lists them: active first, then most recently active.
+    private var recentDecks: [Deck] {
+        LexiDataService.decksByRecentActivity(decks, activeDeckID: activeDeck?.id)
+    }
 
     private var availableDecks: [Deck] {
         decks

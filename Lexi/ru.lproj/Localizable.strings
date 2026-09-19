@@ -10,6 +10,7 @@
 "decks.empty.title" = "Нет колод";
 "decks.empty.available" = "Колоды отсутствуют";
 "decks.myDecks.title" = "Мои колоды";
+"decks.picker.manage.title" = "Управление";
 "decks.add.title" = "Добавить колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";

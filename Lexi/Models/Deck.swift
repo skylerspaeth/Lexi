@@ -19,6 +19,11 @@ final class Deck {
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
     var deletedAt: Date?
+    /// When this deck was last made the active deck. Only used to order the
+    /// deck switcher, so it is deliberately separate from `updatedAt`
+    /// (switching decks isn't an edit of the deck). Optional so stores that
+    /// predate it migrate without a value.
+    var lastActiveAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -27,7 +32,8 @@ final class Deck {
         labelSlots: [LabelSlot] = .languageLearningDefaults,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
-        deletedAt: Date? = nil
+        deletedAt: Date? = nil,
+        lastActiveAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -36,6 +42,7 @@ final class Deck {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt
+        self.lastActiveAt = lastActiveAt
     }
 
     var labelSlots: [LabelSlot] {
