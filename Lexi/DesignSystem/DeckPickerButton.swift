@@ -33,7 +33,22 @@ struct DeckPickerButton: View {
         .accessibilityLabel(AppStrings.switchDeckAccessibility)
         .accessibilityValue(currentDeck.name)
         .simultaneousGesture(slideGesture)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+        .onGeometryChange(for: CGRect.self) { proxy in
+            // The toolbar's glass effect scales the button while it is
+            // pressed, and `frame(in:)` includes that scale, so the live frame
+            // grows on touch down and snaps back on release, which would drag
+            // the panel with it. The scale is about the button's centre, and
+            // the layout size is unaffected, so the resting frame is the
+            // centre with the layout size.
+            let frame = proxy.frame(in: .global)
+            let size = proxy.size
+            return CGRect(
+                x: (frame.midX - size.width / 2).rounded(toPlaces: 2),
+                y: (frame.midY - size.height / 2).rounded(toPlaces: 2),
+                width: size.width.rounded(toPlaces: 2),
+                height: size.height.rounded(toPlaces: 2)
+            )
+        } action: {
             controller.buttonFrame = $0
         }
         .onChange(of: isTouching) { _, isTouching in
@@ -65,5 +80,13 @@ struct DeckPickerButton: View {
                     controller.close()
                 }
             }
+    }
+}
+
+private extension CGFloat {
+    /// Trims floating-point noise so an unchanged frame compares equal.
+    func rounded(toPlaces places: Int) -> CGFloat {
+        let scale = pow(10, CGFloat(places))
+        return (self * scale).rounded() / scale
     }
 }
