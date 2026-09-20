@@ -10,15 +10,15 @@ import Foundation
 import Observation
 
 /// Bridges one touch that starts on the deck button to the tiles inside the
-/// popover it opens, giving press, slide, release-to-select behavior like
+/// panel it opens, giving press, slide, release-to-select behavior like
 /// `Menu`.
 ///
-/// That touch stays owned by the button's gesture, so the popover's own
-/// buttons never see it. Instead the popover reports where its tiles are, and
+/// That touch stays owned by the button's gesture, so the panel's own
+/// buttons never see it. Instead the panel reports where its tiles are, and
 /// the button feeds the finger's position in here. All positions are in
 /// global (window) coordinates.
 ///
-/// The popover can open while the finger is still down (after a hold, or as
+/// The panel can open while the finger is still down (after a hold, or as
 /// the slide starts) and lands *under* it, so a finger that hasn't really
 /// moved must never count as hovering or selecting a tile — otherwise
 /// pressing the button would pick whatever tile happened to appear beneath it.
@@ -32,7 +32,7 @@ final class DeckPickerTracker {
     }
 
     enum Outcome: Equatable {
-        /// The finger never slid: a plain tap (or hold), so leave the popover open.
+        /// The finger never slid: a plain tap (or hold), so leave the panel open.
         case tap
         case select(Item)
         /// The finger slid and was released over nothing.
@@ -49,21 +49,15 @@ final class DeckPickerTracker {
     /// Whether the current touch has travelled far enough to count as a slide
     /// rather than a tap or a hold.
     private(set) var hasSlid = false
-    /// Whether the popover was still on screen (i.e. on its way out, since it
-    /// covers the button) when this touch landed. Recorded at the touch's
-    /// first event: view state driven by the gesture arrives too late to tell
-    /// for a quick tap.
-    private(set) var beganWhilePresented = false
     private var touchPoint: CGPoint?
     private var frames: [Item: CGRect] = [:]
     private var visibleFrame: CGRect = .zero
 
     // MARK: Touch (driven by the deck button)
 
-    func begin(whilePresented: Bool = false) {
+    func begin() {
         isTracking = true
         hasSlid = false
-        beganWhilePresented = whilePresented
         touchPoint = nil
     }
 
@@ -87,15 +81,14 @@ final class DeckPickerTracker {
     }
 
     /// Drops any in-flight touch without producing an outcome (gesture
-    /// cancelled, popover went away).
+    /// cancelled).
     func reset() {
         isTracking = false
         hasSlid = false
-        beganWhilePresented = false
         touchPoint = nil
     }
 
-    // MARK: Layout (reported by the popover)
+    // MARK: Layout (reported by the panel)
 
     func setFrame(_ frame: CGRect?, for item: Item) {
         frames[item] = frame
@@ -125,7 +118,7 @@ final class DeckPickerTracker {
     }
 
     /// Points to scroll per tick while the finger is held near either end of
-    /// the popover (negative = toward the start). Without this, decks past the
+    /// the panel (negative = toward the start). Without this, decks past the
     /// visible ones couldn't be reached during a slide.
     var autoScrollVelocity: CGFloat {
         guard let point = touchPoint,

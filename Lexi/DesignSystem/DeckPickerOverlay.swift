@@ -1,5 +1,5 @@
 //
-//  DeckPickerPopover.swift
+//  DeckPickerOverlay.swift
 //  Lexi
 //
 //  Created by Skyler Spaeth on 9/18/26.
@@ -7,38 +7,69 @@
 
 import SwiftUI
 
-struct DeckPickerEntry: Identifiable, Equatable {
-    var id: UUID
-    var emoji: String
-    var name: String
-}
-
-/// Content of the home screen's deck switcher: a horizontally scrolling row
-/// of emoji-first deck tiles, ending in a "Manage" tile that opens My Decks.
-/// Presented with `.popover` so it picks up the system's Liquid Glass
-/// treatment and morphs out of the toolbar button like a native menu.
-struct DeckPickerPopover: View {
+/// The deck switcher's panel: a horizontally scrolling row of emoji-first deck
+/// tiles, ending in a "Manage" tile that opens My Decks, on a Liquid Glass
+/// surface that grows out of the toolbar button.
+///
+/// Attach it as an `.overlay` on the whole screen. It is always in the view
+/// hierarchy and only fades and scales, so its hit-testing switches off the
+/// instant it closes; a view that is being removed can keep swallowing touches
+/// until its transition finishes.
+struct DeckPickerOverlay: View {
+    var controller: DeckPickerController
     var decks: [DeckPickerEntry]
     var activeDeckID: UUID?
-    /// Widest the popover may be; it hugs its content until it reaches this.
-    var maxWidth: CGFloat
-    var tracker: DeckPickerTracker
     var onSelect: (UUID) -> Void
     var onManage: () -> Void
 
-    @ScaledMetric(relativeTo: .largeTitle) private var tileWidth: CGFloat = 84
-    @State private var pendingItem: DeckPickerTracker.Item?
+    @ScaledMetric(relativeTo: .largeTitle) private var tileWidth: CGFloat = 88
     @State private var scrollPosition = ScrollPosition()
     @State private var scrollMetrics = ScrollMetrics()
 
     private let tileSpacing: CGFloat = 4
     private let edgeInset: CGFloat = 10
+    /// Gap kept between the panel and the screen edge.
+    private let screenMargin: CGFloat = 10
+    private let cornerRadius: CGFloat = 32
+    /// The button's label sits slightly inside its toolbar capsule; opening a
+    /// little above the label lines the panel up with the capsule's edge.
+    private let topOverlap: CGFloat = 4
 
-    /// How long a tapped tile stays shaded before the popover acts on it —
-    /// the same brief confirmation blink `Menu` gives a chosen item.
+    /// How long a chosen tile stays shaded before the panel acts on it.
     private static let confirmationDelay: Duration = .milliseconds(90)
 
+    private var tracker: DeckPickerTracker { controller.tracker }
+
     var body: some View {
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            let width = panelWidth(in: proxy.size.width)
+            let leading = leadingEdge(in: proxy.size.width, origin: origin, panelWidth: width)
+
+            ZStack(alignment: .topLeading) {
+                // Taps outside the panel close it, as with `Menu`.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { controller.close() }
+                    .accessibilityHidden(true)
+
+                panel(width: width)
+                    .padding(.leading, leading)
+                    .padding(.top, max(0, controller.buttonFrame.minY - origin.y - topOverlap))
+                    .scaleEffect(controller.isOpen ? 1 : 0.2, anchor: .topLeading)
+                    .opacity(controller.isOpen ? 1 : 0)
+            }
+            .allowsHitTesting(controller.isOpen)
+            .animation(.spring(duration: 0.38, bounce: 0.18), value: controller.isOpen)
+            .accessibilityHidden(!controller.isOpen)
+        }
+        .ignoresSafeArea()
+        .task(id: controller.pendingItem) { await performPendingChoice() }
+        .task(id: tracker.autoScrollVelocity != 0) { await autoScroll() }
+        .sensoryFeedback(.selection, trigger: tracker.hovered) { _, new in new != nil }
+    }
+
+    private func panel(width: CGFloat) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: tileSpacing) {
                 ForEach(decks) { deck in
@@ -49,7 +80,7 @@ struct DeckPickerPopover: View {
                             isActive: deck.id == activeDeckID,
                             isHighlighted: isHighlighted(.deck(deck.id)),
                             width: tileWidth,
-                            action: { choose(.deck(deck.id)) }
+                            action: { controller.choose(.deck(deck.id)) }
                         )
                     }
                 }
@@ -60,7 +91,7 @@ struct DeckPickerPopover: View {
                         name: AppStrings.manageDecksTitle,
                         isHighlighted: isHighlighted(.manage),
                         width: tileWidth,
-                        action: { choose(.manage) }
+                        action: { controller.choose(.manage) }
                     )
                 }
             }
@@ -71,6 +102,8 @@ struct DeckPickerPopover: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: width)
         .fixedSize(horizontal: false, vertical: true)
+        .clipShape(.rect(cornerRadius: cornerRadius))
+        .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
         .onScrollGeometryChange(for: ScrollMetrics.self) {
             ScrollMetrics(
                 offset: $0.contentOffset.x,
@@ -82,13 +115,8 @@ struct DeckPickerPopover: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
             tracker.setVisibleFrame($0)
         }
-        .sensoryFeedback(.selection, trigger: tracker.hovered) { _, new in new != nil }
-        .task(id: pendingItem) { await performPendingChoice() }
-        .task(id: tracker.autoScrollVelocity != 0) { await autoScroll() }
-        .onDisappear {
-            tracker.clearLayout()
-            tracker.reset()
-        }
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { controller.close() }
     }
 
     private func tile(for item: DeckPickerTracker.Item, @ViewBuilder content: () -> some View) -> some View {
@@ -96,37 +124,38 @@ struct DeckPickerPopover: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                 tracker.setFrame($0, for: item)
             }
-            .onDisappear { tracker.setFrame(nil, for: item) }
     }
 
     private func isHighlighted(_ item: DeckPickerTracker.Item) -> Bool {
-        tracker.hovered == item || pendingItem == item
+        tracker.hovered == item || controller.pendingItem == item
     }
 
-    // MARK: Sizing
+    // MARK: Layout
 
-    /// Shrinks to fit when there are only a few decks so the popover has no
-    /// dead space, and stops at `maxWidth` so the rest scrolls.
-    private var width: CGFloat {
+    /// Shrinks to fit when there are only a few decks so the panel has no dead
+    /// space, and stops short of the screen edges so the rest scrolls.
+    private func panelWidth(in screenWidth: CGFloat) -> CGFloat {
         let tileCount = CGFloat(decks.count + 1)
         let contentWidth = tileCount * tileWidth + (tileCount - 1) * tileSpacing + edgeInset * 2
-        return min(contentWidth, maxWidth)
+        return min(contentWidth, max(0, screenWidth - screenMargin * 2))
+    }
+
+    /// Lines up with the button, shifted left if that would run off the screen.
+    private func leadingEdge(in screenWidth: CGFloat, origin: CGPoint, panelWidth: CGFloat) -> CGFloat {
+        let buttonLeading = controller.buttonFrame.minX - origin.x
+        return min(max(buttonLeading, screenMargin), max(screenMargin, screenWidth - panelWidth - screenMargin))
     }
 
     // MARK: Actions
 
-    private func choose(_ item: DeckPickerTracker.Item) {
-        guard pendingItem == nil else { return }
-        pendingItem = item
-    }
-
     private func performPendingChoice() async {
-        guard let item = pendingItem else { return }
+        guard let item = controller.pendingItem else { return }
 
         try? await Task.sleep(for: Self.confirmationDelay)
-        // Cancelled if the popover was dismissed in the meantime.
+        // Cancelled if the panel was closed in the meantime.
         guard !Task.isCancelled else { return }
 
+        controller.close()
         switch item {
         case .deck(let id):
             onSelect(id)
@@ -135,7 +164,7 @@ struct DeckPickerPopover: View {
         }
     }
 
-    /// Scrolls while a sliding finger rests near either end of the popover.
+    /// Scrolls while a sliding finger rests near either end of the panel.
     private func autoScroll() async {
         var offset = scrollMetrics.offset
 
@@ -168,7 +197,7 @@ private struct DeckPickerTile: View {
     private let width: CGFloat
     private let action: () -> Void
 
-    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 52
 
     init(emoji: String, name: String, isActive: Bool, isHighlighted: Bool, width: CGFloat, action: @escaping () -> Void) {
         icon = .emoji(emoji)
@@ -225,11 +254,11 @@ private struct DeckPickerTile: View {
 
 /// Draws a tile's chrome so a finger resting on it (`isPressed`) and a finger
 /// sliding over it from the deck button (`isHovered`) get the same shading.
+/// The active deck is marked with a tinted fill and outline.
 ///
 /// Don't add a gesture to the tiles to track touches yourself: inside the
-/// popover's `ScrollView` it takes the touch away from scrolling, so swiping
+/// panel's `ScrollView` it takes the touch away from scrolling, so swiping
 /// across the tiles would tap one instead of scrolling.
-/// The active deck is marked with a tinted fill and outline.
 private struct DeckPickerTileButtonStyle: ButtonStyle {
     var isActive: Bool
     var isHovered: Bool
@@ -240,36 +269,15 @@ private struct DeckPickerTileButtonStyle: ButtonStyle {
         let isHighlighted = configuration.isPressed || isHovered
 
         configuration.label
-            .background {
-                shape
-                    .fill(.tint.opacity(isActive ? 0.14 : 0))
-            }
+            .background { shape.fill(.tint.opacity(isActive ? 0.14 : 0)) }
             .background {
                 shape
                     .fill(.primary.opacity(isHighlighted ? 0.12 : 0))
                     .animation(.easeOut(duration: 0.12), value: isHighlighted)
             }
             .overlay {
-                if isActive {
-                    shape.strokeBorder(.tint, lineWidth: 2)
-                }
+                if isActive { shape.strokeBorder(.tint, lineWidth: 2) }
             }
             .contentShape(shape)
     }
-}
-
-#Preview {
-    DeckPickerPopover(
-        decks: [
-            DeckPickerEntry(id: UUID(), emoji: "🌎", name: "My Words"),
-            DeckPickerEntry(id: UUID(), emoji: "🇷🇺", name: "Russian"),
-            DeckPickerEntry(id: UUID(), emoji: "🍜", name: "Food"),
-            DeckPickerEntry(id: UUID(), emoji: "✈️", name: "Travel"),
-        ],
-        activeDeckID: nil,
-        maxWidth: 360,
-        tracker: DeckPickerTracker(),
-        onSelect: { _ in },
-        onManage: {}
-    )
 }
