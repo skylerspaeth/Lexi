@@ -48,6 +48,10 @@ struct DeckPickerOverlay: View {
     /// overflows, so it's evident there is more to scroll to.
     private static let peekFraction: CGFloat = 0.45
 
+    /// How far a touch outside the panel must travel before it counts as
+    /// scrolling rather than a tap, roughly UIKit's tap slop.
+    private static let dismissDragDistance: CGFloat = 10
+
     /// How long a chosen tile stays shaded before the panel acts on it.
     private static let confirmationDelay: Duration = .milliseconds(90)
 
@@ -65,10 +69,17 @@ struct DeckPickerOverlay: View {
             )
 
             ZStack(alignment: .topLeading) {
-                // Taps outside the panel close it, as with `Menu`.
+                // A tap outside the panel closes it, as with `Menu`, and so does
+                // starting to drag: this layer sits over the screen's content,
+                // so without the drag it would swallow an attempt to scroll
+                // and leave the panel open.
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture { controller.close() }
+                    .gesture(
+                        DragGesture(minimumDistance: Self.dismissDragDistance)
+                            .onChanged { _ in controller.close() }
+                    )
                     .accessibilityHidden(true)
 
                 // Scaled before it is positioned: the anchor is a point on
