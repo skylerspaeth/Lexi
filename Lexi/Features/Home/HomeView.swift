@@ -455,6 +455,16 @@ struct HomeView: View {
 /// UIKit to rebuild both title representations) for the first couple of
 /// seconds after this view attaches — cheap, and lands correctly
 /// regardless of how long the data takes to settle on a given device.
+///
+/// That rebuild is only safe while the screen is settled. Toggling
+/// `prefersLargeTitles` changes the navigation bar's height, and if it
+/// happens in the middle of a push or pop, UIKit can leave the screen's
+/// scroll view offset by the height of the large title. Home then comes
+/// back scrolled down, with its title collapsed, even though it has too
+/// little content to scroll. So the retries run only the first time this
+/// attaches (returning from a pushed screen re-attaches it, and would
+/// otherwise re-run them), a later rebuild happens only when the subtitle
+/// actually changes, and none of them run during a transition.
 private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
     var subtitle: String
 
@@ -462,15 +472,23 @@ private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
         let hostView = SubtitleHostView()
         hostView.onMoveToWindow = { [weak hostView] in
             guard let hostView else { return }
-            Self.scheduleRetries(for: hostView)
+            if hostView.hasScheduledInitialRetries {
+                // Coming back from a pushed screen: the subtitle is already
+                // in place, so there is nothing to rebuild.
+                Self.apply(to: hostView, rebuildsTitles: false)
+            } else {
+                hostView.hasScheduledInitialRetries = true
+                Self.scheduleRetries(for: hostView)
+            }
         }
         return hostView
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
         guard let hostView = uiView as? SubtitleHostView else { return }
+        let subtitleChanged = hostView.subtitle != subtitle
         hostView.subtitle = subtitle
-        Self.apply(to: hostView)
+        Self.apply(to: hostView, rebuildsTitles: subtitleChanged)
     }
 
     private static let retryDelays: [Double] = [0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 2.5]
@@ -479,12 +497,12 @@ private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
         for delay in retryDelays {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak hostView] in
                 guard let hostView else { return }
-                apply(to: hostView)
+                apply(to: hostView, rebuildsTitles: true)
             }
         }
     }
 
-    private static func apply(to hostView: SubtitleHostView) {
+    private static func apply(to hostView: SubtitleHostView, rebuildsTitles: Bool) {
         guard let viewController = hostView.parentViewController,
               let subtitle = hostView.subtitle else { return }
         let item = viewController.navigationItem
@@ -503,7 +521,12 @@ private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
         compact.foregroundColor = UIColor.secondaryLabel
         item.attributedSubtitle = compact
 
-        if let navigationBar = viewController.navigationController?.navigationBar {
+        // Only rebuild while this screen is showing and nothing is animating.
+        if rebuildsTitles,
+           let navigationController = viewController.navigationController,
+           navigationController.topViewController === viewController,
+           navigationController.transitionCoordinator == nil {
+            let navigationBar = navigationController.navigationBar
             let prefersLargeTitles = navigationBar.prefersLargeTitles
             navigationBar.prefersLargeTitles = !prefersLargeTitles
             navigationBar.prefersLargeTitles = prefersLargeTitles
@@ -514,6 +537,7 @@ private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
 
     final class SubtitleHostView: UIView {
         var subtitle: String?
+        var hasScheduledInitialRetries = false
         var onMoveToWindow: (() -> Void)?
 
         override func didMoveToWindow() {

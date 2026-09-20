@@ -32,9 +32,21 @@ struct DeckPickerOverlay: View {
     /// Gap kept between the panel and the screen edge.
     private let screenMargin: CGFloat = 10
     private let cornerRadius: CGFloat = 32
-    /// The button's label sits slightly inside its toolbar capsule; opening a
-    /// little above the label lines the panel up with the capsule's edge.
-    private let topOverlap: CGFloat = 4
+    /// The toolbar draws a capsule around the button's label, this far outside
+    /// it (measured from the capsule's frame in UIKit). The panel opens from
+    /// the capsule, not the label, so its edges line up with the other toolbar
+    /// capsules.
+    private let capsulePadding = CGSize(width: 4.33, height: 4)
+    /// The panel's glass rim is drawn slightly outside its layout frame, so at
+    /// the capsule's exact position it would sit about a pixel proud of it.
+    /// Pulling the panel in by this much lines up the visible edges.
+    private let glassRimInset: CGFloat = 0.33
+
+    /// Width of the soft fade at an edge that has more tiles beyond it.
+    private static let edgeFadeWidth: CGFloat = 28
+    /// How much of the next tile shows past the last full one when the row
+    /// overflows, so it's evident there is more to scroll to.
+    private static let peekFraction: CGFloat = 0.45
 
     /// How long a chosen tile stays shaded before the panel acts on it.
     private static let confirmationDelay: Duration = .milliseconds(90)
@@ -46,7 +58,7 @@ struct DeckPickerOverlay: View {
             let origin = proxy.frame(in: .global).origin
             let width = panelWidth(in: proxy.size.width)
             let leading = leadingEdge(in: proxy.size.width, origin: origin, panelWidth: width)
-            let top = max(0, controller.buttonFrame.minY - origin.y - topOverlap)
+            let top = max(0, controller.buttonFrame.minY - origin.y - capsulePadding.height + glassRimInset)
             let buttonCenter = CGPoint(
                 x: controller.buttonFrame.midX - origin.x,
                 y: controller.buttonFrame.midY - origin.y
@@ -62,7 +74,7 @@ struct DeckPickerOverlay: View {
                 // Scaled before it is positioned: the anchor is a point on
                 // the panel itself, so it has to be the panel that scales,
                 // not the padding that places it on screen.
-                panel(width: width)
+                panel(width: width, topLeadingRadius: capsuleRadius)
                     .scaleEffect(
                         controller.isOpen ? 1 : 0.2,
                         anchor: anchor(forButtonAt: buttonCenter, panelLeading: leading, panelTop: top)
@@ -82,10 +94,13 @@ struct DeckPickerOverlay: View {
         }
         .task(id: controller.pendingItem) { await performPendingChoice() }
         .task(id: tracker.autoScrollVelocity != 0) { await autoScroll() }
+        // The same tick for sliding onto a deck and for choosing one, whether
+        // by lifting the finger over it or by tapping it.
         .sensoryFeedback(.selection, trigger: tracker.hovered) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: controller.pendingItem) { _, new in new != nil }
     }
 
-    private func panel(width: CGFloat) -> some View {
+    private func panel(width: CGFloat, topLeadingRadius: CGFloat) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: tileSpacing) {
                 ForEach(decks) { deck in
@@ -116,10 +131,11 @@ struct DeckPickerOverlay: View {
         .scrollPosition($scrollPosition)
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .mask { edgeFade }
         .frame(width: width)
         .fixedSize(horizontal: false, vertical: true)
-        .clipShape(.rect(cornerRadius: cornerRadius))
-        .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+        .clipShape(panelShape(topLeadingRadius: topLeadingRadius))
+        .glassEffect(.regular, in: panelShape(topLeadingRadius: topLeadingRadius))
         .onScrollGeometryChange(for: ScrollMetrics.self) {
             ScrollMetrics(
                 offset: $0.contentOffset.x,
@@ -150,16 +166,69 @@ struct DeckPickerOverlay: View {
     // MARK: Layout
 
     /// Shrinks to fit when there are only a few decks so the panel has no dead
-    /// space, and stops short of the screen edges so the rest scrolls.
+    /// space. Once the tiles no longer fit it holds a whole number of them plus
+    /// part of the next, so the edge visibly cuts a tile off: a row whose tiles
+    /// happen to fit the width exactly gives no hint that it scrolls. The tiles
+    /// themselves are always the same size.
     private func panelWidth(in screenWidth: CGFloat) -> CGFloat {
         let tileCount = CGFloat(decks.count + 1)
         let contentWidth = tileCount * tileWidth + (tileCount - 1) * tileSpacing + edgeInset * 2
-        return min(contentWidth, max(0, screenWidth - screenMargin * 2))
+        let maxWidth = max(0, screenWidth - screenMargin * 2)
+        guard contentWidth > maxWidth else { return contentWidth }
+
+        let peekWidth = tileWidth * Self.peekFraction
+        let wholeTiles = max(1, ((maxWidth - edgeInset - peekWidth) / (tileWidth + tileSpacing)).rounded(.down))
+        return edgeInset + wholeTiles * (tileWidth + tileSpacing) + peekWidth
+    }
+
+    private var showsLeadingFade: Bool { scrollMetrics.offset > 1 }
+    private var showsTrailingFade: Bool { scrollMetrics.offset < scrollMetrics.maxOffset - 1 }
+
+    /// Fades out whichever edge has more tiles beyond it.
+    private var edgeFade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(
+                colors: [showsLeadingFade ? .clear : .black, .black],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: Self.edgeFadeWidth)
+
+            Rectangle()
+
+            LinearGradient(
+                colors: [.black, showsTrailingFade ? .clear : .black],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: Self.edgeFadeWidth)
+        }
+        .animation(.easeOut(duration: 0.2), value: showsLeadingFade)
+        .animation(.easeOut(duration: 0.2), value: showsTrailingFade)
+    }
+
+    /// The toolbar capsule is fully rounded, so its radius is half its height.
+    private var capsuleRadius: CGFloat {
+        guard controller.buttonFrame.height > 0 else { return cornerRadius }
+        return min(cornerRadius, (controller.buttonFrame.height + capsulePadding.height * 2) / 2)
+    }
+
+    /// The corner over the button matches the button's capsule, so the panel
+    /// covers it exactly instead of overhanging it; the rest are rounder, to
+    /// sit concentric with the tiles.
+    private func panelShape(topLeadingRadius: CGFloat) -> UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: topLeadingRadius,
+            bottomLeadingRadius: cornerRadius,
+            bottomTrailingRadius: cornerRadius,
+            topTrailingRadius: cornerRadius,
+            style: .continuous
+        )
     }
 
     /// Lines up with the button, shifted left if that would run off the screen.
     private func leadingEdge(in screenWidth: CGFloat, origin: CGPoint, panelWidth: CGFloat) -> CGFloat {
-        let buttonLeading = controller.buttonFrame.minX - origin.x
+        let buttonLeading = controller.buttonFrame.minX - origin.x - capsulePadding.width + glassRimInset
         return min(max(buttonLeading, screenMargin), max(screenMargin, screenWidth - panelWidth - screenMargin))
     }
 
