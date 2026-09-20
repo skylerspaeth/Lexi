@@ -25,6 +25,7 @@ struct DeckPickerOverlay: View {
     @ScaledMetric(relativeTo: .largeTitle) private var tileWidth: CGFloat = 88
     @State private var scrollPosition = ScrollPosition()
     @State private var scrollMetrics = ScrollMetrics()
+    @State private var panelSize = CGSize.zero
 
     private let tileSpacing: CGFloat = 4
     private let edgeInset: CGFloat = 10
@@ -45,6 +46,11 @@ struct DeckPickerOverlay: View {
             let origin = proxy.frame(in: .global).origin
             let width = panelWidth(in: proxy.size.width)
             let leading = leadingEdge(in: proxy.size.width, origin: origin, panelWidth: width)
+            let top = max(0, controller.buttonFrame.minY - origin.y - topOverlap)
+            let buttonCenter = CGPoint(
+                x: controller.buttonFrame.midX - origin.x,
+                y: controller.buttonFrame.midY - origin.y
+            )
 
             ZStack(alignment: .topLeading) {
                 // Taps outside the panel close it, as with `Menu`.
@@ -53,17 +59,27 @@ struct DeckPickerOverlay: View {
                     .onTapGesture { controller.close() }
                     .accessibilityHidden(true)
 
+                // Scaled before it is positioned: the anchor is a point on
+                // the panel itself, so it has to be the panel that scales,
+                // not the padding that places it on screen.
                 panel(width: width)
-                    .padding(.leading, leading)
-                    .padding(.top, max(0, controller.buttonFrame.minY - origin.y - topOverlap))
-                    .scaleEffect(controller.isOpen ? 1 : 0.2, anchor: .topLeading)
+                    .scaleEffect(
+                        controller.isOpen ? 1 : 0.2,
+                        anchor: anchor(forButtonAt: buttonCenter, panelLeading: leading, panelTop: top)
+                    )
                     .opacity(controller.isOpen ? 1 : 0)
+                    .padding(.leading, leading)
+                    .padding(.top, top)
             }
             .allowsHitTesting(controller.isOpen)
             .animation(.spring(duration: 0.38, bounce: 0.18), value: controller.isOpen)
             .accessibilityHidden(!controller.isOpen)
         }
         .ignoresSafeArea()
+        .onChange(of: controller.isOpen) { _, isOpen in
+            // Always start from the first deck, wherever it was left.
+            if isOpen { scrollPosition.scrollTo(x: 0) }
+        }
         .task(id: controller.pendingItem) { await performPendingChoice() }
         .task(id: tracker.autoScrollVelocity != 0) { await autoScroll() }
         .sensoryFeedback(.selection, trigger: tracker.hovered) { _, new in new != nil }
@@ -115,6 +131,7 @@ struct DeckPickerOverlay: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
             tracker.setVisibleFrame($0)
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { panelSize = $0 }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { controller.close() }
     }
@@ -144,6 +161,16 @@ struct DeckPickerOverlay: View {
     private func leadingEdge(in screenWidth: CGFloat, origin: CGPoint, panelWidth: CGFloat) -> CGFloat {
         let buttonLeading = controller.buttonFrame.minX - origin.x
         return min(max(buttonLeading, screenMargin), max(screenMargin, screenWidth - panelWidth - screenMargin))
+    }
+
+    /// The point on the panel that sits over the button, as a unit point, so
+    /// the panel grows out of the button rather than out of its own corner.
+    private func anchor(forButtonAt center: CGPoint, panelLeading: CGFloat, panelTop: CGFloat) -> UnitPoint {
+        guard panelSize.width > 0, panelSize.height > 0 else { return .topLeading }
+        return UnitPoint(
+            x: (center.x - panelLeading) / panelSize.width,
+            y: (center.y - panelTop) / panelSize.height
+        )
     }
 
     // MARK: Actions
