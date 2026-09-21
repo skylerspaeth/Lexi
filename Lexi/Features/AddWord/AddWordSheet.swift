@@ -9,7 +9,6 @@ struct AddWordSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @FocusState private var focusedField: Field?
     @State private var frontText = ""
     @State private var backText = ""
     @State private var noteText = ""
@@ -17,31 +16,13 @@ struct AddWordSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(AppStrings.addWordFrontSectionTitle) {
-                    TextField(AppStrings.frontTextPrompt, text: $frontText, axis: .vertical)
-                        .font(.title3.weight(.semibold))
-                        .lineLimit(1...3)
-                        .focused($focusedField, equals: .front)
-                        .textInputAutocapitalization(.never)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .back }
-                }
-
-                Section(AppStrings.addWordBackSectionTitle) {
-                    TextField(AppStrings.meaningFieldTitle, text: $backText, axis: .vertical)
-                        .lineLimit(1...4)
-                        .focused($focusedField, equals: .back)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .note }
-
-                    TextField(AppStrings.contextFieldPrompt, text: $noteText, axis: .vertical)
-                        .lineLimit(1...4)
-                        .focused($focusedField, equals: .note)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.done)
-                        .onSubmit(save)
-                }
+                CardFieldSections(
+                    frontText: $frontText,
+                    backText: $backText,
+                    noteText: $noteText,
+                    focusesFrontOnAppear: true,
+                    onCommit: save
+                )
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(AppStrings.addWordTitle)
@@ -59,9 +40,6 @@ struct AddWordSheet: View {
                 }
             }
         }
-        .task {
-            focusedField = .front
-        }
     }
 
     private var canSave: Bool {
@@ -77,12 +55,6 @@ struct AddWordSheet: View {
         } catch {
             // Stay open so the user's input isn't lost.
         }
-    }
-
-    private enum Field {
-        case front
-        case back
-        case note
     }
 }
 

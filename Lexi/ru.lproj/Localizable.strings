@@ -4,6 +4,7 @@
 "practice.title" = "Практика";
 "decks.title" = "Колоды";
 "cards.title" = "Карточки";
+"cardInfo.title" = "О карточке";
 "settings.title" = "Настройки";
 
 "decks.defaultName" = "Мои слова";
@@ -76,6 +77,8 @@
 
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
+"action.copy" = "Копировать";
+"action.edit" = "Изменить";
 "action.done" = "Готово";
 "action.delete" = "Удалить";
 "action.export" = "Экспорт";

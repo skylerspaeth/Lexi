@@ -162,21 +162,14 @@ enum LexiDataService {
 
     @discardableResult
     static func createCard(front: String, back: String?, note: String = "", deck: Deck, in context: ModelContext) throws -> Card {
-        let frontText = front.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !frontText.isEmpty else {
-            throw LexiDataError.emptyCardFront
-        }
-
-        let backText = back?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalizedBackText = backText?.isEmpty == true ? nil : backText
-        let normalizedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fields = try normalizedCardFields(front: front, back: back, note: note)
         let card = Card(
             deck: deck,
             deckID: deck.id,
-            frontText: frontText,
-            backText: normalizedBackText,
-            slotValues: slotValues(front: frontText, back: normalizedBackText),
-            note: normalizedNote
+            frontText: fields.front,
+            backText: fields.back,
+            slotValues: slotValues(front: fields.front, back: fields.back),
+            note: fields.note
         )
         context.insert(card)
 
@@ -186,6 +179,20 @@ enum LexiDataService {
         deck.updatedAt = Date()
         try context.save()
         return card
+    }
+
+    static func updateCard(_ card: Card, front: String, back: String?, note: String, in context: ModelContext) throws {
+        let fields = try normalizedCardFields(front: front, back: back, note: note)
+        let hasChanges = card.frontText != fields.front || card.backText != fields.back || card.note != fields.note
+        guard hasChanges else { return }
+
+        card.frontText = fields.front
+        card.backText = fields.back
+        card.note = fields.note
+        card.slotValues = slotValues(front: fields.front, back: fields.back)
+        card.updatedAt = Date()
+        card.deck?.updatedAt = card.updatedAt
+        try context.save()
     }
 
     static func deleteCard(_ card: Card, in context: ModelContext) throws {
@@ -255,6 +262,24 @@ enum LexiDataService {
     static func sanitizedEmoji(_ emoji: String) -> String {
         let trimmedEmoji = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedEmoji.isEmpty ? "🌎" : String(trimmedEmoji.prefix(1))
+    }
+
+    private static func normalizedCardFields(
+        front: String,
+        back: String?,
+        note: String
+    ) throws -> (front: String, back: String?, note: String) {
+        let frontText = front.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !frontText.isEmpty else {
+            throw LexiDataError.emptyCardFront
+        }
+
+        let backText = back?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (
+            frontText,
+            backText?.isEmpty == true ? nil : backText,
+            note.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
     }
 
     private static func slotValues(front: String, back: String?) -> [LabelSlotValue] {
