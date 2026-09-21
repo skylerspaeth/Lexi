@@ -86,6 +86,7 @@
 
 "settings.debug.title" = "Отладка";
 "settings.debugMode.title" = "Режим отладки";
+"settings.debugMode.footer" = "Показывает сведения о планировании каждой карточки в списке карточек и на странице информации о карточке.";
 "settings.practice.title" = "Практика";
 "settings.showFrontTextOnBack.title" = "Повторять слово на обороте";
 "settings.showFrontTextOnBack.footer" = "Показывает слово или фразу над ответом, когда вы переворачиваете карточку на обратную сторону.";

@@ -45,8 +45,12 @@ struct SettingsView: View {
                 }
             }
 
-            Section(AppStrings.debugTitle) {
+            Section {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
+            } header: {
+                Text(AppStrings.debugTitle)
+            } footer: {
+                Text(AppStrings.debugModeFooter)
             }
 
             Section(AppStrings.iCloudSyncTitle) {

@@ -69,6 +69,7 @@ nonisolated enum AppStrings {
     static let deleteTitle: LocalizedStringKey = "action.delete"
     static let debugTitle: LocalizedStringKey = "settings.debug.title"
     static let debugModeTitle: LocalizedStringKey = "settings.debugMode.title"
+    static let debugModeFooter: LocalizedStringKey = "settings.debugMode.footer"
     static let practiceSettingsTitle: LocalizedStringKey = "settings.practice.title"
     static let showFrontTextOnBackTitle: LocalizedStringKey = "settings.showFrontTextOnBack.title"
     static let showFrontTextOnBackFooter: LocalizedStringKey = "settings.showFrontTextOnBack.footer"
