@@ -23,6 +23,12 @@ struct HomeView: View {
     @State private var isShowingAddStatSheet = false
     @State private var draggedStatKind: HomeStatKind?
     @State private var isShowingAddWord = false
+    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
+    /// stays alive underneath it, so without this its stat tiles would keep
+    /// recomputing over every card and review event on the main thread, which
+    /// on a large deck drops frames in whatever screen is on top.
+    @State private var isOnScreen = true
+    @State private var lastStatItems = StatItemsSnapshot()
 
     var body: some View {
         NavigationStack {
@@ -165,11 +171,33 @@ struct HomeView: View {
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
+        .onAppear { isOnScreen = true }
+        .onDisappear { isOnScreen = false }
+    }
+
+    /// Reference type so a covered Home can hand back the tiles it last
+    /// computed without mutating view state during `body`.
+    private final class StatItemsSnapshot {
+        var items: [HomeStatItem] = []
+    }
+
+    private func currentStatItems(now: Date) -> [HomeStatItem] {
+        // Nobody can see the tiles while Home is covered, but a save from the
+        // covering screen (rating a card) still re-evaluates this view, so
+        // reuse the last result instead of recomputing. The first pass always
+        // computes, and coming back on screen recomputes immediately.
+        if !isOnScreen, !lastStatItems.items.isEmpty {
+            return lastStatItems.items
+        }
+
+        let items = statItems(for: displayedStatOrder, now: now)
+        lastStatItems.items = items
+        return items
     }
 
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            let items = statItems(for: displayedStatOrder, now: timeline.date)
+            let items = currentStatItems(now: timeline.date)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                 ForEach(items) { item in
