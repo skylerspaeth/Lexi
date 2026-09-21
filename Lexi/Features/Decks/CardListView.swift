@@ -48,6 +48,7 @@ struct CardListView: View {
     @Query private var settings: [AppSettings]
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
+    @State private var isShowingAddCard = false
 
     var body: some View {
         Group {
@@ -61,6 +62,17 @@ struct CardListView: View {
         .navigationTitle(AppStrings.cardsTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isShowingAddCard = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(AppStrings.addWordTitle)
+            }
+
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+            ToolbarSpacer(placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
                 Menu {
                     Picker(AppStrings.sortTitle, selection: $sortMode) {
                         ForEach(CardSortMode.allCases) { mode in
@@ -72,6 +84,11 @@ struct CardListView: View {
                 }
                 .accessibilityLabel(AppStrings.sortTitle)
             }
+        }
+        .sheet(isPresented: $isShowingAddCard) {
+            AddWordSheet(deck: deck)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -288,22 +305,87 @@ private struct CardDetailView: View {
     let reviewState: ReviewState?
     let isDebugModeEnabled: Bool
 
+    @Environment(\.modelContext) private var modelContext
+    @State private var isEditing = false
+    @State private var frontText = ""
+    @State private var backText = ""
+    @State private var noteText = ""
+
     var body: some View {
         List {
-            Section(AppStrings.frontTextTitle) {
-                Text(card.frontText)
-            }
-
-            Section(AppStrings.backTextTitle) {
-                Text(card.backText ?? AppStrings.localized("practice.noAnswer.title"))
-                    .foregroundStyle(card.backText == nil ? .secondary : .primary)
-            }
+            CardFieldSections(
+                frontText: $frontText,
+                backText: $backText,
+                noteText: $noteText,
+                isEditable: isEditing,
+                onCommit: save
+            )
 
             if isDebugModeEnabled {
+                // Dimmed rather than hidden while editing, like Home's rearrange mode.
                 DebugMetricsSection(metrics: ReviewDebugMetricsService.metrics(for: reviewState))
+                    .disabled(isEditing)
+                    .opacity(isEditing ? 0.4 : 1)
             }
         }
-        .navigationTitle(AppStrings.cardsTitle)
+        .navigationTitle(AppStrings.cardInfoTitle)
+        .navigationBarBackButtonHidden(isEditing)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            // Swapping whole item sets, with the state flip animated, is what
+            // gives the glass morph between buttons — same as Home's rearrange mode.
+            if isEditing {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(AppStrings.cancelTitle, systemImage: "xmark") {
+                        showCard()
+                        withAnimation {
+                            isEditing = false
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.saveTitle, systemImage: "checkmark", role: .confirm, action: save)
+                        .labelStyle(.iconOnly)
+                        .disabled(!canSave)
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.editTitle, systemImage: "pencil") {
+                        withAnimation {
+                            isEditing = true
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                }
+            }
+        }
+        .onAppear(perform: showCard)
+    }
+
+    private var canSave: Bool {
+        !frontText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func showCard() {
+        frontText = card.frontText
+        backText = card.backText ?? ""
+        noteText = card.note
+    }
+
+    private func save() {
+        guard canSave else { return }
+
+        do {
+            try LexiDataService.updateCard(card, front: frontText, back: backText, note: noteText, in: modelContext)
+            showCard()
+            withAnimation {
+                isEditing = false
+            }
+        } catch {
+            // Stay in edit mode so the user's changes aren't lost.
+        }
     }
 }
 

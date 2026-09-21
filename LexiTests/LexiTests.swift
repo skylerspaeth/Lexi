@@ -82,6 +82,23 @@ struct LexiTests {
         #expect(reviewStates.first?.phase == .new)
     }
 
+    @Test func updatingCardTrimsFieldsAndKeepsSlotValuesInSync() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let card = try LexiDataService.createCard(front: "hola", back: "hi", deck: deck, in: context)
+
+        try LexiDataService.updateCard(card, front: " adiós ", back: "  ", note: " ¡Adiós, amigo! ", in: context)
+
+        #expect(card.frontText == "adiós")
+        #expect(card.backText == nil)
+        #expect(card.note == "¡Adiós, amigo!")
+        #expect(card.slotValues == [LabelSlotValue(slotID: "target", value: "adiós")])
+        #expect(throws: LexiDataError.emptyCardFront) {
+            try LexiDataService.updateCard(card, front: "   ", back: nil, note: "", in: context)
+        }
+        #expect(card.frontText == "adiós")
+    }
+
     @Test func softDeletedDecksAndCardsAreExcluded() throws {
         let context = try makeContext()
         let firstDeck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)

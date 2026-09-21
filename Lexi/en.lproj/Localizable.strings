@@ -4,6 +4,7 @@
 "practice.title" = "Practice";
 "decks.title" = "Decks";
 "cards.title" = "Cards";
+"cardInfo.title" = "Card Info";
 "settings.title" = "Settings";
 
 "decks.defaultName" = "My Words";
@@ -76,6 +77,8 @@
 
 "action.save" = "Save";
 "action.cancel" = "Cancel";
+"action.copy" = "Copy";
+"action.edit" = "Edit";
 "action.done" = "Done";
 "action.delete" = "Delete";
 "action.export" = "Export";
