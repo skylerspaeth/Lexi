@@ -163,7 +163,7 @@ struct PracticeView: View {
             }
         }
 
-        private static let flipHalfDuration: TimeInterval = 0.2
+        private static let flipHalfDuration: TimeInterval = 0.1
         private static let flipEdgeAngle: Double = 89.9999
 
         private func flip(toBack: Bool) {
