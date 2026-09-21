@@ -953,3 +953,32 @@ The defining qualities of the application should be:
 5. **Seamless personal-device synchronization**
 6. **Simple deck ownership and sharing**
 7. **Native Apple-platform experience**
+
+---
+
+# 35. `.lexideck` Validator Script
+
+`scripts/validate-lexideck.sh` validates a `.lexideck` file passed as its argument. It reads `specVersion` from the file's own `manifest.json`, validates against the rules for exactly that spec version, and reports `VALID` / `NOT VALID` together with the spec version it was checked against.
+
+```text
+scripts/validate-lexideck.sh [--all] path/to/deck.lexideck
+scripts/test-validate-lexideck.sh          # regression tests for the validator
+```
+
+It may rely only on `jq` and tools that ship with macOS (bash, unzip; the tests also use zip). Do not add other dependencies.
+
+The validator treats anything the app's Swift decoder would reject (required fields, types, enum values, ISO8601 dates without fractional seconds, duplicate IDs) as an error, and anything the importer tolerates or repairs (e.g. empty front text, unknown slot IDs) as a warning. The v1 rules mirror the `Codable` structs in `DeckExportModels.swift`.
+
+The rules live in `scripts/lexideck-validator/`: `common.jq` (shared helpers) and one `spec-v<N>.jq` per spec version. The script discovers supported versions from those filenames and prepends `common.jq` to the file matching the manifest's `specVersion`.
+
+## Keep it in sync with the spec
+
+The validator must be updated **whenever `lexiExportSpecVersion` (in `Persistence/DeckExportModels.swift`) is bumped, or the export format otherwise changes.** Adding a new spec version means:
+
+1. Add `scripts/lexideck-validator/spec-v<N>.jq` defining `v<N>` (start from the previous version's file).
+2. Add test cases for it to `scripts/test-validate-lexideck.sh`, and run that script.
+3. Verify against a file exported by the updated app.
+
+**Never edit or remove an older version's file.** The validator must keep validating files of *any* previously released spec version, not only the latest, since users will hold `.lexideck` files exported by older builds. Only change an old file if that rule never matched what the app actually wrote or accepted at that version.
+
+Changes to the export models (`DeckExportModels.swift`) and to the validator belong in the same commit.

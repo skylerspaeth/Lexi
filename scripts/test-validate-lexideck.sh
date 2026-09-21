@@ -1,0 +1,52 @@
+#!/bin/bash
+# Regression tests for validate-lexideck.sh. Usage: scripts/test-validate-lexideck.sh
+# Each `t` builds a .lexideck from a jq mutation of a known-good base and checks the
+# validator's exit code and that its output contains an expected fragment.
+V="$(cd "$(dirname "$0")" && pwd)/validate-lexideck.sh"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; pass=0; fail=0
+
+mk() { # name [path...]: manifest on stdin (as $F, default manifest.json); extra entries as args
+  local n=$1; shift; mkdir -p "$T/$n"; cat >"$T/$n/${F:-manifest.json}"
+  for p in "$@"; do mkdir -p "$T/$n/$(dirname "$p")"; echo x >"$T/$n/$p"; done
+  (cd "$T/$n" && zip -qr "../$n.lexideck" .)
+}
+expect() { # name exit fragment
+  local out; out=$("$V" "$T/$1.lexideck" 2>&1); local code=$?
+  if [ $code -eq "$2" ] && grep -qF -- "$3" <<<"$out"; then pass=$((pass+1))
+  else fail=$((fail+1)); echo "FAIL $1: exit $code (want $2), want '$3'"; sed 's/^/    /' <<<"$out"; fi
+}
+t() { jq -c "$4" "$T/base.json" | mk "$1" "${@:5}"; expect "$1" "$2" "$3"; } # name exit fragment mutation [paths]
+
+jq -n --arg t 2026-09-21T00:00:00Z '
+  def c($n): {specVersion:1, id:"00000000-0000-0000-0000-00000000000\($n)", frontText:"f\($n)", backText:"b\($n)",
+    slotValues:[{slotID:"target", value:"f\($n)"}], note:"", createdAt:$t, updatedAt:$t, assets:[], reviewEvents:[]};
+  {specVersion:1, exportedAt:$t, includesProgress:false, decks:[{specVersion:1, id:"11111111-1111-1111-1111-111111111111",
+    name:"T", emoji:"🇷🇺", labelSlots:[{id:"target", titleKey:"a", promptKey:"b"}], createdAt:$t, updatedAt:$t, cards:[c(1), c(2), c(3)]}]}
+' >"$T/base.json"
+
+SNAP='{phase:"review",learningStepIndex:0,isBuried:false,isSuspended:false,elapsedDays:1,scheduledDays:3,reps:2,lapses:0,stability:3.2}'
+EV='{rating:"good",schedulerKind:"fsrs",reviewedAt:"2026-09-21T00:00:00Z",elapsedDays:1,durationSeconds:2.5,resultingState:'$SNAP'}'
+C0='.decks[0].cards[0]'
+ASSET='[{specVersion:1,id:"11111111-2222-3333-4444-555555555555",kind:"audio",fileName:"assets/x.m4a"}]'
+
+t ok               0 "RESULT: VALID (spec version 1)" .
+t ok_progress      0 "RESULT: VALID (spec version 1)" ".includesProgress=true | $C0.reviewEvents=[$EV]"
+t asset_present    0 "RESULT: VALID (spec version 1)" "$C0.assets=$ASSET" assets/x.m4a
+t warnings_only    0 "with 2 warning(s)"              "$C0.frontText=\" \" | .decks[0].cards[1].slotValues[0].slotID=\"zzz\""
+t v99              1 "spec version 99"                ".specVersion=99"
+t fractional_date  1 "expected date"                  "$C0.createdAt=\"2026-09-21T00:00:00.123Z\""
+t missing_note     1 'missing required field "note"'  "del($C0.note)"
+t dup_id           1 "duplicate card id"              ".decks[0].cards[2].id=$C0.id"
+t bad_event        1 "one of again|hard|good|easy"    ".includesProgress=true | $C0.reviewEvents=[$EV | .rating=\"meh\"]"
+t bad_snapshot     1 "resultingState.reps: expected int" ".includesProgress=true | $C0.reviewEvents=[$EV | .resultingState.reps=\"2\"]"
+t nested_mismatch  1 "does not match the document"    "$C0.specVersion=2"
+t asset_missing    1 "not present in the archive"     "$C0.assets=$ASSET"
+t no_decks         1 "at least one deck"              ".decks=[]"
+t bad_uuid         1 "expected uuid"                  ".decks[0].id=\"nope\""
+t no_specversion   1 "spec version unknown"           "del(.specVersion)"
+t array_root       1 "spec version unknown"           "[]"
+echo '{oops' | mk bad_json;              expect bad_json 1 "not valid JSON"
+echo '{}' | F=other.json mk no_manifest; expect no_manifest 1 "no manifest.json"
+echo hello >"$T/not_zip.lexideck";       expect not_zip 1 "not a readable ZIP"
+
+echo "$pass passed, $fail failed"; [ $fail -eq 0 ]
