@@ -961,7 +961,7 @@ The defining qualities of the application should be:
 `scripts/validate-lexideck.sh` validates a `.lexideck` file passed as its argument. It reads `specVersion` from the file's own `manifest.json`, validates against the rules for exactly that spec version, and reports `VALID` / `NOT VALID` together with the spec version it was checked against.
 
 ```text
-scripts/validate-lexideck.sh [--all] path/to/deck.lexideck
+scripts/validate-lexideck.sh path/to/deck.lexideck
 scripts/test-validate-lexideck.sh          # regression tests for the validator
 ```
 

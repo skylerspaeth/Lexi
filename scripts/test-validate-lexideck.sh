@@ -29,11 +29,11 @@ EV='{rating:"good",schedulerKind:"fsrs",reviewedAt:"2026-09-21T00:00:00Z",elapse
 C0='.decks[0].cards[0]'
 ASSET='[{specVersion:1,id:"11111111-2222-3333-4444-555555555555",kind:"audio",fileName:"assets/x.m4a"}]'
 
-t ok               0 "RESULT: VALID (spec version 1)" .
-t ok_progress      0 "RESULT: VALID (spec version 1)" ".includesProgress=true | $C0.reviewEvents=[$EV]"
-t asset_present    0 "RESULT: VALID (spec version 1)" "$C0.assets=$ASSET" assets/x.m4a
+t ok               0 "RESULT: VALID" .
+t ok_progress      0 "RESULT: VALID" ".includesProgress=true | $C0.reviewEvents=[$EV]"
+t asset_present    0 "RESULT: VALID" "$C0.assets=$ASSET" assets/x.m4a
 t warnings_only    0 "with 2 warning(s)"              "$C0.frontText=\" \" | .decks[0].cards[1].slotValues[0].slotID=\"zzz\""
-t v99              1 "spec version 99"                ".specVersion=99"
+t v99              1 "Spec version: 99"                ".specVersion=99"
 t fractional_date  1 "expected date"                  "$C0.createdAt=\"2026-09-21T00:00:00.123Z\""
 t missing_note     1 'missing required field "note"'  "del($C0.note)"
 t dup_id           1 "duplicate card id"              ".decks[0].cards[2].id=$C0.id"
@@ -43,8 +43,8 @@ t nested_mismatch  1 "does not match the document"    "$C0.specVersion=2"
 t asset_missing    1 "not present in the archive"     "$C0.assets=$ASSET"
 t no_decks         1 "at least one deck"              ".decks=[]"
 t bad_uuid         1 "expected uuid"                  ".decks[0].id=\"nope\""
-t no_specversion   1 "spec version unknown"           "del(.specVersion)"
-t array_root       1 "spec version unknown"           "[]"
+t no_specversion   1 "Spec version: unknown"           "del(.specVersion)"
+t array_root       1 "Spec version: unknown"           "[]"
 echo '{oops' | mk bad_json;              expect bad_json 1 "not valid JSON"
 echo '{}' | F=other.json mk no_manifest; expect no_manifest 1 "no manifest.json"
 echo hello >"$T/not_zip.lexideck";       expect not_zip 1 "not a readable ZIP"
