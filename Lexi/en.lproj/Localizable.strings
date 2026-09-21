@@ -5,6 +5,7 @@
 "decks.title" = "Decks";
 "cards.title" = "Cards";
 "cardInfo.title" = "Card Info";
+"editCard.title" = "Edit Card";
 "settings.title" = "Settings";
 
 "decks.defaultName" = "My Words";

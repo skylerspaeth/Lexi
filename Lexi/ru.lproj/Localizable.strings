@@ -5,6 +5,7 @@
 "decks.title" = "Колоды";
 "cards.title" = "Карточки";
 "cardInfo.title" = "О карточке";
+"editCard.title" = "Изменить карточку";
 "settings.title" = "Настройки";
 
 "decks.defaultName" = "Мои слова";

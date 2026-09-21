@@ -22,6 +22,7 @@ struct PracticeView: View {
     @State private var errorMessage: String?
     @State private var ratingIntervals: [ReviewRating: String] = [:]
     @State private var ratingPreviewedAt: Date?
+    @State private var isEditingCard = false
 
     var body: some View {
         VStack(spacing: 18) {
@@ -67,6 +68,31 @@ struct PracticeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: activeDeckID) {
             loadQueue()
+        }
+        .toolbar {
+            if let currentItem {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.editTitle, systemImage: "pencil") {
+                        isEditingCard = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(isAdvancing)
+                }
+            }
+        }
+        .sheet(isPresented: $isEditingCard) {
+            if let currentItem {
+                NavigationStack {
+                    CardDetailView(
+                        card: currentItem.card,
+                        reviewState: currentItem.reviewState,
+                        isModal: true
+                    )
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
         }
         .safeAreaInset(edge: .bottom) {
             let ratingsVisible = hasRevealedAnswer && !isAdvancing && currentItem != nil
