@@ -85,9 +85,7 @@ enum DeckImportService {
             context.insert(reviewState)
         }
 
-        let settings = try LexiDataService.settings(in: context)
-        settings.activeDeckID = deck.id
-        settings.updatedAt = Date()
+        LexiDataService.activate(deck, in: try LexiDataService.settings(in: context))
 
         try context.save()
         return deck

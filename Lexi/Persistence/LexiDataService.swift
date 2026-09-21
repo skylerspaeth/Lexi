@@ -16,11 +16,14 @@ enum LexiDataService {
         if decks.isEmpty {
             let deck = Deck(name: AppStrings.localized("decks.defaultName"), emoji: "🌎")
             context.insert(deck)
-            settings.activeDeckID = deck.id
-            settings.updatedAt = Date()
-        } else if activeDeck(from: decks, settings: [settings]) == nil {
-            settings.activeDeckID = decks.first?.id
-            settings.updatedAt = Date()
+            activate(deck, in: settings)
+        } else if activeDeck(from: decks, settings: [settings]) == nil, let fallback = decks.first {
+            activate(fallback, in: settings)
+        } else if let current = activeDeck(from: decks, settings: [settings]), current.lastActiveAt == nil {
+            // A store from before `lastActiveAt` existed: without this, the
+            // deck the user was on at upgrade time would rank by creation
+            // date and could land below decks they haven't touched in ages.
+            current.lastActiveAt = Date()
         }
 
         try context.save()
@@ -34,9 +37,7 @@ enum LexiDataService {
         )
         context.insert(deck)
 
-        let settings = try settings(in: context)
-        settings.activeDeckID = deck.id
-        settings.updatedAt = Date()
+        activate(deck, in: try settings(in: context))
 
         try context.save()
         return deck
@@ -78,9 +79,13 @@ enum LexiDataService {
 
         let settings = try settings(in: context)
         if settings.activeDeckID == deck.id {
-            let remainingDeck = try activeDecks(in: context).first { $0.id != deck.id }
-            settings.activeDeckID = remainingDeck?.id
-            settings.updatedAt = deletedAt
+            let remainingDecks = decksByRecentActivity(try activeDecks(in: context), activeDeckID: nil)
+            if let remainingDeck = remainingDecks.first(where: { $0.id != deck.id }) {
+                activate(remainingDeck, in: settings, at: deletedAt)
+            } else {
+                settings.activeDeckID = nil
+                settings.updatedAt = deletedAt
+            }
         }
 
         try context.save()
@@ -89,10 +94,34 @@ enum LexiDataService {
     static func setActiveDeck(_ deck: Deck, in context: ModelContext) throws {
         guard deck.deletedAt == nil else { return }
 
-        let settings = try settings(in: context)
-        settings.activeDeckID = deck.id
-        settings.updatedAt = Date()
+        activate(deck, in: try settings(in: context))
         try context.save()
+    }
+
+    /// Makes `deck` the active deck and records when, so the deck switcher can
+    /// list decks by recency. Every path that changes the active deck goes
+    /// through here to keep `activeDeckID` and `lastActiveAt` in step.
+    static func activate(_ deck: Deck, in settings: AppSettings, at date: Date = Date()) {
+        settings.activeDeckID = deck.id
+        settings.updatedAt = date
+        deck.lastActiveAt = date
+    }
+
+    /// Live decks ordered for the deck switcher: the active deck first, then
+    /// the rest from most to least recently active. Decks that have never
+    /// been active (including ones from before `lastActiveAt` existed) fall
+    /// back to their creation date, so newer decks rank above older ones.
+    static func decksByRecentActivity(_ decks: [Deck], activeDeckID: UUID?) -> [Deck] {
+        func recency(_ deck: Deck) -> Date { deck.lastActiveAt ?? deck.createdAt }
+
+        return decks
+            .filter { $0.deletedAt == nil }
+            .sorted { lhs, rhs in
+                if (lhs.id == activeDeckID) != (rhs.id == activeDeckID) { return lhs.id == activeDeckID }
+                if recency(lhs) != recency(rhs) { return recency(lhs) > recency(rhs) }
+                if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
     }
 
     static func setDebugModeEnabled(_ isEnabled: Bool, in context: ModelContext) throws {

@@ -8,7 +8,7 @@
 import Testing
 import Foundation
 import SwiftData
-@testable import Lexi
+@testable import Lexi_Languages
 
 @MainActor
 struct LexiTests {
