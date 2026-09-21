@@ -51,12 +51,10 @@ struct HomeView: View {
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button {
+                        Button(AppStrings.saveEditStatsAccessibility, systemImage: "checkmark", role: .confirm) {
                             saveStatOrder()
-                        } label: {
-                            Image(systemName: "checkmark")
                         }
-                        .accessibilityLabel(AppStrings.saveEditStatsAccessibility)
+                        .labelStyle(.iconOnly)
                     }
                 } else {
                     ToolbarItem(placement: .topBarLeading) {
