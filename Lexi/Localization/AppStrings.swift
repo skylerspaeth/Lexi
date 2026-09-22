@@ -70,6 +70,7 @@ nonisolated enum AppStrings {
     static let doneTitle: LocalizedStringKey = "action.done"
     static let deleteTitle: LocalizedStringKey = "action.delete"
     static let discardTitle: LocalizedStringKey = "action.discard"
+    static let okTitle: LocalizedStringKey = "action.ok"
     static let debugTitle: LocalizedStringKey = "settings.debug.title"
     static let debugModeTitle: LocalizedStringKey = "settings.debugMode.title"
     static let debugModeFooter: LocalizedStringKey = "settings.debugMode.footer"

@@ -27,6 +27,9 @@ final class AudioRecorderService: NSObject {
     /// Levels sampled roughly 30 times a second while recording, 0...1.
     /// `VoiceEditorSheet`'s live waveform grows by reading this.
     private(set) var levels: [Float] = []
+    /// The file the current (or most recent) recording was written to —
+    /// the same URL `start()` returned.
+    private(set) var currentFileURL: URL?
 
     private var recorder: AVAudioRecorder?
     private var meteringTask: Task<Void, Never>?
@@ -35,7 +38,9 @@ final class AudioRecorderService: NSObject {
     /// Where recordings and imports are staged before they're either
     /// cropped-and-saved or discarded. Wiped at launch by
     /// `AppBootstrapService` — nothing here needs to survive a relaunch.
-    static let stagingDirectory: URL = {
+    /// `nonisolated` so `AudioClipProcessor`'s `@concurrent` functions can
+    /// read it without hopping back to the main actor.
+    nonisolated static let stagingDirectory: URL = {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("StagedAudio", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
@@ -66,6 +71,7 @@ final class AudioRecorderService: NSObject {
         recorder.record(forDuration: AudioClipLimits.maxDuration)
 
         self.recorder = recorder
+        currentFileURL = url
         startedAt = Date()
         elapsed = 0
         levels = []

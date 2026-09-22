@@ -88,6 +88,7 @@
 "action.export" = "Export";
 "action.import" = "Import";
 "action.discard" = "Discard";
+"action.ok" = "OK";
 
 "settings.debug.title" = "Debug";
 "settings.debugMode.title" = "Debug Mode";

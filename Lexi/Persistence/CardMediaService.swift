@@ -25,12 +25,20 @@ enum CardMediaService {
                 $0.cardID == cardID && $0.deletedAt == nil && $0.kindRawValue == audioKind && $0.data != nil
             }
         )
-        let candidates = try context.fetch(descriptor)
-        return candidates.max { lhs, rhs in
-            lhs.createdAt == rhs.createdAt
-                ? lhs.id.uuidString < rhs.id.uuidString
-                : lhs.createdAt < rhs.createdAt
-        }
+        return activeAudio(among: try context.fetch(descriptor))
+    }
+
+    /// Same newest-wins selection as `activeAudio(for:in:)`, but over an
+    /// already-fetched array — for SwiftUI views holding a `@Query` of a
+    /// card's assets that want to stay reactive without fetching themselves.
+    static func activeAudio(among assets: [CardAsset]) -> CardAsset? {
+        assets
+            .filter { $0.kind == .audio && $0.deletedAt == nil && $0.data != nil }
+            .max { lhs, rhs in
+                lhs.createdAt == rhs.createdAt
+                    ? lhs.id.uuidString < rhs.id.uuidString
+                    : lhs.createdAt < rhs.createdAt
+            }
     }
 
     /// Whether `draft` would actually change anything, so callers like
@@ -57,6 +65,10 @@ enum CardMediaService {
                 tombstone(existing)
             }
             let data = try Data(contentsOf: clip.fileURL)
+            // The bytes now live in the asset — the staged temp file is
+            // spent. Not deleting it here would just wait for the
+            // next-launch sweep, but there's no reason to hold onto it.
+            try? FileManager.default.removeItem(at: clip.fileURL)
             let asset = CardAsset(
                 deckID: deckID,
                 cardID: cardID,

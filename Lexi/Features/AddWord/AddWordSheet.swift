@@ -12,6 +12,8 @@ struct AddWordSheet: View {
     @State private var frontText = ""
     @State private var backText = ""
     @State private var noteText = ""
+    @State private var mediaDraft = CardMediaDraft()
+    @State private var isShowingDiscardConfirmation = false
 
     var body: some View {
         NavigationStack {
@@ -23,15 +25,15 @@ struct AddWordSheet: View {
                     focusesFrontOnAppear: true,
                     onCommit: save
                 )
+
+                CardMediaSection(draft: $mediaDraft, loadExistingAudioData: { nil })
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(AppStrings.addWordTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(AppStrings.cancelTitle) {
-                        dismiss()
-                    }
+                    Button(AppStrings.cancelTitle, action: requestCancel)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
@@ -39,18 +41,53 @@ struct AddWordSheet: View {
                         .disabled(!canSave)
                 }
             }
+            // A staged recording is real, if unsaved, work — swiping the
+            // sheet away by accident shouldn't be able to silently lose it.
+            .interactiveDismissDisabled(hasStagedMedia)
+            .alert(AppStrings.discardRecordingTitle, isPresented: $isShowingDiscardConfirmation) {
+                Button(AppStrings.discardTitle, role: .destructive, action: discardAndDismiss)
+                Button(AppStrings.cancelTitle, role: .cancel) {}
+            } message: {
+                Text(AppStrings.discardRecordingMessage)
+            }
         }
+    }
+
+    private var hasStagedMedia: Bool {
+        CardMediaService.hasChanges(mediaDraft)
     }
 
     private var canSave: Bool {
         deck != nil && !frontText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private func requestCancel() {
+        if hasStagedMedia {
+            isShowingDiscardConfirmation = true
+        } else {
+            dismiss()
+        }
+    }
+
+    private func discardAndDismiss() {
+        if case .replaced(let clip) = mediaDraft.audio {
+            try? FileManager.default.removeItem(at: clip.fileURL)
+        }
+        dismiss()
+    }
+
     private func save() {
         guard canSave, let deck else { return }
 
         do {
-            try LexiDataService.createCard(front: frontText, back: backText, note: noteText, deck: deck, in: modelContext)
+            try LexiDataService.createCard(
+                front: frontText,
+                back: backText,
+                note: noteText,
+                media: mediaDraft,
+                deck: deck,
+                in: modelContext
+            )
             dismiss()
         } catch {
             // Stay open so the user's input isn't lost.
