@@ -137,8 +137,7 @@ struct CardListView: View {
         NavigationLink {
             CardDetailView(
                 card: card,
-                reviewState: reviewState(for: card),
-                isDebugModeEnabled: isDebugModeEnabled
+                reviewState: reviewState(for: card)
             )
         } label: {
             CardRowView(
@@ -300,16 +299,31 @@ private struct CardRowView: View {
     }
 }
 
-private struct CardDetailView: View {
+struct CardDetailView: View {
     let card: Card
     let reviewState: ReviewState?
-    let isDebugModeEnabled: Bool
+    /// Set when presented modally (e.g. from Practice): opens straight into
+    /// editing and dismisses itself after saving or cancelling.
+    var isModal = false
 
     @Environment(\.modelContext) private var modelContext
-    @State private var isEditing = false
+    @Environment(\.dismiss) private var dismiss
+    @Query private var settings: [AppSettings]
+    @State private var isEditing: Bool
     @State private var frontText = ""
     @State private var backText = ""
     @State private var noteText = ""
+
+    private var isDebugModeEnabled: Bool {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.isDebugModeEnabled ?? false
+    }
+
+    init(card: Card, reviewState: ReviewState?, isModal: Bool = false) {
+        self.card = card
+        self.reviewState = reviewState
+        self.isModal = isModal
+        _isEditing = State(initialValue: isModal)
+    }
 
     var body: some View {
         List {
@@ -328,7 +342,7 @@ private struct CardDetailView: View {
                     .opacity(isEditing ? 0.4 : 1)
             }
         }
-        .navigationTitle(AppStrings.cardInfoTitle)
+        .navigationTitle(isModal ? AppStrings.editCardTitle : AppStrings.cardInfoTitle)
         .navigationBarBackButtonHidden(isEditing)
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
@@ -338,8 +352,12 @@ private struct CardDetailView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(AppStrings.cancelTitle, systemImage: "xmark") {
                         showCard()
-                        withAnimation {
-                            isEditing = false
+                        if isModal {
+                            dismiss()
+                        } else {
+                            withAnimation {
+                                isEditing = false
+                            }
                         }
                     }
                     .labelStyle(.iconOnly)
@@ -380,8 +398,12 @@ private struct CardDetailView: View {
         do {
             try LexiDataService.updateCard(card, front: frontText, back: backText, note: noteText, in: modelContext)
             showCard()
-            withAnimation {
-                isEditing = false
+            if isModal {
+                dismiss()
+            } else {
+                withAnimation {
+                    isEditing = false
+                }
             }
         } catch {
             // Stay in edit mode so the user's changes aren't lost.

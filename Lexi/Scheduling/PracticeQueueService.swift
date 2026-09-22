@@ -119,32 +119,40 @@ enum PracticeQueueService {
         let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
         let endOfToday = Calendar.current.endOfDay(for: now)
 
-        let dueLaterToday = activeCards.reduce(into: 0) { count, card in
+        // One pass, no queue items built or sorted: Home recomputes this on a
+        // timer, so it has to stay cheap on large decks. `dueNow` is exactly the
+        // size `queue(...)` would return (due cards plus new cards).
+        var dueNow = 0
+        var dueLaterToday = 0
+        for card in activeCards {
             let state = statesByCardID[card.id]
-            guard let availableAt = nextAvailableAt(state, now: now),
-                  availableAt > now,
-                  availableAt <= endOfToday else { return }
-            count += 1
+
+            if isDueNow(state, now: now) || isNewAndAvailable(state, now: now) {
+                dueNow += 1
+            }
+
+            if let availableAt = nextAvailableAt(state, now: now),
+               availableAt > now,
+               availableAt <= endOfToday {
+                dueLaterToday += 1
+            }
         }
 
-        return PracticeCounts(
-            dueNow: queue(cards: cards, reviewStates: reviewStates, deck: deck, now: now).count,
-            dueLaterToday: dueLaterToday
-        )
+        return PracticeCounts(dueNow: dueNow, dueLaterToday: dueLaterToday)
     }
 
-    private static func latestStatesByCardID(
+    /// The most recently updated live state per card. Ties go to the state that
+    /// appears first in `states`.
+    static func latestStatesByCardID(
         _ states: [ReviewState],
         deckID: UUID
     ) -> [UUID: ReviewState] {
-        let activeStates = states
-            .filter { $0.deckID == deckID && $0.deletedAt == nil }
-            .sorted { $0.updatedAt > $1.updatedAt }
-
-        return activeStates.reduce(into: [UUID: ReviewState]()) { result, state in
-            guard result[state.cardID] == nil else { return }
-            result[state.cardID] = state
+        var latest: [UUID: ReviewState] = [:]
+        for state in states where state.deckID == deckID && state.deletedAt == nil {
+            if let existing = latest[state.cardID], existing.updatedAt >= state.updatedAt { continue }
+            latest[state.cardID] = state
         }
+        return latest
     }
 
     private static func isDueNow(_ state: ReviewState?, now: Date) -> Bool {

@@ -345,6 +345,29 @@ struct LexiTests {
         #expect(counts.dueLaterToday == 3)
     }
 
+    @Test func latestStateSelectionPrefersNewestThenFirstAndIgnoresDeletedOrOtherDecks() {
+        let deckID = UUID()
+        let cardID = UUID()
+        let base = Date()
+
+        let older = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base)
+        let newer = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base.addingTimeInterval(10))
+        let tiedWithNewer = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base.addingTimeInterval(10))
+        let newestButDeleted = ReviewState(
+            deckID: deckID, cardID: cardID,
+            updatedAt: base.addingTimeInterval(99), deletedAt: base
+        )
+        let newestInOtherDeck = ReviewState(deckID: UUID(), cardID: cardID, updatedAt: base.addingTimeInterval(99))
+
+        let latest = PracticeQueueService.latestStatesByCardID(
+            [older, newer, tiedWithNewer, newestButDeleted, newestInOtherDeck],
+            deckID: deckID
+        )
+
+        #expect(latest.count == 1)
+        #expect(latest[cardID] === newer)
+    }
+
     private func makeContext() throws -> ModelContext {
         let container = try LexiModelContainer.make(isStoredInMemoryOnly: true)
         return ModelContext(container)

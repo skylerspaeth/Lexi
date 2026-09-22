@@ -43,7 +43,7 @@ enum PracticeStatsService {
         }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
-        let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
+        let statesByCardID = PracticeQueueService.latestStatesByCardID(reviewStates, deckID: deck.id)
 
         let studied = activeCards.reduce(into: 0) { count, card in
             guard let state = statesByCardID[card.id], state.reps > 0 else { return }
@@ -79,19 +79,5 @@ enum PracticeStatsService {
         }
 
         return Int((seconds / 60).rounded())
-    }
-
-    private static func latestStatesByCardID(
-        _ states: [ReviewState],
-        deckID: UUID
-    ) -> [UUID: ReviewState] {
-        let activeStates = states
-            .filter { $0.deckID == deckID && $0.deletedAt == nil }
-            .sorted { $0.updatedAt > $1.updatedAt }
-
-        return activeStates.reduce(into: [UUID: ReviewState]()) { result, state in
-            guard result[state.cardID] == nil else { return }
-            result[state.cardID] = state
-        }
     }
 }

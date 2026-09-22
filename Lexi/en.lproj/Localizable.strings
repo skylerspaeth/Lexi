@@ -5,6 +5,7 @@
 "decks.title" = "Decks";
 "cards.title" = "Cards";
 "cardInfo.title" = "Card Info";
+"editCard.title" = "Edit Card";
 "settings.title" = "Settings";
 
 "decks.defaultName" = "My Words";
@@ -86,6 +87,7 @@
 
 "settings.debug.title" = "Debug";
 "settings.debugMode.title" = "Debug Mode";
+"settings.debugMode.footer" = "Shows scheduling details for each card in the card list and on Card Info.";
 "settings.practice.title" = "Practice";
 "settings.showFrontTextOnBack.title" = "Repeat Front on Back";
 "settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";

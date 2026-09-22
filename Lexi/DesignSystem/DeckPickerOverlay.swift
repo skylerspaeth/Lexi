@@ -113,7 +113,7 @@ struct DeckPickerOverlay: View {
 
     private func panel(width: CGFloat, topLeadingRadius: CGFloat) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: tileSpacing) {
+            EqualHeightRow(spacing: tileSpacing) {
                 ForEach(decks) { deck in
                     tile(for: .deck(deck.id)) {
                         DeckPickerTile(
@@ -286,6 +286,36 @@ struct DeckPickerOverlay: View {
     }
 }
 
+/// A horizontal row whose children are all as tall as the tallest one, each
+/// pinned to the top. Unlike an `HStack` it never asks the parent how tall to
+/// be: every child is measured on its own (its width is fixed, so a name wraps
+/// or not the same way every time), which keeps the row from flipping between
+/// heights as the panel is laid out repeatedly during a touch.
+private struct EqualHeightRow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, sizes.count - 1))
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let height = sizes.map(\.height).max() ?? 0
+        var x = bounds.minX
+
+        for (subview, size) in zip(subviews, sizes) {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: size.width, height: height)
+            )
+            x += size.width + spacing
+        }
+    }
+}
+
 private struct ScrollMetrics: Equatable {
     var offset: CGFloat = 0
     var maxOffset: CGFloat = 0
@@ -331,14 +361,23 @@ private struct DeckPickerTile: View {
                     .frame(height: iconSize * 1.15)
                     .accessibilityHidden(true)
 
+                // Wraps by word onto a second line and only truncates at the end
+                // of that one.
                 name
                     .font(.caption)
                     .foregroundStyle(isActive ? .primary : .secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 12)
             .frame(width: width)
+            // Fills the height `EqualHeightRow` gives it (the tallest tile's),
+            // content pinned to the top. If some name wraps, every tile grows
+            // to match it and the icons stay aligned; if none does, all stay
+            // one line tall.
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .buttonStyle(DeckPickerTileButtonStyle(isActive: isActive, isHovered: isHighlighted))
         .accessibilityElement(children: .combine)
