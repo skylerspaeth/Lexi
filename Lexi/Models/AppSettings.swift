@@ -15,6 +15,10 @@ final class AppSettings {
     var isICloudSyncEnabled: Bool = false
     var isDebugModeEnabled: Bool = false
     var showsFrontTextOnCardBack: Bool = false
+    /// Plays a card's recording automatically when it's first shown during
+    /// practice. Off by default — auto-play sounds even with the phone
+    /// silenced (§12/§30 of the audio plan), so it's opt-in.
+    var autoPlaysAudio: Bool = false
     var primaryCardFontSize: Double = CardTypography.primaryDefaultSize
     var secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize
     /// Raw values of the home screen's visible stat pills, in display order.
@@ -37,6 +41,7 @@ final class AppSettings {
         isICloudSyncEnabled: Bool = false,
         isDebugModeEnabled: Bool = false,
         showsFrontTextOnCardBack: Bool = false,
+        autoPlaysAudio: Bool = false,
         primaryCardFontSize: Double = CardTypography.primaryDefaultSize,
         secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,
         homeStatOrder: [String] = [],
@@ -49,6 +54,7 @@ final class AppSettings {
         self.isICloudSyncEnabled = isICloudSyncEnabled
         self.isDebugModeEnabled = isDebugModeEnabled
         self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
+        self.autoPlaysAudio = autoPlaysAudio
         self.primaryCardFontSize = primaryCardFontSize
         self.secondaryCardFontSize = secondaryCardFontSize
         self.homeStatOrder = homeStatOrder

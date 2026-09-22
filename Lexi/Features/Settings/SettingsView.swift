@@ -18,10 +18,14 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle(AppStrings.showFrontTextOnBackTitle, isOn: showFrontTextOnBackBinding)
+                Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
             } header: {
                 Text(AppStrings.practiceSettingsTitle)
             } footer: {
-                Text(AppStrings.showFrontTextOnBackFooter)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(AppStrings.showFrontTextOnBackFooter)
+                    Text(AppStrings.autoPlayAudioFooter)
+                }
             }
 
             Section {
@@ -76,6 +80,14 @@ struct SettingsView: View {
             currentSettings?.showsFrontTextOnCardBack ?? false
         } set: { isEnabled in
             try? LexiDataService.setShowsFrontTextOnCardBack(isEnabled, in: modelContext)
+        }
+    }
+
+    private var autoPlaysAudioBinding: Binding<Bool> {
+        Binding {
+            currentSettings?.autoPlaysAudio ?? false
+        } set: { isEnabled in
+            try? LexiDataService.setAutoPlaysAudio(isEnabled, in: modelContext)
         }
     }
 

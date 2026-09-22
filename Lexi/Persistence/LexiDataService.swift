@@ -136,6 +136,13 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setAutoPlaysAudio(_ isEnabled: Bool, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.autoPlaysAudio = isEnabled
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
     static func setPrimaryCardFontSize(_ size: Double, in context: ModelContext) throws {
         let settings = try settings(in: context)
         settings.primaryCardFontSize = size
