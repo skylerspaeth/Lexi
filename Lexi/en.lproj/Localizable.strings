@@ -39,6 +39,8 @@
 "decks.import.error.noDecks" = "This file doesn't contain any decks.";
 "decks.includeProgressData.title" = "Include Progress Data";
 "decks.includeProgressData.footer" = "Progress includes each card's full review history — every rating, review date, and time spent — so importing it on another device picks up exactly where you left off.";
+"decks.includeAudio.title" = "Include Audio Recordings";
+"decks.includeAudio.footer" = "Audio recordings can make the exported file significantly larger.";
 
 "cards.delete.title" = "Delete Card";
 "cards.empty.title" = "No Cards";
@@ -67,6 +69,7 @@
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";
 "practice.noAnswer.title" = "No answer";
+"practice.playAudio.title" = "Play Recording";
 
 "addWord.front.title" = "Word or phrase";
 "addWord.front.prompt" = "Word or phrase";
@@ -84,6 +87,7 @@
 "action.delete" = "Delete";
 "action.export" = "Export";
 "action.import" = "Import";
+"action.discard" = "Discard";
 
 "settings.debug.title" = "Debug";
 "settings.debugMode.title" = "Debug Mode";
@@ -91,6 +95,8 @@
 "settings.practice.title" = "Practice";
 "settings.showFrontTextOnBack.title" = "Repeat Front on Back";
 "settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";
+"settings.autoPlayAudio.title" = "Auto-Play Audio";
+"settings.autoPlayAudio.footer" = "Plays a card's recording automatically when it first appears during practice. Plays even if your phone is set to silent, like video or music playback.";
 "settings.cardFontSize.title" = "Card Text Size";
 "settings.cardFontSize.footer.primary" = "Primary text is used on the front of the card and the main definition on the back.";
 "settings.cardFontSize.footer.secondary" = "Secondary text is the card's additional notes and the repeated front word (if enabled).";
@@ -121,6 +127,32 @@
 "labelSlot.meaning.prompt" = "Meaning";
 "labelSlot.context.title" = "Context";
 "labelSlot.context.prompt" = "Example or note";
+
+"media.section.title" = "Media";
+"media.voice.title" = "Voice";
+"media.photo.title" = "Photo";
+"media.audioClip.play.accessibility" = "Play Recording";
+"media.audioClip.menu.accessibility" = "Recording Options";
+"media.audioClip.trim.title" = "Trim…";
+"media.audioClip.reRecord.title" = "Re-record";
+"media.audioClip.chooseFile.title" = "Choose File…";
+"media.audioClip.remove.title" = "Remove Recording";
+"media.voiceEditor.title" = "Voice Recording";
+"media.voiceEditor.record.title" = "Record";
+"media.voiceEditor.stop.title" = "Stop";
+"media.voiceEditor.crop.title" = "Crop";
+"media.voiceEditor.maxLength.footer" = "Maximum length: %@";
+"media.voiceEditor.permissionDenied.title" = "Microphone Access Needed";
+"media.voiceEditor.permissionDenied.message" = "Turn on microphone access for Lexi in Settings to record pronunciation audio.";
+"media.voiceEditor.openSettings.title" = "Open Settings";
+"media.voiceEditor.unsupportedFormat.title" = "Couldn't Use This File";
+"media.voiceEditor.unsupportedFormat.message" = "This doesn't look like a supported audio file.";
+"media.voiceEditor.error.title" = "Couldn't Process Recording";
+"media.voiceEditor.error.message" = "Something went wrong preparing this recording. Try again.";
+"media.trim.startHandle.accessibility" = "Start Handle";
+"media.trim.endHandle.accessibility" = "End Handle";
+"media.discardRecording.title" = "Discard Recording?";
+"media.discardRecording.message" = "Your recorded or attached audio hasn't been saved yet.";
 
 "reviewRating.again.title" = "Again";
 "reviewRating.hard.title" = "Hard";
