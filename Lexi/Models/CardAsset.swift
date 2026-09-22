@@ -19,9 +19,16 @@ final class CardAsset {
     var deckID: UUID = UUID()
     var cardID: UUID = UUID()
     var kindRawValue: String = CardAssetKind.image.rawValue
-    var localFileName: String = ""
+    /// The asset's bytes. Stored out-of-line (mirrors to CloudKit as a
+    /// `CKAsset` rather than being inlined into the record) — required for
+    /// this to sync at all (§5, §12). `nil` means the asset has either been
+    /// tombstoned (see `deletedAt`) or, on a device that hasn't finished
+    /// downloading it yet, simply isn't here locally yet.
+    @Attribute(.externalStorage) var data: Data?
     var originalFileName: String?
     var mimeType: String?
+    /// Audio only, for now.
+    var durationSeconds: Double?
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
     var deletedAt: Date?
@@ -31,9 +38,10 @@ final class CardAsset {
         deckID: UUID,
         cardID: UUID,
         kind: CardAssetKind,
-        localFileName: String,
+        data: Data?,
         originalFileName: String? = nil,
         mimeType: String? = nil,
+        durationSeconds: Double? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         deletedAt: Date? = nil
@@ -42,9 +50,10 @@ final class CardAsset {
         self.deckID = deckID
         self.cardID = cardID
         self.kindRawValue = kind.rawValue
-        self.localFileName = localFileName
+        self.data = data
         self.originalFileName = originalFileName
         self.mimeType = mimeType
+        self.durationSeconds = durationSeconds
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt

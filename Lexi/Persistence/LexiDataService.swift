@@ -71,10 +71,8 @@ enum LexiDataService {
             state.updatedAt = deletedAt
         }
 
-        let assets = try context.fetch(FetchDescriptor<CardAsset>())
-        for asset in assets where asset.deckID == deck.id {
-            asset.deletedAt = deletedAt
-            asset.updatedAt = deletedAt
+        for asset in try CardMediaService.liveAssets(forDeckID: deck.id, in: context) {
+            CardMediaService.tombstone(asset, at: deletedAt)
         }
 
         let settings = try settings(in: context)
@@ -161,7 +159,14 @@ enum LexiDataService {
     }
 
     @discardableResult
-    static func createCard(front: String, back: String?, note: String = "", deck: Deck, in context: ModelContext) throws -> Card {
+    static func createCard(
+        front: String,
+        back: String?,
+        note: String = "",
+        media: CardMediaDraft = CardMediaDraft(),
+        deck: Deck,
+        in context: ModelContext
+    ) throws -> Card {
         let fields = try normalizedCardFields(front: front, back: back, note: note)
         let card = Card(
             deck: deck,
@@ -176,21 +181,34 @@ enum LexiDataService {
         let reviewState = ReviewState(deckID: deck.id, cardID: card.id, phase: .new)
         context.insert(reviewState)
 
+        try CardMediaService.apply(media, cardID: card.id, deckID: deck.id, in: context)
+
         deck.updatedAt = Date()
         try context.save()
         return card
     }
 
-    static func updateCard(_ card: Card, front: String, back: String?, note: String, in context: ModelContext) throws {
+    static func updateCard(
+        _ card: Card,
+        front: String,
+        back: String?,
+        note: String,
+        media: CardMediaDraft = CardMediaDraft(),
+        in context: ModelContext
+    ) throws {
         let fields = try normalizedCardFields(front: front, back: back, note: note)
-        let hasChanges = card.frontText != fields.front || card.backText != fields.back || card.note != fields.note
-        guard hasChanges else { return }
+        let hasTextChanges = card.frontText != fields.front || card.backText != fields.back || card.note != fields.note
+        let hasMediaChanges = CardMediaService.hasChanges(media)
+        guard hasTextChanges || hasMediaChanges else { return }
 
         card.frontText = fields.front
         card.backText = fields.back
         card.note = fields.note
         card.slotValues = slotValues(front: fields.front, back: fields.back)
         card.updatedAt = Date()
+
+        try CardMediaService.apply(media, cardID: card.id, deckID: card.deckID, in: context)
+
         card.deck?.updatedAt = card.updatedAt
         try context.save()
     }
@@ -207,10 +225,8 @@ enum LexiDataService {
             state.updatedAt = deletedAt
         }
 
-        let assets = try context.fetch(FetchDescriptor<CardAsset>())
-        for asset in assets where asset.cardID == card.id {
-            asset.deletedAt = deletedAt
-            asset.updatedAt = deletedAt
+        for asset in try CardMediaService.liveAssets(forCardID: card.id, in: context) {
+            CardMediaService.tombstone(asset, at: deletedAt)
         }
 
         card.deck?.updatedAt = deletedAt
