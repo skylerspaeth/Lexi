@@ -92,8 +92,14 @@ struct DecksView: View {
             handleImport(result)
         }
         .sheet(item: $importState) { state in
-            ImportDeckSheet(state: state) { name, emoji, includeProgress in
-                confirmImport(state: state, name: name, emoji: emoji, includeProgress: includeProgress)
+            ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio in
+                confirmImport(
+                    state: state,
+                    name: name,
+                    emoji: emoji,
+                    includeProgress: includeProgress,
+                    includeAudio: includeAudio
+                )
             }
         }
         .alert(
@@ -176,7 +182,7 @@ struct DecksView: View {
                 let data = try Data(contentsOf: url)
                 let document = try DeckImportService.decode(data)
                 try DeckImportService.validate(document)
-                importState = ImportDeckState(document: document)
+                importState = ImportDeckState(document: document, archiveData: data)
             } catch let error as DeckImportError {
                 importErrorMessage = AppStrings.importErrorMessage(for: error)
             } catch {
@@ -187,13 +193,21 @@ struct DecksView: View {
         }
     }
 
-    private func confirmImport(state: ImportDeckState, name: String, emoji: String, includeProgress: Bool) {
+    private func confirmImport(
+        state: ImportDeckState,
+        name: String,
+        emoji: String,
+        includeProgress: Bool,
+        includeAudio: Bool
+    ) {
         do {
             try DeckImportService.importDeck(
                 from: state.exportedDeck,
                 name: name,
                 emoji: emoji,
                 includeProgress: includeProgress,
+                includeAudio: includeAudio,
+                archiveData: state.archiveData,
                 in: modelContext
             )
         } catch {

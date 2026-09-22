@@ -104,10 +104,13 @@ nonisolated struct ExportedReviewEvent: Codable {
     var resultingState: ReviewStateSnapshot?
 }
 
-/// Reserved for future image/audio card attachments. Nothing populates this yet —
-/// `CardAsset` has no file I/O wired up in the app. `fileName` will name the archive
-/// entry (e.g. "assets/<id>.m4a") once that feature exists.
-nonisolated struct ExportedCardAsset: Codable {
+/// An asset attached to a card. `fileName` names the archive entry holding
+/// its bytes (e.g. "assets/<id>.m4a") — this struct only carries metadata,
+/// so a card's actual audio data lives alongside the manifest as its own
+/// zip entry rather than being base64-inlined into the JSON. Image support
+/// (`kind == .image`) is reserved for later (CLAUDE.md §13); only audio is
+/// ever populated today.
+nonisolated struct ExportedCardAsset: Codable, Sendable {
     var specVersion: Int
     var id: UUID
     var kind: CardAssetKind

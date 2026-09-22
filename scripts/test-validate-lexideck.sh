@@ -28,6 +28,7 @@ SNAP='{phase:"review",learningStepIndex:0,isBuried:false,isSuspended:false,elaps
 EV='{rating:"good",schedulerKind:"fsrs",reviewedAt:"2026-09-21T00:00:00Z",elapsedDays:1,durationSeconds:2.5,resultingState:'$SNAP'}'
 C0='.decks[0].cards[0]'
 ASSET='[{specVersion:1,id:"11111111-2222-3333-4444-555555555555",kind:"audio",fileName:"assets/x.m4a"}]'
+UNSAFE_ASSET='[{specVersion:1,id:"11111111-2222-3333-4444-555555555555",kind:"audio",fileName:"../evil.m4a"}]'
 
 t ok               0 "RESULT: VALID" .
 t ok_progress      0 "RESULT: VALID" ".includesProgress=true | $C0.reviewEvents=[$EV]"
@@ -41,6 +42,8 @@ t bad_event        1 "one of again|hard|good|easy"    ".includesProgress=true | 
 t bad_snapshot     1 "resultingState.reps: expected int" ".includesProgress=true | $C0.reviewEvents=[$EV | .resultingState.reps=\"2\"]"
 t nested_mismatch  1 "does not match the document"    "$C0.specVersion=2"
 t asset_missing    1 "not present in the archive"     "$C0.assets=$ASSET"
+t asset_unsafe_path 1 "unsafe archive path"           "$C0.assets=$UNSAFE_ASSET"
+t asset_dup_id     1 "duplicate asset id"             ".decks[0].cards[0].assets=$ASSET | .decks[0].cards[1].assets=$ASSET" assets/x.m4a
 t no_decks         1 "at least one deck"              ".decks=[]"
 t bad_uuid         1 "expected uuid"                  ".decks[0].id=\"nope\""
 t no_specversion   1 "Spec version: unknown"           "del(.specVersion)"
