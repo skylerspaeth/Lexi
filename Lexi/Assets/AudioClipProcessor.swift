@@ -59,6 +59,15 @@ enum AudioClipProcessor {
         }
     }
 
+    /// Reads a file's actual duration — used when the caller's own idea of a
+    /// clip's length is missing or unreliable (e.g. an imported asset whose
+    /// metadata didn't carry `durationSeconds`), rather than trusting a
+    /// stale or absent value.
+    @concurrent
+    static func probeDuration(of url: URL) async throws -> TimeInterval {
+        try await AVURLAsset(url: url).load(.duration).seconds
+    }
+
     /// Encodes only `range` of `sourceURL` to a new `.m4a` file. Used both
     /// for an actual crop (the rest is discarded — trimming is destructive)
     /// and to normalize a non-recording import to our one stored format

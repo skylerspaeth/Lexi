@@ -122,7 +122,8 @@ enum DeckImportService {
             cardID: cardID,
             kind: .audio,
             data: data,
-            mimeType: exportedAsset.mimeType ?? StagedAudioClip.mimeType
+            mimeType: exportedAsset.mimeType ?? StagedAudioClip.mimeType,
+            durationSeconds: exportedAsset.durationSeconds
         )
         context.insert(asset)
     }

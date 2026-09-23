@@ -18,14 +18,16 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle(AppStrings.showFrontTextOnBackTitle, isOn: showFrontTextOnBackBinding)
-                Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
             } header: {
                 Text(AppStrings.practiceSettingsTitle)
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(AppStrings.showFrontTextOnBackFooter)
-                    Text(AppStrings.autoPlayAudioFooter)
-                }
+                Text(AppStrings.showFrontTextOnBackFooter)
+            }
+
+            Section {
+                Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
+            } footer: {
+                Text(AppStrings.autoPlayAudioFooter)
             }
 
             Section {

@@ -48,7 +48,13 @@ enum DeckExportService {
                let asset = try? CardMediaService.activeAudio(for: card.id, in: context),
                let data = asset.data {
                 let fileName = "assets/\(asset.id).m4a"
-                exportedAssets.append(ExportedCardAsset(id: asset.id, kind: .audio, fileName: fileName, mimeType: asset.mimeType))
+                exportedAssets.append(ExportedCardAsset(
+                    id: asset.id,
+                    kind: .audio,
+                    fileName: fileName,
+                    mimeType: asset.mimeType,
+                    durationSeconds: asset.durationSeconds
+                ))
                 assetFiles[fileName] = data
             }
 

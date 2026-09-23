@@ -346,6 +346,7 @@ struct CardDetailView: View {
             if isEditing || existingAudioAsset != nil {
                 CardMediaSection(
                     draft: $mediaDraft,
+                    hasExistingAudio: existingAudioAsset != nil,
                     existingAudioDuration: existingAudioAsset?.durationSeconds,
                     isEditable: isEditing,
                     loadExistingAudioData: { existingAudioAsset?.data }

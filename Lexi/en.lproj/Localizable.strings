@@ -97,7 +97,7 @@
 "settings.showFrontTextOnBack.title" = "Repeat Front on Back";
 "settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";
 "settings.autoPlayAudio.title" = "Auto-Play Audio";
-"settings.autoPlayAudio.footer" = "Plays a card's recording automatically when it first appears during practice. Plays even if your phone is set to silent, like video or music playback.";
+"settings.autoPlayAudio.footer" = "Plays a card's recording automatically whenever its front is shown during practice. Plays even if your phone is set to silent, like video or music playback.";
 "settings.cardFontSize.title" = "Card Text Size";
 "settings.cardFontSize.footer.primary" = "Primary text is used on the front of the card and the main definition on the back.";
 "settings.cardFontSize.footer.secondary" = "Secondary text is the card's additional notes and the repeated front word (if enabled).";
@@ -130,8 +130,9 @@
 "labelSlot.context.prompt" = "Example or note";
 
 "media.section.title" = "Media";
-"media.voice.title" = "Voice";
-"media.photo.title" = "Photo";
+"media.voice.title" = "Add Audio";
+"media.audio.title" = "Audio";
+"media.photo.title" = "Add Photo";
 "media.audioClip.play.accessibility" = "Play Recording";
 "media.audioClip.menu.accessibility" = "Recording Options";
 "media.audioClip.trim.title" = "Trim…";

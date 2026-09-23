@@ -13,23 +13,19 @@ import AVFoundation
 /// below would fight over one app-wide category.
 @MainActor
 enum AudioSessionCoordinator {
-    /// Configures the session for playing a card's clip. Uses the
-    /// `.playback` category so it plays with the ring/silent switch off —
-    /// the way system-standard media playback (video, music, podcasts)
-    /// does — with the `.voicePrompt` mode and duck/interrupt options Apple
-    /// documents for short spoken prompts (its own example is a turn-by-turn
-    /// app's driving directions): other music briefly ducks, other spoken
-    /// audio pauses, and both resume once `deactivate()` is called.
+    /// Configures the session for playing a card's clip. `.playback` with
+    /// the plain default mode is exactly what standard media apps (video,
+    /// music, podcasts) use: it plays with the ring/silent switch off, and
+    /// — importantly — its level is controlled solely by the volume
+    /// buttons/slider, never the ringer volume. The `.voicePrompt` mode
+    /// (meant for turn-by-turn-style spoken prompts, with CarPlay-specific
+    /// routing behavior) looked like a closer match on paper, but in
+    /// practice tied playback to the ringer/mute switch instead of the
+    /// volume control — exactly the wrong result — so plain `.default` mode
+    /// is what's used here.
     static func activateForPlayback() throws {
         let session = AVAudioSession.sharedInstance()
-        let options: AVAudioSession.CategoryOptions = [.duckOthers, .interruptSpokenAudioAndMixWithOthers]
-        do {
-            try session.setCategory(.playback, mode: .voicePrompt, options: options)
-        } catch {
-            // Some device/route combinations reject `.voicePrompt` — fall
-            // back to the default mode rather than failing playback outright.
-            try session.setCategory(.playback, options: options)
-        }
+        try session.setCategory(.playback, mode: .default, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try session.setActive(true)
     }
 

@@ -120,6 +120,7 @@ nonisolated enum AppStrings {
 
     static let mediaSectionTitle: LocalizedStringKey = "media.section.title"
     static let mediaVoiceTitle: LocalizedStringKey = "media.voice.title"
+    static let mediaAudioTitle: LocalizedStringKey = "media.audio.title"
     static let mediaPhotoTitle: LocalizedStringKey = "media.photo.title"
     static let audioClipPlayAccessibility: LocalizedStringKey = "media.audioClip.play.accessibility"
     static let audioClipMenuAccessibility: LocalizedStringKey = "media.audioClip.menu.accessibility"

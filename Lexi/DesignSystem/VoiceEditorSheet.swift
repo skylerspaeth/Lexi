@@ -21,6 +21,9 @@ struct VoiceEditorSheet: View {
     var sourceDuration: TimeInterval?
     var sourceIsOwnFormat = false
     var originalFileName: String?
+    /// Called when the user explicitly removes the clip they opened this
+    /// sheet to look at. Only meaningful when `sourceURL` was non-nil.
+    var onRemove: () -> Void = {}
     var onSave: (StagedAudioClip) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +43,10 @@ struct VoiceEditorSheet: View {
     @State private var isShowingFileImporter = false
     @State private var didSave = false
     @State private var alert: EditorAlert?
+    /// `@State` (not a plain `let`) so this is captured once, the first
+    /// time this sheet's identity is created, rather than on every body
+    /// re-evaluation of this value-type view.
+    @State private var presentedAt = Date()
 
     private let previewID = UUID()
 
@@ -60,19 +67,26 @@ struct VoiceEditorSheet: View {
         sourceDuration: TimeInterval?,
         sourceIsOwnFormat: Bool = false,
         originalFileName: String? = nil,
+        onRemove: @escaping () -> Void = {},
         onSave: @escaping (StagedAudioClip) -> Void
     ) {
         self.sourceURL = sourceURL
         self.sourceDuration = sourceDuration
         self.sourceIsOwnFormat = sourceIsOwnFormat
         self.originalFileName = originalFileName
+        self.onRemove = onRemove
         self.onSave = onSave
 
-        if let sourceURL, let sourceDuration {
+        // A known duration isn't required to open straight into editing —
+        // an imported asset's metadata can be missing it (e.g. an older
+        // export); `loadWaveform()` re-derives the real duration from the
+        // file itself whenever this starts out unknown.
+        if let sourceURL {
             _stage = State(initialValue: .editing)
             _currentURL = State(initialValue: sourceURL)
-            _currentDuration = State(initialValue: sourceDuration)
-            _selection = State(initialValue: 0...sourceDuration)
+            let duration = sourceDuration ?? 0
+            _currentDuration = State(initialValue: duration)
+            _selection = State(initialValue: 0...duration)
         } else {
             _stage = State(initialValue: .empty)
         }
@@ -106,7 +120,12 @@ struct VoiceEditorSheet: View {
                 }
             }
         }
-        .interactiveDismissDisabled(stage == .recording || isProcessing)
+        // Always on, not just while actively recording/processing — Cancel
+        // and Done are always available, and this also rules out a swipe
+        // (or anything that behaves like one) as a factor in the sheet
+        // occasionally dismissing itself on a very fast first recording
+        // attempt right after it appears (see `startRecording`).
+        .interactiveDismissDisabled(true)
         .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.audio], onCompletion: handlePickedFile)
         .alert(alertTitle, isPresented: isShowingAlert, presenting: alert) { alert in
             switch alert {
@@ -232,13 +251,18 @@ struct VoiceEditorSheet: View {
 
             Spacer()
 
-            HStack(spacing: 16) {
-                Button(AppStrings.audioClipReRecordTitle, action: resetToEmpty)
-                Button(AppStrings.audioClipChooseFileTitle) {
-                    isShowingFileImporter = true
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
+                    Button(AppStrings.audioClipReRecordTitle, action: resetToEmpty)
+                    Button(AppStrings.audioClipChooseFileTitle) {
+                        isShowingFileImporter = true
+                    }
                 }
+                .buttonStyle(.bordered)
+
+                Button(AppStrings.audioClipRemoveTitle, role: .destructive, action: remove)
+                    .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
             .disabled(isProcessing)
         }
         .padding()
@@ -251,6 +275,19 @@ struct VoiceEditorSheet: View {
 
     private func startRecording() {
         Task {
+            // Starting the recorder (and, the very first time, showing the
+            // system mic-permission prompt) while this sheet's own
+            // presentation transition is still settling has intermittently
+            // dismissed the whole sheet on a fast first tap. Waiting out
+            // whatever's left of a normal sheet-presentation duration
+            // avoids racing it; once the sheet's been up a moment, this is
+            // a no-op.
+            let minimumSettleTime: TimeInterval = 0.4
+            let elapsed = Date().timeIntervalSince(presentedAt)
+            if elapsed < minimumSettleTime {
+                try? await Task.sleep(for: .seconds(minimumSettleTime - elapsed))
+            }
+
             do {
                 _ = try await recorder.start()
                 stage = .recording
@@ -316,6 +353,12 @@ struct VoiceEditorSheet: View {
 
     private func loadWaveform() async {
         guard stage == .editing, let currentURL else { return }
+
+        if currentDuration <= 0, let duration = try? await AudioClipProcessor.probeDuration(of: currentURL), duration > 0 {
+            currentDuration = duration
+            selection = 0...duration
+        }
+
         waveformBins = (try? await WaveformAnalyzer.amplitudes(ofAudioAt: currentURL, binCount: 120)) ?? []
     }
 
@@ -361,6 +404,15 @@ struct VoiceEditorSheet: View {
         self.currentURL = nil
         waveformBins = []
         stage = .empty
+    }
+
+    /// Explicitly removes the clip this sheet was opened on — distinct from
+    /// Cancel, which leaves an already-saved clip untouched. `currentURL`'s
+    /// temp file is left for `onDisappear` to clean up, same as any other
+    /// non-saved dismissal.
+    private func remove() {
+        onRemove()
+        dismiss()
     }
 
     // MARK: - Save / Cancel

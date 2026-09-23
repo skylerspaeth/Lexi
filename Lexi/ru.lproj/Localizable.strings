@@ -97,7 +97,7 @@
 "settings.showFrontTextOnBack.title" = "Повторять слово на обороте";
 "settings.showFrontTextOnBack.footer" = "Показывает слово или фразу над ответом, когда вы переворачиваете карточку на обратную сторону.";
 "settings.autoPlayAudio.title" = "Автовоспроизведение аудио";
-"settings.autoPlayAudio.footer" = "Автоматически воспроизводит запись карточки при её первом показе во время практики. Звук воспроизводится, даже если телефон переведён в беззвучный режим — как при просмотре видео или прослушивании музыки.";
+"settings.autoPlayAudio.footer" = "Автоматически воспроизводит запись карточки каждый раз, когда показывается её лицевая сторона во время практики. Звук воспроизводится, даже если телефон переведён в беззвучный режим — как при просмотре видео или прослушивании музыки.";
 "settings.cardFontSize.title" = "Размер текста карточки";
 "settings.cardFontSize.footer.primary" = "Основной текст используется на лицевой стороне карточки и для основного определения на обороте.";
 "settings.cardFontSize.footer.secondary" = "Дополнительный текст — это дополнительные заметки карточки и повторяемое слово с лицевой стороны (если включено).";
@@ -130,8 +130,9 @@
 "labelSlot.context.prompt" = "Пример или заметка";
 
 "media.section.title" = "Медиа";
-"media.voice.title" = "Голос";
-"media.photo.title" = "Фото";
+"media.voice.title" = "Добавить аудио";
+"media.audio.title" = "Аудио";
+"media.photo.title" = "Добавить фото";
 "media.audioClip.play.accessibility" = "Воспроизвести запись";
 "media.audioClip.menu.accessibility" = "Параметры записи";
 "media.audioClip.trim.title" = "Обрезать…";

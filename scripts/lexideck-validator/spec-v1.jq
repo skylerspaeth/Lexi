@@ -42,7 +42,8 @@ def v1_asset($where; $ver):
     ["id", "uuid", false],
     ["kind", "enum:image|audio", false],
     ["fileName", "string", false],
-    ["mimeType", "string", true]
+    ["mimeType", "string", true],
+    ["durationSeconds", "number", true]
   ]),
   (if type == "object" then
      v1_mismatch($where; $ver),

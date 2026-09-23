@@ -9,19 +9,24 @@ import SwiftUI
 
 /// The "Media" section of the card form, shared by Add Word and Card Info so
 /// both look and behave identically (same reasoning as `CardFieldSections`).
-/// Shows a Voice button (and a permanently-disabled Photo button, reserved
-/// for CLAUDE.md §13) when the card has no clip, or a play/menu row once it
-/// does.
+/// Two plain rows, like the rest of the app's lists — Voice, and a
+/// permanently-disabled Photo (reserved for CLAUDE.md §13).
 struct CardMediaSection: View {
     @Binding var draft: CardMediaDraft
-    /// Duration of the card's already-saved clip, if it has one. Only
-    /// consulted while `draft.audio` is `.unchanged` — once the user stages
-    /// a change, `draft` alone determines what's shown.
+    /// Whether the card already has a saved clip. Kept independent of
+    /// `existingAudioDuration` on purpose: an asset whose duration wasn't
+    /// recorded (e.g. an older import) still has a real clip, and should
+    /// never be shown as if there were none just because that one field is
+    /// unknown.
+    var hasExistingAudio = false
+    /// Duration of the card's already-saved clip, if known. Only consulted
+    /// while `draft.audio` is `.unchanged` — once the user stages a change,
+    /// `draft` alone determines what's shown.
     var existingAudioDuration: TimeInterval?
     var isEditable = true
     /// Loads the saved clip's bytes on demand. Only called when the user
-    /// actually taps Play or Trim, so a card with unchanged audio never
-    /// needs to hold its bytes just to render this section.
+    /// actually taps the row, so a card with unchanged audio never needs to
+    /// hold its bytes just to render this section.
     var loadExistingAudioData: () -> Data?
 
     @State private var playback = AudioPlaybackService()
@@ -31,12 +36,8 @@ struct CardMediaSection: View {
 
     var body: some View {
         Section {
-            switch effectiveClip {
-            case .none:
-                mediaButtonsRow
-            case .existing(let duration), .staged(_, let duration):
-                clipRow(duration: duration)
-            }
+            voiceRow
+            photoRow
         } header: {
             Text(AppStrings.mediaSectionTitle)
         }
@@ -49,7 +50,11 @@ struct CardMediaSection: View {
                 sourceURL: request.sourceURL,
                 sourceDuration: request.sourceDuration,
                 sourceIsOwnFormat: request.sourceIsOwnFormat,
-                originalFileName: request.originalFileName
+                originalFileName: request.originalFileName,
+                onRemove: {
+                    playback.stop()
+                    draft.audio = .removed
+                }
             ) { clip in
                 playback.stop()
                 draft.audio = .replaced(clip)
@@ -59,84 +64,69 @@ struct CardMediaSection: View {
 
     private enum EffectiveClip {
         case none
-        case existing(duration: TimeInterval)
-        case staged(StagedAudioClip, duration: TimeInterval)
+        case present(duration: TimeInterval?)
     }
 
     private var effectiveClip: EffectiveClip {
         switch draft.audio {
         case .unchanged:
-            if let existingAudioDuration {
-                return .existing(duration: existingAudioDuration)
-            }
-            return .none
+            hasExistingAudio ? .present(duration: existingAudioDuration) : .none
         case .removed:
-            return .none
+            .none
         case .replaced(let clip):
-            return .staged(clip, duration: clip.duration)
+            .present(duration: clip.duration)
         }
     }
 
     @ViewBuilder
-    private var mediaButtonsRow: some View {
-        HStack(spacing: 12) {
-            Button {
-                editorRequest = VoiceEditorRequest()
-            } label: {
-                Label(AppStrings.mediaVoiceTitle, systemImage: "mic.fill")
-            }
-            .disabled(!isEditable)
-
-            photoPlaceholderButton
-        }
-        .buttonStyle(.bordered)
-    }
-
-    private func clipRow(duration: TimeInterval) -> some View {
-        HStack(spacing: 12) {
-            Button(action: togglePlayback) {
-                Image(systemName: playback.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.title2)
+    private var voiceRow: some View {
+        switch effectiveClip {
+        case .none:
+            Button(action: beginAddingVoice) {
+                rowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(AppStrings.audioClipPlayAccessibility)
+            .disabled(!isEditable)
 
-            Text(TimeFormatting.clock(duration))
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
-
-            Spacer()
-
-            if isEditable {
-                Menu {
-                    Button(AppStrings.audioClipTrimTitle, systemImage: "scissors") {
-                        beginTrimmingCurrentClip(duration: duration)
-                    }
-                    Button(AppStrings.audioClipReRecordTitle, systemImage: "arrow.triangle.2.circlepath") {
-                        editorRequest = VoiceEditorRequest()
-                    }
-                    Button(AppStrings.audioClipRemoveTitle, systemImage: "trash", role: .destructive) {
-                        playback.stop()
-                        draft.audio = .removed
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel(AppStrings.audioClipMenuAccessibility)
-
-                photoPlaceholderButton
-                    .buttonStyle(.bordered)
+        case .present(let duration):
+            Button(action: voiceRowTapped) {
+                rowLabel(
+                    systemImage: playback.isPlaying ? "waveform" : "mic.fill",
+                    title: AppStrings.mediaAudioTitle,
+                    trailing: duration.map(TimeFormatting.clock)
+                )
             }
+            .buttonStyle(.plain)
         }
     }
 
-    private var photoPlaceholderButton: some View {
+    private var photoRow: some View {
         Button {
             // Photo attachment isn't implemented yet — see CLAUDE.md §13.
         } label: {
-            Label(AppStrings.mediaPhotoTitle, systemImage: "photo")
+            rowLabel(systemImage: "photo", title: AppStrings.mediaPhotoTitle, trailing: nil)
         }
+        .buttonStyle(.plain)
         .disabled(true)
+    }
+
+    private func rowLabel(systemImage: String, title: LocalizedStringKey, trailing: String?) -> some View {
+        MediaRowLabel(systemImage: systemImage, title: title, trailing: trailing)
+    }
+
+    private func beginAddingVoice() {
+        editorRequest = VoiceEditorRequest()
+    }
+
+    /// Editable: opens the clip for trimming/replacing (or, with none yet,
+    /// straight to Record/Choose File). Read-only: just plays it — editing
+    /// isn't offered outside edit mode (§25 read-only rule).
+    private func voiceRowTapped() {
+        guard isEditable else {
+            togglePlayback()
+            return
+        }
+        beginEditingCurrentClip()
     }
 
     private func togglePlayback() {
@@ -159,7 +149,7 @@ struct CardMediaSection: View {
         }
     }
 
-    private func beginTrimmingCurrentClip(duration: TimeInterval) {
+    private func beginEditingCurrentClip() {
         switch draft.audio {
         case .replaced(let clip):
             editorRequest = VoiceEditorRequest(
@@ -169,18 +159,20 @@ struct CardMediaSection: View {
                 originalFileName: clip.originalFileName
             )
 
-        case .unchanged:
+        case .unchanged where hasExistingAudio:
             // The trim editor operates on a file URL, but a saved clip's
             // bytes only exist in SwiftData — write a disposable copy into
             // the same staging directory recordings use. The database copy
-            // is untouched until (and unless) the user actually saves.
+            // is untouched until (and unless) the user actually saves. If
+            // `existingAudioDuration` is unknown, the sheet re-derives it
+            // from the file itself rather than needing it up front.
             guard let data = loadExistingAudioData() else { return }
             let url = AudioRecorderService.stagingDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
             do {
                 try data.write(to: url)
                 editorRequest = VoiceEditorRequest(
                     sourceURL: url,
-                    sourceDuration: duration,
+                    sourceDuration: existingAudioDuration,
                     sourceIsOwnFormat: true,
                     originalFileName: nil
                 )
@@ -188,9 +180,38 @@ struct CardMediaSection: View {
                 // Trim just won't open — the saved clip itself is unaffected.
             }
 
-        case .removed:
-            break
+        default:
+            editorRequest = VoiceEditorRequest()
         }
+    }
+}
+
+/// A plain list-row label. The icon is styled explicitly because `Label`
+/// icons otherwise pick up the accent tint, and — since an explicit style
+/// overrides the automatic disabled dimming — it reads `isEnabled` itself
+/// so a disabled row (Photo) actually looks disabled.
+private struct MediaRowLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let systemImage: String
+    let title: LocalizedStringKey
+    let trailing: String?
+
+    var body: some View {
+        HStack {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+                    .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
+            }
+            Spacer()
+            if let trailing {
+                Text(trailing)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 

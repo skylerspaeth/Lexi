@@ -116,13 +116,18 @@ nonisolated struct ExportedCardAsset: Codable, Sendable {
     var kind: CardAssetKind
     var fileName: String
     var mimeType: String?
+    /// Audio only, for now — mirrors `CardAsset.durationSeconds`. Without
+    /// this, an imported clip's duration reads as unknown until something
+    /// plays it and measures it fresh.
+    var durationSeconds: Double?
 
-    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?) {
+    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?, durationSeconds: Double? = nil) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
         self.kind = kind
         self.fileName = fileName
         self.mimeType = mimeType
+        self.durationSeconds = durationSeconds
     }
 }
 

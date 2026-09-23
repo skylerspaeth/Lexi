@@ -24,7 +24,9 @@ struct DeckArchiveTests {
             deck: deck,
             in: sourceContext
         )
-        let originalData = try #require(try CardMediaService.activeAudio(for: card.id, in: sourceContext)?.data)
+        let originalAsset = try #require(try CardMediaService.activeAudio(for: card.id, in: sourceContext))
+        let originalData = try #require(originalAsset.data)
+        let originalDuration = try #require(originalAsset.durationSeconds)
 
         let bundle = try DeckExportService.buildDocument(
             for: deck,
@@ -57,6 +59,11 @@ struct DeckArchiveTests {
         #expect(importedAsset.id != card.id)
         #expect(importedAsset.cardID == importedCard.id)
         #expect(importedAsset.data == originalData)
+        // Regression: an earlier version of the importer never carried
+        // durationSeconds through, so an imported clip looked like it had
+        // no audio at all on the Card Info page even though it played fine
+        // (playback only ever needed the bytes, not this field).
+        #expect(importedAsset.durationSeconds == originalDuration)
     }
 
     @Test func excludingAudioAtExportOmitsAssetsEntirely() async throws {

@@ -101,6 +101,15 @@ struct PracticeView: View {
                 }
             }
         }
+        .onChange(of: isFlipped) { _, isFlipped in
+            // Flipping back to the front replays the clip too. Advancing to
+            // the next card also sets `isFlipped = false`, but resets
+            // `hasRevealedAnswer` in the same transaction — a real
+            // flip-back leaves it true — so this only fires for the
+            // user's own flip and never doubles up with `loadCurrentClip`.
+            guard !isFlipped, hasRevealedAnswer else { return }
+            Task { await autoPlayAfterFlipBack() }
+        }
         .onChange(of: isEditingCard) { _, isEditingCard in
             if isEditingCard {
                 audioPlayback.stop()
@@ -388,6 +397,16 @@ struct PracticeView: View {
         // up with the card sliding into place instead of anticipating it.
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled, let data, currentItem?.cardID == cardID else { return }
+        audioPlayback.play(data, id: cardID)
+    }
+
+    private func autoPlayAfterFlipBack() async {
+        guard autoPlaysAudio, !isEditingCard, let cardID = currentItem?.cardID else { return }
+
+        // Let the flip's two 0.1s halves finish so the sound lands with the
+        // front actually showing.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !isFlipped, !isEditingCard, currentItem?.cardID == cardID, let data = currentClipData else { return }
         audioPlayback.play(data, id: cardID)
     }
 
