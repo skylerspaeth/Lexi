@@ -139,6 +139,8 @@
 "media.audioClip.reRecord.title" = "Перезаписать";
 "media.audioClip.chooseFile.title" = "Выбрать файл…";
 "media.audioClip.remove.title" = "Удалить запись";
+"media.removeRecording.title" = "Удалить запись?";
+"media.removeRecording.message" = "Запись будет удалена с карточки.";
 "media.voiceEditor.title" = "Голосовая запись";
 "media.voiceEditor.record.title" = "Записать";
 "media.voiceEditor.stop.title" = "Остановить";

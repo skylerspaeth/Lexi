@@ -15,16 +15,29 @@ import SwiftUI
 struct WaveformView: View {
     let bins: [Float]
     var color: Color = .accentColor
+    /// For a live, growing waveform: fixed-width bars, showing only the most
+    /// recent ones that fit so it keeps scrolling instead of running off the
+    /// edge once there are more samples than pixels (which froze it ~4s in).
+    var scrollsToLatest = false
 
     var body: some View {
         Canvas { context, size in
             guard !bins.isEmpty, size.width > 0, size.height > 0 else { return }
 
             let spacing: CGFloat = 2
-            let barWidth = max(1, size.width / CGFloat(bins.count) - spacing)
             let minBarHeight: CGFloat = 2
+            let barWidth: CGFloat
+            let visibleBins: ArraySlice<Float>
+            if scrollsToLatest {
+                barWidth = 2
+                let capacity = max(1, Int(size.width / (barWidth + spacing)))
+                visibleBins = bins.suffix(capacity)
+            } else {
+                barWidth = max(1, size.width / CGFloat(bins.count) - spacing)
+                visibleBins = bins[...]
+            }
 
-            for (index, amplitude) in bins.enumerated() {
+            for (index, amplitude) in visibleBins.enumerated() {
                 let x = CGFloat(index) * (barWidth + spacing)
                 let barHeight = max(minBarHeight, CGFloat(amplitude) * size.height)
                 let rect = CGRect(x: x, y: (size.height - barHeight) / 2, width: barWidth, height: barHeight)

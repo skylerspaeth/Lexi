@@ -139,6 +139,8 @@
 "media.audioClip.reRecord.title" = "Re-record";
 "media.audioClip.chooseFile.title" = "Choose File…";
 "media.audioClip.remove.title" = "Remove Recording";
+"media.removeRecording.title" = "Remove Recording?";
+"media.removeRecording.message" = "This recording will be removed from the card.";
 "media.voiceEditor.title" = "Voice Recording";
 "media.voiceEditor.record.title" = "Record";
 "media.voiceEditor.stop.title" = "Stop";

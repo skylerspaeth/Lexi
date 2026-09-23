@@ -13,6 +13,8 @@ struct AddWordSheet: View {
     @State private var backText = ""
     @State private var noteText = ""
     @State private var mediaDraft = CardMediaDraft()
+    @State private var audioEditor = CardAudioEditor()
+    @State private var detent: PresentationDetent = .medium
     @State private var isShowingDiscardConfirmation = false
 
     var body: some View {
@@ -26,7 +28,14 @@ struct AddWordSheet: View {
                     onCommit: save
                 )
 
-                CardMediaSection(draft: $mediaDraft, loadExistingAudioData: { nil })
+                CardMediaSection(draft: $mediaDraft, loadExistingAudioData: { nil }, editor: audioEditor)
+            }
+            .cardAudioEditor(audioEditor, draft: $mediaDraft)
+            // The inline recording/trim rows sit below the text fields, so
+            // grow to full height while one is active rather than leaving
+            // them below the fold on the half-height sheet.
+            .onChange(of: audioEditor.stage) { _, stage in
+                if stage != .idle { detent = .large }
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(AppStrings.addWordTitle)
@@ -51,6 +60,8 @@ struct AddWordSheet: View {
                 Text(AppStrings.discardRecordingMessage)
             }
         }
+        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDragIndicator(.visible)
     }
 
     private var hasStagedMedia: Bool {

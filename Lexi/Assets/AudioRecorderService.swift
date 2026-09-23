@@ -31,6 +31,11 @@ final class AudioRecorderService: NSObject {
     /// the same URL `start()` returned.
     private(set) var currentFileURL: URL?
 
+    /// Called once whenever a recording ends — the user tapping Stop, the
+    /// 30s auto-stop, or an interruption — so an owner can react to either
+    /// path without having to observe `isRecording` from a view.
+    @ObservationIgnored var onFinish: (() -> Void)?
+
     private var recorder: AVAudioRecorder?
     private var meteringTask: Task<Void, Never>?
     private var startedAt: Date?
@@ -90,10 +95,12 @@ final class AudioRecorderService: NSObject {
     }
 
     private func finish() {
+        let wasRecording = isRecording
         meteringTask?.cancel()
         meteringTask = nil
         isRecording = false
         AudioSessionCoordinator.deactivate()
+        if wasRecording { onFinish?() }
     }
 
     private func startMetering() {

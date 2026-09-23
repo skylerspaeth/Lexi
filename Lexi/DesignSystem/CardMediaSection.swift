@@ -6,11 +6,15 @@
 //
 
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// The "Media" section of the card form, shared by Add Word and Card Info so
 /// both look and behave identically (same reasoning as `CardFieldSections`).
-/// Two plain rows, like the rest of the app's lists — Voice, and a
-/// permanently-disabled Photo (reserved for CLAUDE.md §13).
+/// Everything happens inline in the form's own rows — an "Add Audio" menu
+/// (Record / Choose File), a live recording row, and an expanding trim
+/// editor — rather than in a second sheet on top of the form's sheet.
+/// Photo is a permanently-disabled placeholder (CLAUDE.md §13).
 struct CardMediaSection: View {
     @Binding var draft: CardMediaDraft
     /// Whether the card already has a saved clip. Kept independent of
@@ -20,47 +24,34 @@ struct CardMediaSection: View {
     /// unknown.
     var hasExistingAudio = false
     /// Duration of the card's already-saved clip, if known. Only consulted
-    /// while `draft.audio` is `.unchanged` — once the user stages a change,
-    /// `draft` alone determines what's shown.
+    /// while `draft.audio` is `.unchanged`.
     var existingAudioDuration: TimeInterval?
     var isEditable = true
-    /// Loads the saved clip's bytes on demand. Only called when the user
-    /// actually taps the row, so a card with unchanged audio never needs to
-    /// hold its bytes just to render this section.
+    /// Loads the saved clip's bytes on demand, only when the user actually
+    /// plays or trims it.
     var loadExistingAudioData: () -> Data?
-
-    @State private var playback = AudioPlaybackService()
-    @State private var editorRequest: VoiceEditorRequest?
-
-    private let playbackID = UUID()
+    /// Owned by the parent, which also applies `cardAudioEditor(_:draft:)`
+    /// to its form for the file picker and alerts.
+    var editor: CardAudioEditor
 
     var body: some View {
         Section {
-            voiceRow
+            switch editor.stage {
+            case .recording:
+                recordingRows
+            case .trimming:
+                trimmingRows
+            case .idle:
+                idleRow
+            }
+
             photoRow
         } header: {
             Text(AppStrings.mediaSectionTitle)
         }
-        .onChange(of: isEditable) { _, isEditable in
-            if !isEditable { playback.stop() }
-        }
-        .onDisappear { playback.stop() }
-        .sheet(item: $editorRequest) { request in
-            VoiceEditorSheet(
-                sourceURL: request.sourceURL,
-                sourceDuration: request.sourceDuration,
-                sourceIsOwnFormat: request.sourceIsOwnFormat,
-                originalFileName: request.originalFileName,
-                onRemove: {
-                    playback.stop()
-                    draft.audio = .removed
-                }
-            ) { clip in
-                playback.stop()
-                draft.audio = .replaced(clip)
-            }
-        }
     }
+
+    // MARK: - Idle
 
     private enum EffectiveClip {
         case none
@@ -79,64 +70,84 @@ struct CardMediaSection: View {
     }
 
     @ViewBuilder
-    private var voiceRow: some View {
+    private var idleRow: some View {
         switch effectiveClip {
         case .none:
-            Button(action: beginAddingVoice) {
-                rowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
+            Menu {
+                Button(AppStrings.voiceEditorRecordTitle, systemImage: "mic") {
+                    editor.startRecording()
+                }
+                Button(AppStrings.audioClipChooseFileTitle, systemImage: "folder") {
+                    editor.isShowingFileImporter = true
+                }
+            } label: {
+                MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
             }
-            .buttonStyle(.plain)
-            .disabled(!isEditable)
+            .disabled(!isEditable || editor.isProcessing)
 
         case .present(let duration):
-            Button(action: voiceRowTapped) {
-                rowLabel(
-                    systemImage: playback.isPlaying ? "waveform" : "mic.fill",
-                    title: AppStrings.mediaAudioTitle,
-                    trailing: duration.map(TimeFormatting.clock)
-                )
+            HStack {
+                Button {
+                    editor.togglePlayback(of: currentAudioData())
+                } label: {
+                    Image(systemName: editor.playback.isPlaying ? "pause.fill" : "play.fill")
+                        .foregroundStyle(.primary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .tint(.primary)
+                .accessibilityLabel(AppStrings.audioClipPlayAccessibility)
+
+                Text(AppStrings.mediaAudioTitle)
+                    .foregroundStyle(.primary)
+
+                Spacer()
+
+                if let duration {
+                    Text(TimeFormatting.clock(duration))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+
+                if editor.isProcessing {
+                    ProgressView()
+                } else if isEditable {
+                    Menu {
+                        Button(AppStrings.audioClipTrimTitle, systemImage: "scissors", action: beginTrimming)
+                        Button(AppStrings.audioClipChooseFileTitle, systemImage: "folder") {
+                            editor.isShowingFileImporter = true
+                        }
+                        Section {
+                            Button(role: .destructive) {
+                                editor.isConfirmingRemoval = true
+                            } label: {
+                                Label {
+                                    Text(AppStrings.audioClipRemoveTitle)
+                                } icon: {
+                                    // Menus ignore a SwiftUI style on the icon, so
+                                    // hand it a pre-tinted, non-template image.
+                                    Image(uiImage: Self.redTrashIcon)
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .tint(.secondary)
+                    .accessibilityLabel(AppStrings.audioClipMenuAccessibility)
+                }
             }
-            .buttonStyle(.plain)
         }
     }
 
-    private var photoRow: some View {
-        Button {
-            // Photo attachment isn't implemented yet — see CLAUDE.md §13.
-        } label: {
-            rowLabel(systemImage: "photo", title: AppStrings.mediaPhotoTitle, trailing: nil)
-        }
-        .buttonStyle(.plain)
-        .disabled(true)
-    }
-
-    private func rowLabel(systemImage: String, title: LocalizedStringKey, trailing: String?) -> some View {
-        MediaRowLabel(systemImage: systemImage, title: title, trailing: trailing)
-    }
-
-    private func beginAddingVoice() {
-        editorRequest = VoiceEditorRequest()
-    }
-
-    /// Editable: opens the clip for trimming/replacing (or, with none yet,
-    /// straight to Record/Choose File). Read-only: just plays it — editing
-    /// isn't offered outside edit mode (§25 read-only rule).
-    private func voiceRowTapped() {
-        guard isEditable else {
-            togglePlayback()
-            return
-        }
-        beginEditingCurrentClip()
-    }
-
-    private func togglePlayback() {
-        if playback.isPlaying {
-            playback.stop()
-            return
-        }
-        guard let data = currentAudioData() else { return }
-        playback.play(data, id: playbackID)
-    }
+    private static let redTrashIcon: UIImage = {
+        UIImage(systemName: "trash")?
+            .withTintColor(.systemRed, renderingMode: .alwaysOriginal) ?? UIImage()
+    }()
 
     private func currentAudioData() -> Data? {
         switch draft.audio {
@@ -149,47 +160,121 @@ struct CardMediaSection: View {
         }
     }
 
-    private func beginEditingCurrentClip() {
+    private func beginTrimming() {
         switch draft.audio {
         case .replaced(let clip):
-            editorRequest = VoiceEditorRequest(
-                sourceURL: clip.fileURL,
-                sourceDuration: clip.duration,
-                sourceIsOwnFormat: true,
-                originalFileName: clip.originalFileName
-            )
-
+            guard let data = try? Data(contentsOf: clip.fileURL) else { return }
+            editor.beginTrimming(data: data, duration: clip.duration, originalFileName: clip.originalFileName)
         case .unchanged where hasExistingAudio:
-            // The trim editor operates on a file URL, but a saved clip's
-            // bytes only exist in SwiftData — write a disposable copy into
-            // the same staging directory recordings use. The database copy
-            // is untouched until (and unless) the user actually saves. If
-            // `existingAudioDuration` is unknown, the sheet re-derives it
-            // from the file itself rather than needing it up front.
             guard let data = loadExistingAudioData() else { return }
-            let url = AudioRecorderService.stagingDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
-            do {
-                try data.write(to: url)
-                editorRequest = VoiceEditorRequest(
-                    sourceURL: url,
-                    sourceDuration: existingAudioDuration,
-                    sourceIsOwnFormat: true,
-                    originalFileName: nil
-                )
-            } catch {
-                // Trim just won't open — the saved clip itself is unaffected.
-            }
-
+            editor.beginTrimming(data: data, duration: existingAudioDuration, originalFileName: nil)
         default:
-            editorRequest = VoiceEditorRequest()
+            break
         }
+    }
+
+    // MARK: - Recording
+
+    @ViewBuilder
+    private var recordingRows: some View {
+        WaveformView(bins: editor.recorder.levels, color: .red, scrollsToLatest: true)
+            .frame(height: 56)
+            .padding(.vertical, 4)
+
+        HStack {
+            Text("\(TimeFormatting.clock(editor.recorder.elapsed)) / \(TimeFormatting.clock(AudioClipLimits.maxDuration))")
+                .monospacedDigit()
+            Spacer()
+            Button {
+                editor.recorder.stop()
+            } label: {
+                Label(AppStrings.voiceEditorStopTitle, systemImage: "stop.circle.fill")
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    // MARK: - Trimming
+
+    @ViewBuilder
+    private var trimmingRows: some View {
+        if editor.waveformBins.isEmpty {
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+            .frame(height: 64)
+            .task(id: editor.workingURL) { await editor.loadWaveform() }
+        } else {
+            @Bindable var editor = editor
+            AudioTrimView(
+                bins: editor.waveformBins,
+                duration: editor.workingDuration,
+                selection: $editor.selection
+            )
+            .frame(height: 72)
+            .padding(.vertical, 4)
+
+            HStack {
+                Text(TimeFormatting.clock(editor.selection.lowerBound))
+                Spacer()
+                Text(TimeFormatting.clock(editor.selection.upperBound - editor.selection.lowerBound))
+                    .foregroundStyle(editor.selectionIsTooLong ? Color.red : Color.secondary)
+                Spacer()
+                Text(TimeFormatting.clock(editor.selection.upperBound))
+            }
+            .font(.footnote.monospacedDigit())
+        }
+
+        HStack {
+            Button {
+                editor.togglePreview()
+            } label: {
+                Label(AppStrings.audioClipPlayAccessibility, systemImage: editor.playback.isPlaying ? "pause.fill" : "play.fill")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.primary)
+            }
+            .buttonStyle(.borderless)
+            .tint(.primary)
+            .disabled(editor.waveformBins.isEmpty)
+
+            Spacer()
+
+            Button(AppStrings.voiceEditorCropTitle, action: editor.crop)
+                .buttonStyle(.borderless)
+                .disabled(!editor.canCrop || editor.isProcessing)
+        }
+
+        HStack {
+            Button(AppStrings.cancelTitle, action: editor.cancelTrim)
+                .buttonStyle(.borderless)
+                .tint(.primary)
+            Spacer()
+            if editor.isProcessing {
+                ProgressView()
+            }
+            Button(AppStrings.saveTitle, action: editor.saveTrim)
+                .buttonStyle(.borderless)
+                .fontWeight(.semibold)
+                .disabled(!editor.canSaveTrim)
+        }
+    }
+
+    // MARK: - Photo
+
+    private var photoRow: some View {
+        // Photo attachment isn't implemented yet — see CLAUDE.md §13.
+        MediaRowLabel(systemImage: "photo", title: AppStrings.mediaPhotoTitle, trailing: nil)
+            .disabled(true)
     }
 }
 
-/// A plain list-row label. The icon is styled explicitly because `Label`
-/// icons otherwise pick up the accent tint, and — since an explicit style
-/// overrides the automatic disabled dimming — it reads `isEnabled` itself
-/// so a disabled row (Photo) actually looks disabled.
+/// A plain list-row label. Text and icon are styled explicitly because
+/// `Label`/`Menu` otherwise pick up the accent tint; since an explicit style
+/// overrides the automatic disabled dimming, it reads `isEnabled` itself so
+/// a disabled row (Photo) actually looks disabled.
 private struct MediaRowLabel: View {
     @Environment(\.isEnabled) private var isEnabled
     let systemImage: String
@@ -197,13 +282,15 @@ private struct MediaRowLabel: View {
     let trailing: String?
 
     var body: some View {
-        HStack {
-            Label {
-                Text(title)
-            } icon: {
-                Image(systemName: systemImage)
-                    .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
-            }
+        HStack(spacing: 12) {
+            // A fixed-size icon slot (rather than `Label`'s own) keeps the
+            // glyph from being clipped while the enclosing Menu animates
+            // its label on dismissal.
+            Image(systemName: systemImage)
+                .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
+                .frame(width: 28, height: 28)
+            Text(title)
+                .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
             Spacer()
             if let trailing {
                 Text(trailing)
@@ -215,20 +302,101 @@ private struct MediaRowLabel: View {
     }
 }
 
-/// Identifies one presentation of `VoiceEditorSheet`. A `nil` `sourceURL`
-/// opens it empty (Record / Choose File); a non-nil one opens straight into
-/// editing that file.
-struct VoiceEditorRequest: Identifiable {
-    let id = UUID()
-    var sourceURL: URL?
-    var sourceDuration: TimeInterval?
-    var sourceIsOwnFormat = false
-    var originalFileName: String?
+// MARK: - Form-level presentations
+
+extension View {
+    /// The parts of the inline audio controls that present something (the
+    /// file picker and error alerts), plus the wiring from the editor into
+    /// the form's `CardMediaDraft`. Apply to the enclosing `Form`/`List` —
+    /// not the section — so they aren't torn down when a row is rebuilt.
+    func cardAudioEditor(_ editor: CardAudioEditor, draft: Binding<CardMediaDraft>) -> some View {
+        modifier(CardAudioEditorPresentations(editor: editor, draft: draft))
+    }
+}
+
+private struct CardAudioEditorPresentations: ViewModifier {
+    @Bindable var editor: CardAudioEditor
+    @Binding var draft: CardMediaDraft
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(
+                isPresented: $editor.isShowingFileImporter,
+                allowedContentTypes: [.audio],
+                onCompletion: editor.handlePickedFile
+            )
+            .alert(alertTitle, isPresented: isShowingAlert, presenting: editor.alert) { alert in
+                switch alert {
+                case .permissionDenied:
+                    Button(AppStrings.voiceEditorOpenSettingsTitle, action: openSettings)
+                    Button(AppStrings.cancelTitle, role: .cancel) {}
+                case .unsupportedFormat, .processingFailed:
+                    Button(AppStrings.okTitle, role: .cancel) {}
+                }
+            } message: { alert in
+                Text(alertMessage(for: alert))
+            }
+            .confirmationDialog(
+                AppStrings.removeRecordingConfirmTitle,
+                isPresented: $editor.isConfirmingRemoval,
+                titleVisibility: .visible
+            ) {
+                Button(AppStrings.audioClipRemoveTitle, role: .destructive, action: editor.removeClip)
+                Button(AppStrings.cancelTitle, role: .cancel) {}
+            } message: {
+                Text(AppStrings.removeRecordingConfirmMessage)
+            }
+            .onAppear {
+                editor.commit = { [$draft] newAudio in
+                    // The clip being replaced or removed may be a staged temp
+                    // file nothing else references anymore.
+                    if case .replaced(let old) = $draft.wrappedValue.audio {
+                        var keep: URL?
+                        if case .replaced(let new) = newAudio { keep = new.fileURL }
+                        if old.fileURL != keep {
+                            try? FileManager.default.removeItem(at: old.fileURL)
+                        }
+                    }
+                    $draft.wrappedValue.audio = newAudio
+                }
+            }
+            .onDisappear {
+                editor.tearDown()
+            }
+    }
+
+    private var isShowingAlert: Binding<Bool> {
+        Binding(get: { editor.alert != nil }, set: { if !$0 { editor.alert = nil } })
+    }
+
+    private var alertTitle: LocalizedStringKey {
+        switch editor.alert {
+        case .permissionDenied: AppStrings.voiceEditorPermissionDeniedTitle
+        case .unsupportedFormat: AppStrings.voiceEditorUnsupportedFormatTitle
+        case .processingFailed: AppStrings.voiceEditorErrorTitle
+        case nil: ""
+        }
+    }
+
+    private func alertMessage(for alert: CardAudioEditor.Alert) -> LocalizedStringKey {
+        switch alert {
+        case .permissionDenied: AppStrings.voiceEditorPermissionDeniedMessage
+        case .unsupportedFormat: AppStrings.voiceEditorUnsupportedFormatMessage
+        case .processingFailed: AppStrings.voiceEditorErrorMessage
+        }
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
 }
 
 #Preview {
     @Previewable @State var draft = CardMediaDraft()
+    @Previewable @State var editor = CardAudioEditor()
     return Form {
-        CardMediaSection(draft: $draft, loadExistingAudioData: { nil })
+        CardMediaSection(draft: $draft, loadExistingAudioData: { nil }, editor: editor)
     }
+    .cardAudioEditor(editor, draft: $draft)
 }

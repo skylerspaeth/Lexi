@@ -128,6 +128,8 @@ nonisolated enum AppStrings {
     static let audioClipReRecordTitle: LocalizedStringKey = "media.audioClip.reRecord.title"
     static let audioClipChooseFileTitle: LocalizedStringKey = "media.audioClip.chooseFile.title"
     static let audioClipRemoveTitle: LocalizedStringKey = "media.audioClip.remove.title"
+    static let removeRecordingConfirmTitle: LocalizedStringKey = "media.removeRecording.title"
+    static let removeRecordingConfirmMessage: LocalizedStringKey = "media.removeRecording.message"
     static let voiceEditorTitle: LocalizedStringKey = "media.voiceEditor.title"
     static let voiceEditorRecordTitle: LocalizedStringKey = "media.voiceEditor.record.title"
     static let voiceEditorStopTitle: LocalizedStringKey = "media.voiceEditor.stop.title"

@@ -89,8 +89,6 @@ struct HomeView: View {
             }
             .sheet(isPresented: $isShowingAddWord) {
                 AddWordSheet(deck: activeDeck)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in

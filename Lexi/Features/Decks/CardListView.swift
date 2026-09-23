@@ -87,8 +87,6 @@ struct CardListView: View {
         }
         .sheet(isPresented: $isShowingAddCard) {
             AddWordSheet(deck: deck)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
         }
     }
 
@@ -315,6 +313,7 @@ struct CardDetailView: View {
     @State private var backText = ""
     @State private var noteText = ""
     @State private var mediaDraft = CardMediaDraft()
+    @State private var audioEditor = CardAudioEditor()
 
     private var isDebugModeEnabled: Bool {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.isDebugModeEnabled ?? false
@@ -349,7 +348,8 @@ struct CardDetailView: View {
                     hasExistingAudio: existingAudioAsset != nil,
                     existingAudioDuration: existingAudioAsset?.durationSeconds,
                     isEditable: isEditing,
-                    loadExistingAudioData: { existingAudioAsset?.data }
+                    loadExistingAudioData: { existingAudioAsset?.data },
+                    editor: audioEditor
                 )
             }
 
@@ -360,6 +360,7 @@ struct CardDetailView: View {
                     .opacity(isEditing ? 0.4 : 1)
             }
         }
+        .cardAudioEditor(audioEditor, draft: $mediaDraft)
         .navigationTitle(isModal ? AppStrings.editCardTitle : AppStrings.cardInfoTitle)
         .navigationBarBackButtonHidden(isEditing)
         .scrollDismissesKeyboard(.interactively)
@@ -417,6 +418,7 @@ struct CardDetailView: View {
     /// into a `CardAsset`, so this is just returning to a clean "unchanged"
     /// draft rather than actually discarding anything.
     private func discardStagedMedia() {
+        audioEditor.tearDown()
         if case .replaced(let clip) = mediaDraft.audio {
             try? FileManager.default.removeItem(at: clip.fileURL)
         }
