@@ -50,14 +50,15 @@ struct AddWordSheet: View {
                         .disabled(!canSave)
                 }
             }
-            // A staged recording is real, if unsaved, work — swiping the
-            // sheet away by accident shouldn't be able to silently lose it.
-            .interactiveDismissDisabled(hasStagedMedia)
-            .alert(AppStrings.discardRecordingTitle, isPresented: $isShowingDiscardConfirmation) {
+            // Entered text and staged media are equally real, if unsaved,
+            // work — swiping the sheet away by accident shouldn't be able to
+            // silently lose either.
+            .interactiveDismissDisabled(hasUnsavedInput)
+            .alert(AppStrings.discardChangesTitle, isPresented: $isShowingDiscardConfirmation) {
                 Button(AppStrings.discardTitle, role: .destructive, action: discardAndDismiss)
                 Button(AppStrings.cancelTitle, role: .cancel) {}
             } message: {
-                Text(AppStrings.discardRecordingMessage)
+                Text(AppStrings.discardChangesMessage)
             }
         }
         .presentationDetents([.medium, .large], selection: $detent)
@@ -68,12 +69,21 @@ struct AddWordSheet: View {
         CardMediaService.hasChanges(mediaDraft)
     }
 
+    /// Any populated field counts as unsaved work: text, staged media, or a
+    /// recording still being made or trimmed.
+    private var hasUnsavedInput: Bool {
+        let hasText = [frontText, backText, noteText].contains {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return hasText || hasStagedMedia || audioEditor.stage != .idle
+    }
+
     private var canSave: Bool {
         deck != nil && !frontText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func requestCancel() {
-        if hasStagedMedia {
+        if hasUnsavedInput {
             isShowingDiscardConfirmation = true
         } else {
             dismiss()

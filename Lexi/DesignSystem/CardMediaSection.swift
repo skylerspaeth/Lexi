@@ -34,6 +34,11 @@ struct CardMediaSection: View {
     /// to its form for the file picker and alerts.
     var editor: CardAudioEditor
 
+    /// Minimum content height shared by the recording and trimming control
+    /// rows, so the form doesn't jump when the editor moves between them.
+    /// It's what the recording row's stop button naturally measures.
+    @ScaledMetric(relativeTo: .body) private var controlsRowHeight: CGFloat = 26.5
+
     var body: some View {
         Section {
             switch editor.stage {
@@ -195,6 +200,18 @@ struct CardMediaSection: View {
     /// it's fainter than the separators between the section's own rows.
     private static let softSeparator = Color(uiColor: .separator).opacity(0.4)
 
+    /// Same icon and title as the default `Label`, with a smaller gap so the
+    /// two read as one control.
+    private struct TightLabelStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 4) {
+                configuration.icon
+                    .imageScale(.large)
+                configuration.title
+            }
+        }
+    }
+
     // MARK: - Recording
 
     @ViewBuilder
@@ -214,10 +231,13 @@ struct CardMediaSection: View {
                 editor.recorder.stop()
             } label: {
                 Label(AppStrings.voiceEditorDoneTitle, systemImage: "stop.circle.fill")
+                    .labelStyle(TightLabelStyle())
+                    .fontWeight(.semibold)
                     .foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
         }
+        .frame(minHeight: controlsRowHeight)
         .fullWidthRowSeparator()
     }
 
@@ -258,6 +278,7 @@ struct CardMediaSection: View {
             } label: {
                 Label(AppStrings.audioClipPlayAccessibility, systemImage: editor.playback.isPlaying ? "pause.fill" : "play.fill")
                     .labelStyle(.iconOnly)
+                    .imageScale(.large)
                     .foregroundStyle(.primary)
             }
             .buttonStyle(.borderless)
@@ -275,6 +296,7 @@ struct CardMediaSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .frame(minHeight: controlsRowHeight)
         .fullWidthRowSeparator()
     }
 
