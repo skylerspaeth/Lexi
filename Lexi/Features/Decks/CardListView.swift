@@ -48,7 +48,6 @@ struct CardListView: View {
     @Query private var settings: [AppSettings]
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
-    @State private var isShowingAddCard = false
 
     var body: some View {
         Group {
@@ -58,21 +57,16 @@ struct CardListView: View {
                 sortedList
             }
         }
-        .searchable(text: $searchText, prompt: AppStrings.searchCardsPrompt)
+        // Search sits under the title rather than in the bottom bar: this
+        // list lives in a tab, where the bottom edge belongs to the tab bar.
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: AppStrings.searchCardsPrompt
+        )
         .navigationTitle(AppStrings.cardsTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isShowingAddCard = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(AppStrings.addWordTitle)
-            }
-
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            ToolbarSpacer(placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
                 Menu {
                     Picker(AppStrings.sortTitle, selection: $sortMode) {
                         ForEach(CardSortMode.allCases) { mode in
@@ -84,9 +78,6 @@ struct CardListView: View {
                 }
                 .accessibilityLabel(AppStrings.sortTitle)
             }
-        }
-        .sheet(isPresented: $isShowingAddCard) {
-            AddWordSheet(deck: deck)
         }
     }
 

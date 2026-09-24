@@ -71,6 +71,9 @@ struct PracticeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(AppStrings.practiceTitle)
         .navigationBarTitleDisplayMode(.inline)
+        // Practice is a focused session; the tab bar would only crowd the
+        // rating buttons.
+        .toolbar(.hidden, for: .tabBar)
         .task(id: activeDeckID) {
             loadQueue()
         }

@@ -10,6 +10,7 @@ import SwiftUI
 
 nonisolated enum AppStrings {
     static let appName: LocalizedStringKey = "app.name"
+    static let homeTab: LocalizedStringKey = "tab.home"
     static let addWordTitle: LocalizedStringKey = "addWord.title"
     static let practiceTitle: LocalizedStringKey = "practice.title"
     static let decksTitle: LocalizedStringKey = "decks.title"
