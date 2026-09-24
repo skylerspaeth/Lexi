@@ -25,6 +25,12 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
+            } footer: {
+                Text(AppStrings.autoPlayAudioFooter)
+            }
+
+            Section {
                 CardFontSizeSlider(
                     title: AppStrings.primaryCardFontSizeTitle,
                     value: primaryFontSizeBinding,
@@ -76,6 +82,14 @@ struct SettingsView: View {
             currentSettings?.showsFrontTextOnCardBack ?? false
         } set: { isEnabled in
             try? LexiDataService.setShowsFrontTextOnCardBack(isEnabled, in: modelContext)
+        }
+    }
+
+    private var autoPlaysAudioBinding: Binding<Bool> {
+        Binding {
+            currentSettings?.autoPlaysAudio ?? false
+        } set: { isEnabled in
+            try? LexiDataService.setAutoPlaysAudio(isEnabled, in: modelContext)
         }
     }
 

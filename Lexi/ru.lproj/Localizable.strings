@@ -39,6 +39,8 @@
 "decks.import.error.noDecks" = "В этом файле нет колод.";
 "decks.includeProgressData.title" = "Включить данные о прогрессе";
 "decks.includeProgressData.footer" = "Прогресс включает полную историю повторений каждой карточки — все оценки, даты повторений и время практики — поэтому на другом устройстве вы продолжите ровно с того места, где остановились.";
+"decks.includeAudio.title" = "Включить аудиозаписи";
+"decks.includeAudio.footer" = "Аудиозаписи могут значительно увеличить размер экспортируемого файла.";
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
@@ -67,6 +69,7 @@
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";
 "practice.noAnswer.title" = "Нет ответа";
+"practice.playAudio.title" = "Воспроизвести запись";
 
 "addWord.front.title" = "Слово или фраза";
 "addWord.front.prompt" = "Слово или фраза";
@@ -84,6 +87,8 @@
 "action.delete" = "Удалить";
 "action.export" = "Экспорт";
 "action.import" = "Импорт";
+"action.discard" = "Не сохранять";
+"action.ok" = "ОК";
 
 "settings.debug.title" = "Отладка";
 "settings.debugMode.title" = "Режим отладки";
@@ -91,6 +96,8 @@
 "settings.practice.title" = "Практика";
 "settings.showFrontTextOnBack.title" = "Повторять слово на обороте";
 "settings.showFrontTextOnBack.footer" = "Показывает слово или фразу над ответом, когда вы переворачиваете карточку на обратную сторону.";
+"settings.autoPlayAudio.title" = "Автовоспроизведение аудио";
+"settings.autoPlayAudio.footer" = "Автоматически воспроизводит запись карточки каждый раз, когда показывается её лицевая сторона во время практики. Звук воспроизводится, даже если телефон переведён в беззвучный режим — как при просмотре видео или прослушивании музыки.";
 "settings.cardFontSize.title" = "Размер текста карточки";
 "settings.cardFontSize.footer.primary" = "Основной текст используется на лицевой стороне карточки и для основного определения на обороте.";
 "settings.cardFontSize.footer.secondary" = "Дополнительный текст — это дополнительные заметки карточки и повторяемое слово с лицевой стороны (если включено).";
@@ -121,6 +128,36 @@
 "labelSlot.meaning.prompt" = "Значение";
 "labelSlot.context.title" = "Контекст";
 "labelSlot.context.prompt" = "Пример или заметка";
+
+"media.section.title" = "Медиа";
+"media.voice.title" = "Добавить аудио";
+"media.photo.title" = "Добавить фото";
+"media.audioClip.play.accessibility" = "Воспроизвести запись";
+"media.audioClip.menu.accessibility" = "Параметры записи";
+"media.audioClip.trim.title" = "Обрезать…";
+"media.audioClip.reRecord.title" = "Перезаписать";
+"media.audioClip.chooseFile.title" = "Выбрать файл…";
+"media.audioClip.remove.title" = "Удалить";
+"media.removeRecording.title" = "Удалить запись?";
+"media.removeRecording.message" = "Запись будет безвозвратно удалена с карточки.";
+"media.removeRecording.confirm" = "Подтвердить";
+"media.audioAttached.title" = "Аудио прикреплено";
+"media.voiceEditor.title" = "Голосовая запись";
+"media.voiceEditor.record.title" = "Записать";
+"media.voiceEditor.done.title" = "Готово";
+"media.voiceEditor.trimAndSave.title" = "Обрезать и сохранить";
+"media.voiceEditor.maxLength.footer" = "Максимальная длина: %@";
+"media.voiceEditor.permissionDenied.title" = "Нужен доступ к микрофону";
+"media.voiceEditor.permissionDenied.message" = "Включите доступ к микрофону для Lexi в Настройках, чтобы записывать произношение.";
+"media.voiceEditor.openSettings.title" = "Открыть настройки";
+"media.voiceEditor.unsupportedFormat.title" = "Не удалось использовать файл";
+"media.voiceEditor.unsupportedFormat.message" = "Это не похоже на поддерживаемый аудиофайл.";
+"media.voiceEditor.error.title" = "Не удалось обработать запись";
+"media.voiceEditor.error.message" = "Что-то пошло не так при подготовке записи. Попробуйте ещё раз.";
+"media.trim.startHandle.accessibility" = "Начальная метка";
+"media.trim.endHandle.accessibility" = "Конечная метка";
+"media.discardRecording.title" = "Не сохранять запись?";
+"media.discardRecording.message" = "Записанное или прикреплённое аудио ещё не сохранено.";
 
 "reviewRating.again.title" = "Снова";
 "reviewRating.hard.title" = "Сложно";

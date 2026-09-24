@@ -104,22 +104,30 @@ nonisolated struct ExportedReviewEvent: Codable {
     var resultingState: ReviewStateSnapshot?
 }
 
-/// Reserved for future image/audio card attachments. Nothing populates this yet —
-/// `CardAsset` has no file I/O wired up in the app. `fileName` will name the archive
-/// entry (e.g. "assets/<id>.m4a") once that feature exists.
-nonisolated struct ExportedCardAsset: Codable {
+/// An asset attached to a card. `fileName` names the archive entry holding
+/// its bytes (e.g. "assets/<id>.m4a") — this struct only carries metadata,
+/// so a card's actual audio data lives alongside the manifest as its own
+/// zip entry rather than being base64-inlined into the JSON. Image support
+/// (`kind == .image`) is reserved for later (CLAUDE.md §13); only audio is
+/// ever populated today.
+nonisolated struct ExportedCardAsset: Codable, Sendable {
     var specVersion: Int
     var id: UUID
     var kind: CardAssetKind
     var fileName: String
     var mimeType: String?
+    /// Audio only, for now — mirrors `CardAsset.durationSeconds`. Without
+    /// this, an imported clip's duration reads as unknown until something
+    /// plays it and measures it fresh.
+    var durationSeconds: Double?
 
-    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?) {
+    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?, durationSeconds: Double? = nil) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
         self.kind = kind
         self.fileName = fileName
         self.mimeType = mimeType
+        self.durationSeconds = durationSeconds
     }
 }
 

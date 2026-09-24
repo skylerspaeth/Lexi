@@ -28,6 +28,8 @@ enum DeckImportService {
         name: String,
         emoji: String,
         includeProgress: Bool,
+        includeAudio: Bool = false,
+        archiveData: Data? = nil,
         in context: ModelContext
     ) throws -> Deck {
         let deck = Deck(
@@ -52,6 +54,11 @@ enum DeckImportService {
                 updatedAt: exportedCard.updatedAt
             )
             context.insert(card)
+
+            if includeAudio, let archiveData,
+               let exportedAsset = exportedCard.assets.first(where: { $0.kind == .audio }) {
+                importAudioAsset(exportedAsset, cardID: card.id, deckID: deck.id, archiveData: archiveData, in: context)
+            }
 
             // `ReviewState` is a derived projection (§20) — rather than trust a
             // standalone snapshot, replay the real review events (in order) and
@@ -89,5 +96,45 @@ enum DeckImportService {
 
         try context.save()
         return deck
+    }
+
+    /// Imports one card's audio, if the archive actually has it. Never
+    /// fatal — a missing, oversized, unsafe-pathed, or empty entry just
+    /// means the card comes in without its recording rather than failing
+    /// the whole import.
+    private static func importAudioAsset(
+        _ exportedAsset: ExportedCardAsset,
+        cardID: UUID,
+        deckID: UUID,
+        archiveData: Data,
+        in context: ModelContext
+    ) {
+        guard isSafeAssetPath(exportedAsset.fileName),
+              let data = DeckArchive.readAssetData(named: exportedAsset.fileName, from: archiveData),
+              !data.isEmpty else {
+            return
+        }
+
+        let asset = CardAsset(
+            // Always a fresh id — the exported one belonged to the source
+            // device's CardAsset row, not this new one (§21, §27).
+            deckID: deckID,
+            cardID: cardID,
+            kind: .audio,
+            data: data,
+            mimeType: exportedAsset.mimeType ?? StagedAudioClip.mimeType,
+            durationSeconds: exportedAsset.durationSeconds
+        )
+        context.insert(asset)
+    }
+
+    /// Independent of the validator script (`scripts/validate-lexideck.sh`)
+    /// checking the same thing — this app-side check is what actually keeps
+    /// a hand-crafted `fileName` from resolving somewhere unintended, since
+    /// the validator is only advisory tooling, not something malicious
+    /// input is guaranteed to have passed through.
+    private static func isSafeAssetPath(_ path: String) -> Bool {
+        guard path.hasPrefix("assets/"), !path.hasPrefix("/") else { return false }
+        return !path.split(separator: "/").contains("..")
     }
 }

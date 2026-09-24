@@ -8,12 +8,23 @@
 import Foundation
 import SwiftData
 
+/// A built manifest plus the raw bytes of every asset it references, keyed
+/// by the archive path named in the corresponding `ExportedCardAsset
+/// .fileName`. Kept separate from the manifest itself so a card's audio
+/// never has to be base64-inlined into the JSON — `DeckArchive` writes
+/// `assetFiles` as their own zip entries alongside `manifest.json`.
+struct DeckExportBundle: Sendable {
+    var document: LexiDeckExportDocument
+    var assetFiles: [String: Data]
+}
+
 enum DeckExportService {
     static func buildDocument(
         for deck: Deck,
         includeProgress: Bool,
+        includeAudio: Bool,
         in context: ModelContext
-    ) throws -> LexiDeckExportDocument {
+    ) throws -> DeckExportBundle {
         let allCards = try context.fetch(FetchDescriptor<Card>())
         let deckCards = allCards.filter { card in
             card.deletedAt == nil && (card.deck?.id == deck.id || card.deckID == deck.id)
@@ -27,8 +38,26 @@ enum DeckExportService {
             eventsByCardID = [:]
         }
 
-        let exportedCards = deckCards.map { card in
+        var assetFiles: [String: Data] = [:]
+
+        let exportedCards = deckCards.map { card -> ExportedCard in
             let events = (eventsByCardID[card.id] ?? []).sorted { $0.reviewedAt < $1.reviewedAt }
+
+            var exportedAssets: [ExportedCardAsset] = []
+            if includeAudio,
+               let asset = try? CardMediaService.activeAudio(for: card.id, in: context),
+               let data = asset.data {
+                let fileName = "assets/\(asset.id).m4a"
+                exportedAssets.append(ExportedCardAsset(
+                    id: asset.id,
+                    kind: .audio,
+                    fileName: fileName,
+                    mimeType: asset.mimeType,
+                    durationSeconds: asset.durationSeconds
+                ))
+                assetFiles[fileName] = data
+            }
+
             return ExportedCard(
                 id: card.id,
                 frontText: card.frontText,
@@ -37,6 +66,7 @@ enum DeckExportService {
                 note: card.note,
                 createdAt: card.createdAt,
                 updatedAt: card.updatedAt,
+                assets: exportedAssets,
                 reviewEvents: events.map { event in
                     ExportedReviewEvent(
                         rating: event.rating,
@@ -62,7 +92,8 @@ enum DeckExportService {
             cards: exportedCards
         )
 
-        return LexiDeckExportDocument(includesProgress: includeProgress, decks: [exportedDeck])
+        let document = LexiDeckExportDocument(includesProgress: includeProgress, decks: [exportedDeck])
+        return DeckExportBundle(document: document, assetFiles: assetFiles)
     }
 
     /// A base filename (no extension — `.fileExporter` appends one from the document's `UTType`).

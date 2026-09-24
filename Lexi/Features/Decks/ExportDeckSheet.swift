@@ -17,10 +17,23 @@ struct ExportDeckSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     let state: ExportDeckState
+    @Query private var assets: [CardAsset]
 
     @State private var includeProgress = true
+    @State private var includeAudio = true
     @State private var shareURL: URL?
     @State private var errorMessage: String?
+
+    private struct ExportOptions: Equatable {
+        var includeProgress: Bool
+        var includeAudio: Bool
+    }
+
+    init(state: ExportDeckState) {
+        self.state = state
+        let deckID = state.deck.id
+        _assets = Query(filter: #Predicate<CardAsset> { $0.deckID == deckID && $0.deletedAt == nil })
+    }
 
     var body: some View {
         NavigationStack {
@@ -29,6 +42,13 @@ struct ExportDeckSheet: View {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
                 } footer: {
                     Text(AppStrings.includeProgressDataFooter)
+                }
+
+                Section {
+                    Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
+                        .disabled(!deckHasAudio)
+                } footer: {
+                    Text(AppStrings.includeAudioFooter)
                 }
             }
             .contentMargins(.top, 0, for: .scrollContent)
@@ -51,8 +71,8 @@ struct ExportDeckSheet: View {
                     }
                 }
             }
-            .task(id: includeProgress) {
-                prepareShareFile()
+            .task(id: ExportOptions(includeProgress: includeProgress, includeAudio: includeAudio)) {
+                await prepareShareFile()
             }
             .alert(AppStrings.exportErrorTitle, isPresented: isShowingError, presenting: errorMessage) { _ in
                 Button(AppStrings.cancelTitle, role: .cancel) {}
@@ -63,17 +83,25 @@ struct ExportDeckSheet: View {
         .presentationDetents([.medium])
     }
 
+    private var deckHasAudio: Bool {
+        assets.contains { $0.kind == .audio && $0.data != nil }
+    }
+
     /// Writes the archive to a temp file eagerly so `ShareLink` has an item ready the
     /// moment the user taps it — `ShareLink` needs its `item` up front, it can't build
-    /// one lazily on tap the way `.fileExporter`'s callback could.
-    private func prepareShareFile() {
+    /// one lazily on tap the way `.fileExporter`'s callback could. Building the bundle
+    /// itself stays on the main actor (it needs `modelContext`); only the zip encoding —
+    /// the part that actually gets slower with audio in the deck — runs off of it.
+    private func prepareShareFile() async {
+        shareURL = nil
         do {
-            let document = try DeckExportService.buildDocument(
+            let bundle = try DeckExportService.buildDocument(
                 for: state.deck,
                 includeProgress: includeProgress,
+                includeAudio: includeAudio,
                 in: modelContext
             )
-            let data = try DeckArchive.makeZipData(for: document)
+            let data = try await DeckArchive.makeZipData(for: bundle)
             let fileName = DeckExportService.suggestedFileName(for: state.deck) + ".lexideck"
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
             try? FileManager.default.removeItem(at: url)

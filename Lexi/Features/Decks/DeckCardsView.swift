@@ -22,6 +22,8 @@ struct DeckCardsView: View {
 
     init(deck: Deck) {
         self.deck = deck
+        let deckID = deck.id
+        _assets = Query(filter: #Predicate<CardAsset> { $0.deckID == deckID && $0.deletedAt == nil })
         _name = State(initialValue: deck.name)
         _emoji = State(initialValue: deck.emoji)
     }
@@ -88,11 +90,8 @@ struct DeckCardsView: View {
     }
 
     private var cardsWithMediaCount: Int {
-        let cardIDsWithMedia = Set(
-            assets
-                .filter { $0.deckID == deck.id && $0.deletedAt == nil }
-                .map(\.cardID)
-        )
+        // `assets` is already scoped to this deck's live assets (see init).
+        let cardIDsWithMedia = Set(assets.map(\.cardID))
         return activeCards.filter { cardIDsWithMedia.contains($0.id) }.count
     }
 

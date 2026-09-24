@@ -10,6 +10,7 @@ import SwiftUI
 
 struct PracticeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
 
@@ -23,6 +24,10 @@ struct PracticeView: View {
     @State private var ratingIntervals: [ReviewRating: String] = [:]
     @State private var ratingPreviewedAt: Date?
     @State private var isEditingCard = false
+    @State private var audioPlayback = AudioPlaybackService()
+    /// The current card's clip bytes, if it has one — loaded once per card
+    /// so the speaker button doesn't need to re-fetch on every tap.
+    @State private var currentClipData: Data?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -69,8 +74,24 @@ struct PracticeView: View {
         .task(id: activeDeckID) {
             loadQueue()
         }
+        .task(id: currentItem?.cardID) {
+            await loadCurrentClip()
+        }
         .toolbar {
-            if let currentItem {
+            if currentItem != nil {
+                if currentClipData != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(
+                            AppStrings.practicePlayAudioTitle,
+                            systemImage: audioPlayback.isPlaying ? "speaker.wave.2.fill" : "speaker.wave.2"
+                        ) {
+                            playCurrentClip()
+                        }
+                        .labelStyle(.iconOnly)
+                        .disabled(isAdvancing)
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(AppStrings.editTitle, systemImage: "pencil") {
                         isEditingCard = true
@@ -79,6 +100,28 @@ struct PracticeView: View {
                     .disabled(isAdvancing)
                 }
             }
+        }
+        .onChange(of: isFlipped) { _, isFlipped in
+            // Flipping back to the front replays the clip too. Advancing to
+            // the next card also sets `isFlipped = false`, but resets
+            // `hasRevealedAnswer` in the same transaction — a real
+            // flip-back leaves it true — so this only fires for the
+            // user's own flip and never doubles up with `loadCurrentClip`.
+            guard !isFlipped, hasRevealedAnswer else { return }
+            Task { await autoPlayAfterFlipBack() }
+        }
+        .onChange(of: isEditingCard) { _, isEditingCard in
+            if isEditingCard {
+                audioPlayback.stop()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                audioPlayback.stop()
+            }
+        }
+        .onDisappear {
+            audioPlayback.stop()
         }
         .sheet(isPresented: $isEditingCard) {
             if let currentItem {
@@ -297,6 +340,10 @@ struct PracticeView: View {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? false
     }
 
+    private var autoPlaysAudio: Bool {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.autoPlaysAudio ?? false
+    }
+
     private var primaryFontSize: Double {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.primaryCardFontSize ?? CardTypography.primaryDefaultSize
     }
@@ -325,6 +372,47 @@ struct PracticeView: View {
             ratingPreviewedAt = nil
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Loads the current card's clip, if it has one, and — when auto-play is
+    /// on and the card isn't being edited — plays it. Runs once per card
+    /// (`.task(id: currentItem?.cardID)`), so a rapid rating or leaving the
+    /// screen cancels it via structured concurrency rather than needing
+    /// explicit bookkeeping here.
+    private func loadCurrentClip() async {
+        audioPlayback.stop()
+
+        guard let cardID = currentItem?.cardID else {
+            currentClipData = nil
+            return
+        }
+
+        let data = try? CardMediaService.activeAudio(for: cardID, in: modelContext)?.data
+        currentClipData = data
+
+        guard autoPlaysAudio, data != nil, !isEditingCard else { return }
+
+        // `rate(_:rating:)` advances `currentItem` about 0.18s before the
+        // new card is actually visible — a short delay here lines the sound
+        // up with the card sliding into place instead of anticipating it.
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled, let data, currentItem?.cardID == cardID else { return }
+        audioPlayback.play(data, id: cardID)
+    }
+
+    private func autoPlayAfterFlipBack() async {
+        guard autoPlaysAudio, !isEditingCard, let cardID = currentItem?.cardID else { return }
+
+        // Let the flip's two 0.1s halves finish so the sound lands with the
+        // front actually showing.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !isFlipped, !isEditingCard, currentItem?.cardID == cardID, let data = currentClipData else { return }
+        audioPlayback.play(data, id: cardID)
+    }
+
+    private func playCurrentClip() {
+        guard let cardID = currentItem?.cardID, let data = currentClipData else { return }
+        audioPlayback.play(data, id: cardID)
     }
 
     private func updateRatingPreviews() {

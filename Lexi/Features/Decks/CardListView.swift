@@ -87,8 +87,6 @@ struct CardListView: View {
         }
         .sheet(isPresented: $isShowingAddCard) {
             AddWordSheet(deck: deck)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
         }
     }
 
@@ -309,13 +307,20 @@ struct CardDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var settings: [AppSettings]
+    @Query private var audioAssets: [CardAsset]
     @State private var isEditing: Bool
     @State private var frontText = ""
     @State private var backText = ""
     @State private var noteText = ""
+    @State private var mediaDraft = CardMediaDraft()
+    @State private var audioEditor = CardAudioEditor()
 
     private var isDebugModeEnabled: Bool {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.isDebugModeEnabled ?? false
+    }
+
+    private var existingAudioAsset: CardAsset? {
+        CardMediaService.activeAudio(among: audioAssets)
     }
 
     init(card: Card, reviewState: ReviewState?, isModal: Bool = false) {
@@ -323,6 +328,8 @@ struct CardDetailView: View {
         self.reviewState = reviewState
         self.isModal = isModal
         _isEditing = State(initialValue: isModal)
+        let cardID = card.id
+        _audioAssets = Query(filter: #Predicate<CardAsset> { $0.cardID == cardID && $0.deletedAt == nil })
     }
 
     var body: some View {
@@ -335,6 +342,17 @@ struct CardDetailView: View {
                 onCommit: save
             )
 
+            if isEditing || existingAudioAsset != nil {
+                CardMediaSection(
+                    draft: $mediaDraft,
+                    hasExistingAudio: existingAudioAsset != nil,
+                    existingAudioDuration: existingAudioAsset?.durationSeconds,
+                    isEditable: isEditing,
+                    loadExistingAudioData: { existingAudioAsset?.data },
+                    editor: audioEditor
+                )
+            }
+
             if isDebugModeEnabled {
                 // Dimmed rather than hidden while editing, like Home's rearrange mode.
                 DebugMetricsSection(metrics: ReviewDebugMetricsService.metrics(for: reviewState))
@@ -342,6 +360,7 @@ struct CardDetailView: View {
                     .opacity(isEditing ? 0.4 : 1)
             }
         }
+        .cardAudioEditor(audioEditor, draft: $mediaDraft)
         .navigationTitle(isModal ? AppStrings.editCardTitle : AppStrings.cardInfoTitle)
         .navigationBarBackButtonHidden(isEditing)
         .scrollDismissesKeyboard(.interactively)
@@ -390,13 +409,34 @@ struct CardDetailView: View {
         frontText = card.frontText
         backText = card.backText ?? ""
         noteText = card.note
+        discardStagedMedia()
+    }
+
+    /// Drops any staged (not-yet-saved) audio change and its temp file, if
+    /// it has one. Called both when Cancel reverts to the saved card, and
+    /// after a successful Save — by then the file has already been read
+    /// into a `CardAsset`, so this is just returning to a clean "unchanged"
+    /// draft rather than actually discarding anything.
+    private func discardStagedMedia() {
+        audioEditor.tearDown()
+        if case .replaced(let clip) = mediaDraft.audio {
+            try? FileManager.default.removeItem(at: clip.fileURL)
+        }
+        mediaDraft = CardMediaDraft()
     }
 
     private func save() {
         guard canSave else { return }
 
         do {
-            try LexiDataService.updateCard(card, front: frontText, back: backText, note: noteText, in: modelContext)
+            try LexiDataService.updateCard(
+                card,
+                front: frontText,
+                back: backText,
+                note: noteText,
+                media: mediaDraft,
+                in: modelContext
+            )
             showCard()
             if isModal {
                 dismiss()
