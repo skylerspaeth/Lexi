@@ -156,8 +156,8 @@
 "media.voiceEditor.error.message" = "Что-то пошло не так при подготовке записи. Попробуйте ещё раз.";
 "media.trim.startHandle.accessibility" = "Начальная метка";
 "media.trim.endHandle.accessibility" = "Конечная метка";
-"media.discardRecording.title" = "Не сохранять запись?";
-"media.discardRecording.message" = "Записанное или прикреплённое аудио ещё не сохранено.";
+"addWord.discard.title" = "Отменить изменения?";
+"addWord.discard.message" = "Все поля этой карточки будут потеряны.";
 
 "reviewRating.again.title" = "Снова";
 "reviewRating.hard.title" = "Сложно";

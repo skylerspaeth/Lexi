@@ -144,8 +144,8 @@ nonisolated enum AppStrings {
     static let voiceEditorErrorMessage: LocalizedStringKey = "media.voiceEditor.error.message"
     static let trimStartHandleAccessibility: LocalizedStringKey = "media.trim.startHandle.accessibility"
     static let trimEndHandleAccessibility: LocalizedStringKey = "media.trim.endHandle.accessibility"
-    static let discardRecordingTitle: LocalizedStringKey = "media.discardRecording.title"
-    static let discardRecordingMessage: LocalizedStringKey = "media.discardRecording.message"
+    static let discardChangesTitle: LocalizedStringKey = "addWord.discard.title"
+    static let discardChangesMessage: LocalizedStringKey = "addWord.discard.message"
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

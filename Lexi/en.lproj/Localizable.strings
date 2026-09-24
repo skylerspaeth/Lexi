@@ -156,8 +156,8 @@
 "media.voiceEditor.error.message" = "Something went wrong preparing this recording. Try again.";
 "media.trim.startHandle.accessibility" = "Start Handle";
 "media.trim.endHandle.accessibility" = "End Handle";
-"media.discardRecording.title" = "Discard Recording?";
-"media.discardRecording.message" = "Your recorded or attached audio hasn't been saved yet.";
+"addWord.discard.title" = "Discard Changes?";
+"addWord.discard.message" = "All fields on this card will be lost.";
 
 "reviewRating.again.title" = "Again";
 "reviewRating.hard.title" = "Hard";
