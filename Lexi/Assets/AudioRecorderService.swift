@@ -41,7 +41,7 @@ final class AudioRecorderService: NSObject {
     private var startedAt: Date?
 
     /// Where recordings and imports are staged before they're either
-    /// cropped-and-saved or discarded. Wiped at launch by
+    /// trimmed-and-saved or discarded. Wiped at launch by
     /// `AppBootstrapService` — nothing here needs to survive a relaunch.
     /// `nonisolated` so `AudioClipProcessor`'s `@concurrent` functions can
     /// read it without hopping back to the main actor.
@@ -116,16 +116,7 @@ final class AudioRecorderService: NSObject {
         guard let recorder, let startedAt else { return }
         recorder.updateMeters()
         elapsed = Date().timeIntervalSince(startedAt)
-        levels.append(normalizedLevel(fromDecibels: recorder.averagePower(forChannel: 0)))
-    }
-
-    /// Maps `AVAudioRecorder`'s roughly -160...0 dB scale to a friendlier
-    /// 0...1 range for drawing, treating anything quieter than -50dB as
-    /// silence (below that is mostly just noise-floor hiss, not signal).
-    private func normalizedLevel(fromDecibels decibels: Float) -> Float {
-        let minDecibels: Float = -50
-        guard decibels.isFinite, decibels > minDecibels else { return 0 }
-        return min(1, max(0, (decibels - minDecibels) / -minDecibels))
+        levels.append(WaveformAnalyzer.normalizedLevel(fromDecibels: recorder.averagePower(forChannel: 0)))
     }
 }
 

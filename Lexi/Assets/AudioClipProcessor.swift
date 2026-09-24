@@ -7,7 +7,7 @@
 
 import AVFoundation
 
-/// Validates picked audio files and crops clips. Runs off the main actor —
+/// Validates picked audio files and trims clips. Runs off the main actor —
 /// decoding/encoding is the one genuinely slow part of this feature.
 enum AudioClipProcessor {
     enum Failure: Error {
@@ -15,7 +15,7 @@ enum AudioClipProcessor {
         /// audio track (e.g. a document, or an image with an audio-looking
         /// extension).
         case unsupportedFormat
-        /// The file was fine, but encoding the crop itself failed (disk
+        /// The file was fine, but encoding the trim itself failed (disk
         /// space, an unexpected encoder error, etc).
         case exportFailed
     }
@@ -69,11 +69,11 @@ enum AudioClipProcessor {
     }
 
     /// Encodes only `range` of `sourceURL` to a new `.m4a` file. Used both
-    /// for an actual crop (the rest is discarded — trimming is destructive)
+    /// for an actual trim (the rest is discarded — trimming is destructive)
     /// and to normalize a non-recording import to our one stored format
     /// even when the user keeps the full selection.
     @concurrent
-    static func crop(sourceURL: URL, range: ClosedRange<TimeInterval>) async throws -> (url: URL, duration: TimeInterval) {
+    static func trim(sourceURL: URL, range: ClosedRange<TimeInterval>) async throws -> (url: URL, duration: TimeInterval) {
         let asset = AVURLAsset(url: sourceURL)
         guard let exportSession = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
             throw Failure.unsupportedFormat

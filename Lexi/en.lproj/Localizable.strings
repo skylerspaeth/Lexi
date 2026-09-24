@@ -131,20 +131,21 @@
 
 "media.section.title" = "Media";
 "media.voice.title" = "Add Audio";
-"media.audio.title" = "Audio";
 "media.photo.title" = "Add Photo";
 "media.audioClip.play.accessibility" = "Play Recording";
 "media.audioClip.menu.accessibility" = "Recording Options";
 "media.audioClip.trim.title" = "Trim…";
 "media.audioClip.reRecord.title" = "Re-record";
 "media.audioClip.chooseFile.title" = "Choose File…";
-"media.audioClip.remove.title" = "Remove Recording";
+"media.audioClip.remove.title" = "Remove";
 "media.removeRecording.title" = "Remove Recording?";
-"media.removeRecording.message" = "This recording will be removed from the card.";
+"media.removeRecording.message" = "This recording will be permanently removed from the card.";
+"media.removeRecording.confirm" = "Confirm";
+"media.audioAttached.title" = "Audio Attached";
 "media.voiceEditor.title" = "Voice Recording";
 "media.voiceEditor.record.title" = "Record";
-"media.voiceEditor.stop.title" = "Stop";
-"media.voiceEditor.crop.title" = "Crop";
+"media.voiceEditor.done.title" = "Done";
+"media.voiceEditor.trimAndSave.title" = "Trim & Save";
 "media.voiceEditor.maxLength.footer" = "Maximum length: %@";
 "media.voiceEditor.permissionDenied.title" = "Microphone Access Needed";
 "media.voiceEditor.permissionDenied.message" = "Turn on microphone access for Lexi in Settings to record pronunciation audio.";

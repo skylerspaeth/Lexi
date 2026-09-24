@@ -47,7 +47,9 @@ final class CardAudioEditor {
     private(set) var waveformBins: [Float] = []
     var selection: ClosedRange<TimeInterval> = 0...0
     private var workingIsOwnFormat = false
-    private var workingIsModified = false
+    /// A just-finished recording: the working file *is* the new clip, so an
+    /// untouched selection commits it rather than leaving the card alone.
+    private var workingIsNewRecording = false
     private var workingOriginalFileName: String?
 
     /// Applies a change to the card's staged audio. Set by
@@ -57,7 +59,7 @@ final class CardAudioEditor {
     private let clipID = UUID()
     private let previewID = UUID()
 
-    var canCrop: Bool {
+    var canTrim: Bool {
         selection.lowerBound > 0.05 || selection.upperBound < workingDuration - 0.05
     }
 
@@ -110,13 +112,21 @@ final class CardAudioEditor {
         stage = .idle
 
         guard let url = recorder.currentFileURL else { return }
-        guard recorder.elapsed > 0.1 else {
+        guard recorder.elapsed > 0 else {
             try? FileManager.default.removeItem(at: url)
             return
         }
         // Metering can overshoot the auto-stop by a frame or two.
         let duration = min(recorder.elapsed, AudioClipLimits.maxDuration)
-        commit(.replaced(StagedAudioClip(fileURL: url, duration: duration, originalFileName: nil)))
+        // Straight into the trim step; Cancel there discards the take.
+        startWorking(
+            url: url,
+            duration: duration,
+            isOwnFormat: true,
+            originalFileName: nil,
+            selection: 0...duration,
+            isNewRecording: true
+        )
     }
 
     // MARK: - Importing
@@ -135,7 +145,7 @@ final class CardAudioEditor {
                 if imported.duration <= AudioClipLimits.maxDuration + 0.05 {
                     // Fits as-is: normalize to our one stored format and
                     // commit straight away (it can still be trimmed later).
-                    let normalized = try await AudioClipProcessor.crop(sourceURL: imported.url, range: 0...imported.duration)
+                    let normalized = try await AudioClipProcessor.trim(sourceURL: imported.url, range: 0...imported.duration)
                     try? FileManager.default.removeItem(at: imported.url)
                     discardWorking()
                     commit(.replaced(StagedAudioClip(
@@ -144,7 +154,7 @@ final class CardAudioEditor {
                         originalFileName: pickedName
                     )))
                 } else {
-                    // Too long to keep: has to be cropped down first.
+                    // Too long to keep: has to be trimmed down first.
                     discardWorking()
                     startWorking(
                         url: imported.url,
@@ -182,12 +192,13 @@ final class CardAudioEditor {
         duration: TimeInterval,
         isOwnFormat: Bool,
         originalFileName: String?,
-        selection: ClosedRange<TimeInterval>
+        selection: ClosedRange<TimeInterval>,
+        isNewRecording: Bool = false
     ) {
+        workingIsNewRecording = isNewRecording
         workingURL = url
         workingDuration = duration
         workingIsOwnFormat = isOwnFormat
-        workingIsModified = false
         workingOriginalFileName = originalFileName
         self.selection = selection
         waveformBins = []
@@ -197,13 +208,20 @@ final class CardAudioEditor {
     func loadWaveform() async {
         guard stage == .trimming, let url = workingURL else { return }
 
-        // An existing clip's duration can be unknown (older imports) —
-        // re-derive it from the file rather than trusting a missing value.
-        if workingDuration <= 0, let duration = try? await AudioClipProcessor.probeDuration(of: url), duration > 0 {
+        // Always take the duration from the file itself. A recording's
+        // stopwatch time (or an older import's stored value) can differ from
+        // the real length by a fraction of a second, and the handles,
+        // playhead and waveform all map position to time through this number.
+        if let duration = try? await AudioClipProcessor.probeDuration(of: url), duration > 0,
+           abs(duration - workingDuration) > 0.005 {
+            guard workingURL == url else { return }
+            let wasFullSelection = selection.lowerBound <= 0 && selection.upperBound >= workingDuration - 0.005
             workingDuration = duration
-            selection = 0...duration
+            selection = wasFullSelection
+                ? 0...duration
+                : min(selection.lowerBound, duration)...min(selection.upperBound, duration)
         }
-        let bins = (try? await WaveformAnalyzer.amplitudes(ofAudioAt: url, binCount: 120)) ?? []
+        let bins = (try? await WaveformAnalyzer.amplitudes(ofAudioAt: url, binCount: 240)) ?? []
         guard workingURL == url else { return }
         waveformBins = bins
     }
@@ -217,63 +235,34 @@ final class CardAudioEditor {
         playback.playPreview(data, range: selection.lowerBound...selection.upperBound, id: previewID)
     }
 
-    /// Applies the current selection in place — repeatable, so a long import
-    /// can be cropped coarsely and then refined.
-    func crop() {
-        guard stage == .trimming, let url = workingURL, canCrop else { return }
-        playback.stop()
-        isProcessing = true
-        let range = selection
-
-        Task {
-            defer { isProcessing = false }
-            do {
-                let result = try await AudioClipProcessor.crop(sourceURL: url, range: range)
-                try? FileManager.default.removeItem(at: url)
-                workingURL = result.url
-                workingDuration = result.duration
-                workingIsOwnFormat = true
-                workingIsModified = true
-                selection = 0...result.duration
-                waveformBins = []
-            } catch {
-                alert = .processingFailed
-            }
-        }
-    }
-
     func saveTrim() {
         guard stage == .trimming, let url = workingURL, canSaveTrim else { return }
         playback.stop()
 
-        let skipEncoding = workingIsOwnFormat && !canCrop
-        guard workingIsModified || !skipEncoding else {
-            // Nothing actually changed — leave the card's clip alone.
-            discardWorking()
+        let name = workingOriginalFileName
+
+        guard !workingIsOwnFormat || canTrim else {
+            if workingIsNewRecording {
+                let duration = workingDuration
+                clearWorking(deleteFile: false)
+                commit(.replaced(StagedAudioClip(fileURL: url, duration: duration, originalFileName: name)))
+            } else {
+                // Nothing actually changed — leave the card's clip alone.
+                discardWorking()
+            }
             return
         }
 
         isProcessing = true
         let range = selection
-        let duration = workingDuration
-        let name = workingOriginalFileName
 
         Task {
             defer { isProcessing = false }
             do {
-                let finalURL: URL
-                let finalDuration: TimeInterval
-                if skipEncoding {
-                    finalURL = url
-                    finalDuration = duration
-                } else {
-                    let result = try await AudioClipProcessor.crop(sourceURL: url, range: range)
-                    try? FileManager.default.removeItem(at: url)
-                    finalURL = result.url
-                    finalDuration = result.duration
-                }
+                let result = try await AudioClipProcessor.trim(sourceURL: url, range: range)
+                try? FileManager.default.removeItem(at: url)
                 clearWorking(deleteFile: false)
-                commit(.replaced(StagedAudioClip(fileURL: finalURL, duration: finalDuration, originalFileName: name)))
+                commit(.replaced(StagedAudioClip(fileURL: result.url, duration: result.duration, originalFileName: name)))
             } catch {
                 alert = .processingFailed
             }

@@ -15,6 +15,8 @@ struct AudioTrimView: View {
     let bins: [Float]
     let duration: TimeInterval
     @Binding var selection: ClosedRange<TimeInterval>
+    /// When set, a playhead is drawn while it's playing.
+    var playback: AudioPlaybackService?
 
     /// The size of each handle's touch target — wider than the visible
     /// capsule so it's still comfortable to grab precisely.
@@ -42,6 +44,17 @@ struct AudioTrimView: View {
                     .frame(width: max(0, width - endX), height: height)
                     .offset(x: endX)
 
+                if let playback, playback.isPlaying {
+                    TimelineView(.animation) { _ in
+                        Capsule()
+                            .fill(.white)
+                            .frame(width: 2, height: height)
+                            .shadow(color: .black.opacity(0.4), radius: 1)
+                            .offset(x: xPosition(for: playback.currentTime, width: width) - 1)
+                    }
+                    .allowsHitTesting(false)
+                }
+
                 handle(x: startX, height: height, isStart: true, width: width)
                 handle(x: endX, height: height, isStart: false, width: width)
             }
@@ -51,7 +64,7 @@ struct AudioTrimView: View {
 
     private func handle(x: CGFloat, height: CGFloat, isStart: Bool, width: CGFloat) -> some View {
         Capsule()
-            .fill(Color.accentColor)
+            .fill(Color.yellow)
             .frame(width: handleVisibleWidth, height: height)
             .frame(width: handleHitWidth, height: height)
             .contentShape(Rectangle())

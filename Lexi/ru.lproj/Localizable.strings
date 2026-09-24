@@ -131,20 +131,21 @@
 
 "media.section.title" = "Медиа";
 "media.voice.title" = "Добавить аудио";
-"media.audio.title" = "Аудио";
 "media.photo.title" = "Добавить фото";
 "media.audioClip.play.accessibility" = "Воспроизвести запись";
 "media.audioClip.menu.accessibility" = "Параметры записи";
 "media.audioClip.trim.title" = "Обрезать…";
 "media.audioClip.reRecord.title" = "Перезаписать";
 "media.audioClip.chooseFile.title" = "Выбрать файл…";
-"media.audioClip.remove.title" = "Удалить запись";
+"media.audioClip.remove.title" = "Удалить";
 "media.removeRecording.title" = "Удалить запись?";
-"media.removeRecording.message" = "Запись будет удалена с карточки.";
+"media.removeRecording.message" = "Запись будет безвозвратно удалена с карточки.";
+"media.removeRecording.confirm" = "Подтвердить";
+"media.audioAttached.title" = "Аудио прикреплено";
 "media.voiceEditor.title" = "Голосовая запись";
 "media.voiceEditor.record.title" = "Записать";
-"media.voiceEditor.stop.title" = "Остановить";
-"media.voiceEditor.crop.title" = "Обрезать";
+"media.voiceEditor.done.title" = "Готово";
+"media.voiceEditor.trimAndSave.title" = "Обрезать и сохранить";
 "media.voiceEditor.maxLength.footer" = "Максимальная длина: %@";
 "media.voiceEditor.permissionDenied.title" = "Нужен доступ к микрофону";
 "media.voiceEditor.permissionDenied.message" = "Включите доступ к микрофону для Lexi в Настройках, чтобы записывать произношение.";

@@ -87,22 +87,27 @@ struct CardMediaSection: View {
 
         case .present(let duration):
             HStack {
+                // The icon, label and empty space are one button, so tapping
+                // anywhere left of the duration plays the clip. The duration
+                // and the menu sit outside it and don't.
                 Button {
                     editor.togglePlayback(of: currentAudioData())
                 } label: {
-                    Image(systemName: editor.playback.isPlaying ? "pause.fill" : "play.fill")
-                        .foregroundStyle(.primary)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
+                    HStack {
+                        Image(systemName: editor.playback.isPlaying ? "pause.fill" : "play.fill")
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 28, height: 28)
+
+                        Text(AppStrings.audioAttachedTitle)
+                            .foregroundStyle(.primary)
+
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .tint(.primary)
                 .accessibilityLabel(AppStrings.audioClipPlayAccessibility)
-
-                Text(AppStrings.mediaAudioTitle)
-                    .foregroundStyle(.primary)
-
-                Spacer()
 
                 if let duration {
                     Text(TimeFormatting.clock(duration))
@@ -115,9 +120,6 @@ struct CardMediaSection: View {
                 } else if isEditable {
                     Menu {
                         Button(AppStrings.audioClipTrimTitle, systemImage: "scissors", action: beginTrimming)
-                        Button(AppStrings.audioClipChooseFileTitle, systemImage: "folder") {
-                            editor.isShowingFileImporter = true
-                        }
                         Section {
                             Button(role: .destructive) {
                                 editor.isConfirmingRemoval = true
@@ -139,6 +141,22 @@ struct CardMediaSection: View {
                     }
                     .tint(.secondary)
                     .accessibilityLabel(AppStrings.audioClipMenuAccessibility)
+                    // Anchored here, not on the enclosing form: a dialog
+                    // presents from the view it's attached to, so a
+                    // form-level one shows up far from the row that asked.
+                    .confirmationDialog(
+                        AppStrings.removeRecordingConfirmTitle,
+                        isPresented: Binding(
+                            get: { editor.isConfirmingRemoval },
+                            set: { editor.isConfirmingRemoval = $0 }
+                        ),
+                        titleVisibility: .visible
+                    ) {
+                        Button(AppStrings.removeRecordingConfirmButton, role: .destructive, action: editor.removeClip)
+                        Button(AppStrings.cancelTitle, role: .cancel) {}
+                    } message: {
+                        Text(AppStrings.removeRecordingConfirmMessage)
+                    }
                 }
             }
         }
@@ -173,6 +191,10 @@ struct CardMediaSection: View {
         }
     }
 
+    /// The line between a waveform and its controls belongs to one unit, so
+    /// it's fainter than the separators between the section's own rows.
+    private static let softSeparator = Color(uiColor: .separator).opacity(0.4)
+
     // MARK: - Recording
 
     @ViewBuilder
@@ -180,19 +202,23 @@ struct CardMediaSection: View {
         WaveformView(bins: editor.recorder.levels, color: .red, scrollsToLatest: true)
             .frame(height: 56)
             .padding(.vertical, 4)
+            .listRowSeparatorTint(Self.softSeparator)
 
         HStack {
-            Text("\(TimeFormatting.clock(editor.recorder.elapsed)) / \(TimeFormatting.clock(AudioClipLimits.maxDuration))")
+            (Text(TimeFormatting.clock(editor.recorder.elapsed, isLive: true))
+                + Text(" / ").foregroundStyle(.secondary)
+                + Text(TimeFormatting.clock(AudioClipLimits.maxDuration)))
                 .monospacedDigit()
             Spacer()
             Button {
                 editor.recorder.stop()
             } label: {
-                Label(AppStrings.voiceEditorStopTitle, systemImage: "stop.circle.fill")
+                Label(AppStrings.voiceEditorDoneTitle, systemImage: "stop.circle.fill")
                     .foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
         }
+        .fullWidthRowSeparator()
     }
 
     // MARK: - Trimming
@@ -206,29 +232,27 @@ struct CardMediaSection: View {
                 Spacer()
             }
             .frame(height: 64)
+            .listRowSeparatorTint(Self.softSeparator)
             .task(id: editor.workingURL) { await editor.loadWaveform() }
         } else {
             @Bindable var editor = editor
             AudioTrimView(
                 bins: editor.waveformBins,
                 duration: editor.workingDuration,
-                selection: $editor.selection
+                selection: $editor.selection,
+                playback: editor.playback
             )
-            .frame(height: 72)
+            .frame(height: 56)
             .padding(.vertical, 4)
-
-            HStack {
-                Text(TimeFormatting.clock(editor.selection.lowerBound))
-                Spacer()
-                Text(TimeFormatting.clock(editor.selection.upperBound - editor.selection.lowerBound))
-                    .foregroundStyle(editor.selectionIsTooLong ? Color.red : Color.secondary)
-                Spacer()
-                Text(TimeFormatting.clock(editor.selection.upperBound))
-            }
-            .font(.footnote.monospacedDigit())
+            .listRowSeparatorTint(Self.softSeparator)
         }
 
         HStack {
+            Button(AppStrings.cancelTitle, action: editor.cancelTrim)
+                .buttonStyle(.borderless)
+                .tint(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             Button {
                 editor.togglePreview()
             } label: {
@@ -240,26 +264,18 @@ struct CardMediaSection: View {
             .tint(.primary)
             .disabled(editor.waveformBins.isEmpty)
 
-            Spacer()
-
-            Button(AppStrings.voiceEditorCropTitle, action: editor.crop)
-                .buttonStyle(.borderless)
-                .disabled(!editor.canCrop || editor.isProcessing)
-        }
-
-        HStack {
-            Button(AppStrings.cancelTitle, action: editor.cancelTrim)
-                .buttonStyle(.borderless)
-                .tint(.primary)
-            Spacer()
-            if editor.isProcessing {
-                ProgressView()
+            HStack(spacing: 8) {
+                if editor.isProcessing {
+                    ProgressView()
+                }
+                Button(editor.canTrim ? AppStrings.voiceEditorTrimAndSaveTitle : AppStrings.saveTitle, action: editor.saveTrim)
+                    .buttonStyle(.borderless)
+                    .fontWeight(.semibold)
+                    .disabled(!editor.canSaveTrim)
             }
-            Button(AppStrings.saveTitle, action: editor.saveTrim)
-                .buttonStyle(.borderless)
-                .fontWeight(.semibold)
-                .disabled(!editor.canSaveTrim)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .fullWidthRowSeparator()
     }
 
     // MARK: - Photo
@@ -268,6 +284,17 @@ struct CardMediaSection: View {
         // Photo attachment isn't implemented yet — see CLAUDE.md §13.
         MediaRowLabel(systemImage: "photo", title: AppStrings.mediaPhotoTitle, trailing: nil)
             .disabled(true)
+    }
+}
+
+private extension View {
+    /// A row whose leading content is a borderless button otherwise gets its
+    /// separator inset to that button's edge, leaving a short stub of a line.
+    /// Pinning the separator guides to the row's own edges makes it run the
+    /// full width like the other rows'.
+    func fullWidthRowSeparator() -> some View {
+        alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
     }
 }
 
@@ -287,7 +314,7 @@ private struct MediaRowLabel: View {
             // glyph from being clipped while the enclosing Menu animates
             // its label on dismissal.
             Image(systemName: systemImage)
-                .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
+                .foregroundStyle(isEnabled ? Color.accentColor : Color.secondary)
                 .frame(width: 28, height: 28)
             Text(title)
                 .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
@@ -335,16 +362,6 @@ private struct CardAudioEditorPresentations: ViewModifier {
                 }
             } message: { alert in
                 Text(alertMessage(for: alert))
-            }
-            .confirmationDialog(
-                AppStrings.removeRecordingConfirmTitle,
-                isPresented: $editor.isConfirmingRemoval,
-                titleVisibility: .visible
-            ) {
-                Button(AppStrings.audioClipRemoveTitle, role: .destructive, action: editor.removeClip)
-                Button(AppStrings.cancelTitle, role: .cancel) {}
-            } message: {
-                Text(AppStrings.removeRecordingConfirmMessage)
             }
             .onAppear {
                 editor.commit = { [$draft] newAudio in

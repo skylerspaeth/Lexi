@@ -23,6 +23,9 @@ final class AudioPlaybackService: NSObject {
     private(set) var playingID: UUID?
 
     private var player: AVAudioPlayer?
+    /// The live playhead, in seconds into the clip. Not observable — views
+    /// that draw it poll it from a `TimelineView` while `isPlaying`.
+    var currentTime: TimeInterval { player?.currentTime ?? 0 }
     private var previewStopTask: Task<Void, Never>?
 
     /// Plays `data` in full.

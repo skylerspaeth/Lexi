@@ -42,17 +42,17 @@ struct AudioClipProcessorTests {
         }
     }
 
-    @Test func croppingProducesAClipOfTheRequestedDuration() async throws {
+    @Test func trimmingProducesAClipOfTheRequestedDuration() async throws {
         let url = try makeSineWaveFile(duration: 3.0)
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let cropped = try await AudioClipProcessor.crop(sourceURL: url, range: 0.5...1.5)
-        defer { try? FileManager.default.removeItem(at: cropped.url) }
+        let trimmed = try await AudioClipProcessor.trim(sourceURL: url, range: 0.5...1.5)
+        defer { try? FileManager.default.removeItem(at: trimmed.url) }
 
-        #expect(abs(cropped.duration - 1.0) < 0.05)
+        #expect(abs(trimmed.duration - 1.0) < 0.05)
 
-        let croppedAsset = AVURLAsset(url: cropped.url)
-        let actualDuration = try await croppedAsset.load(.duration).seconds
+        let trimmedAsset = AVURLAsset(url: trimmed.url)
+        let actualDuration = try await trimmedAsset.load(.duration).seconds
         #expect(abs(actualDuration - 1.0) < 0.1)
     }
 

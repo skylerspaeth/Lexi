@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Draws a bar-style waveform from peak-amplitude bins, 0...1 each. Used
+/// Draws a bar-style waveform from level bins, 0...1 each. Used
 /// both for a static clip (bins from `WaveformAnalyzer`) and a live
 /// recording (bins from `AudioRecorderService.levels`, growing over time) —
 /// a `Canvas` redraws automatically as the array grows, so nothing else
@@ -26,19 +26,31 @@ struct WaveformView: View {
 
             let spacing: CGFloat = 2
             let minBarHeight: CGFloat = 2
-            let barWidth: CGFloat
-            let visibleBins: ArraySlice<Float>
+            let barWidth: CGFloat = 2
+            let visibleBins: [Float]
+            // Horizontal distance between bar starts.
+            let pitch: CGFloat
             if scrollsToLatest {
-                barWidth = 2
                 let capacity = max(1, Int(size.width / (barWidth + spacing)))
-                visibleBins = bins.suffix(capacity)
+                visibleBins = Array(bins.suffix(capacity))
+                pitch = barWidth + spacing
             } else {
-                barWidth = max(1, size.width / CGFloat(bins.count) - spacing)
-                visibleBins = bins[...]
+                // A finished clip: the same 2pt bars as the live view, each
+                // centered in an equal slice of the full width — position
+                // must map linearly onto time, or trim handles and the
+                // playhead drift away from what's audible. Source bins are
+                // finer than the bars, so each bar takes its group's peak.
+                let barCount = max(1, min(bins.count, Int(size.width / (barWidth + spacing))))
+                visibleBins = (0..<barCount).map { bar in
+                    let start = bar * bins.count / barCount
+                    let end = max(start + 1, (bar + 1) * bins.count / barCount)
+                    return bins[start..<end].max() ?? 0
+                }
+                pitch = size.width / CGFloat(barCount)
             }
 
             for (index, amplitude) in visibleBins.enumerated() {
-                let x = CGFloat(index) * (barWidth + spacing)
+                let x = CGFloat(index) * pitch + (pitch - barWidth) / 2
                 let barHeight = max(minBarHeight, CGFloat(amplitude) * size.height)
                 let rect = CGRect(x: x, y: (size.height - barHeight) / 2, width: barWidth, height: barHeight)
                 context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color))
