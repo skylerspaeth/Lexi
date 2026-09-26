@@ -13,13 +13,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>В этой колоде всего %lld карточка</string>
+			<string>В этой колоде %lld карточка</string>
 			<key>few</key>
-			<string>В этой колоде всего %lld карточки</string>
+			<string>В этой колоде %lld карточки</string>
 			<key>many</key>
-			<string>В этой колоде всего %lld карточек</string>
+			<string>В этой колоде %lld карточек</string>
 			<key>other</key>
-			<string>В этой колоде всего %lld карточки</string>
+			<string>В этой колоде %lld карточки</string>
 		</dict>
 	</dict>
 </dict>
