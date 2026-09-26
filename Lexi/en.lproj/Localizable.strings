@@ -1,5 +1,6 @@
 "app.name" = "Lexi";
 
+"tab.home" = "Home";
 "addWord.title" = "Add Word";
 "practice.title" = "Practice";
 "decks.title" = "Decks";
@@ -59,12 +60,16 @@
 "home.laterToday.title" = "Later Today";
 "home.now.title" = "Due Now";
 "home.streak.title" = "Day Streak";
+"stat.minutes.short" = "%lldm";
+"stat.hours.short" = "%lldh";
+"stat.hoursMinutes.short" = "%1$lldh %2$lldm";
+"stat.thousands.short" = "%@k";
 "home.cardsStudied.title" = "Cards Studied";
 "home.newCards.title" = "New Cards";
 "home.deckCompletion.title" = "Deck Completion";
-"home.timeToday.title" = "Time Today";
-"home.timeWeek.title" = "Time This Week";
-"home.timeAllTime.title" = "Time All-Time";
+"home.timeToday.title" = "Spent Today";
+"home.timeWeek.title" = "Spent This Week";
+"home.timeAllTime.title" = "Spent All-Time";
 
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";

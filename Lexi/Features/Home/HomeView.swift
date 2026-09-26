@@ -10,19 +10,19 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct HomeView: View {
+    var deckPicker: DeckPickerController
+
     @Query private var decks: [Deck]
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
     @Query private var reviewEvents: [ReviewEvent]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
-    @State private var isShowingDecks = false
-    @State private var deckPicker = DeckPickerController()
+    @Environment(AppNavigation.self) private var navigation
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
     @State private var draggedStatKind: HomeStatKind?
-    @State private var isShowingAddWord = false
     /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
@@ -84,12 +84,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .navigationDestination(isPresented: $isShowingDecks) {
-                DecksView()
-            }
-            .sheet(isPresented: $isShowingAddWord) {
-                AddWordSheet(deck: activeDeck)
-            }
+            .manageDecksDestination(for: .home, navigation: navigation)
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in
                     addToEdit(kind)
@@ -97,17 +92,6 @@ struct HomeView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
-        }
-        // Over the whole stack, navigation bar included, so the deck panel can
-        // open from the toolbar button.
-        .overlay {
-            DeckPickerOverlay(
-                controller: deckPicker,
-                decks: recentDecks.map { DeckPickerEntry(id: $0.id, emoji: $0.emoji, name: $0.name) },
-                activeDeckID: activeDeck?.id,
-                onSelect: selectDeck(withID:),
-                onManage: { isShowingDecks = true }
-            )
         }
     }
 
@@ -117,7 +101,7 @@ struct HomeView: View {
                 deckSummary
 
                 Button {
-                    isShowingAddWord = true
+                    navigation.selectedTab = .add
                 } label: {
                     HomeActionButton(
                         title: AppStrings.addWordTitle,
@@ -250,13 +234,25 @@ struct HomeView: View {
                     )
                 )
         } else {
-            NavigationLink {
-                destinationView(for: item.route)
-            } label: {
+            switch item.route {
+            case .practice:
+                NavigationLink {
+                    PracticeView()
+                } label: {
+                    tile
+                }
+                .buttonStyle(.plain)
+            case .cardList:
+                // Cards is a tab now rather than a page pushed from Home.
+                Button {
+                    navigation.selectedTab = .cards
+                } label: {
+                    tile
+                }
+                .buttonStyle(.plain)
+            case nil:
                 tile
             }
-            .buttonStyle(.plain)
-            .allowsHitTesting(item.route != nil)
         }
     }
 
@@ -375,38 +371,8 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private func destinationView(for route: HomeStatRoute?) -> some View {
-        switch route {
-        case .practice:
-            PracticeView()
-        case .cardList(let deckID):
-            if let deck = decks.first(where: { $0.id == deckID }) {
-                CardListView(deck: deck)
-            }
-        case nil:
-            EmptyView()
-        }
-    }
-
     private var deckMenu: some View {
         DeckPickerButton(controller: deckPicker, currentDeck: currentDeckDisplay)
-    }
-
-    private func selectDeck(withID id: UUID) {
-        guard let deck = availableDecks.first(where: { $0.id == id }) else { return }
-        try? LexiDataService.setActiveDeck(deck, in: modelContext)
-    }
-
-    /// Decks as the switcher lists them: active first, then most recently active.
-    private var recentDecks: [Deck] {
-        LexiDataService.decksByRecentActivity(decks, activeDeckID: activeDeck?.id)
-    }
-
-    private var availableDecks: [Deck] {
-        decks
-            .filter { $0.deletedAt == nil }
-            .sorted { $0.createdAt < $1.createdAt }
     }
 
     private var activeDeck: Deck? {
@@ -458,7 +424,8 @@ struct HomeView: View {
 }
 
 #Preview {
-    HomeView()
+    HomeView(deckPicker: DeckPickerController())
+        .environment(AppNavigation())
         .modelContainer(LexiModelContainer.preview)
 }
 

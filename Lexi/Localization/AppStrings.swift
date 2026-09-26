@@ -9,7 +9,40 @@ import Foundation
 import SwiftUI
 
 nonisolated enum AppStrings {
+    /// "x cards in this deck", pluralised per language in
+    /// `Localizable.stringsdict`.
+    static func cardCountFooter(_ count: Int) -> String {
+        String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
+    }
+
+    /// The streak tile's label, which sits under a day count, so the noun
+    /// has to agree with it ("день" / "дня" / "дней"). Pluralised per
+    /// language in `Localizable.stringsdict`.
+    static func streakLabel(days: Int) -> String {
+        String(format: NSLocalizedString("home.streak.label", comment: ""), days)
+    }
+
+    /// Short stat-tile units. The abbreviations differ by language, so the
+    /// whole pattern is localized instead of appending an English "m", "h"
+    /// or "k".
+    static func shortMinutes(_ minutes: Int) -> String {
+        String(format: localized("stat.minutes.short"), minutes)
+    }
+
+    static func shortHours(_ hours: Int) -> String {
+        String(format: localized("stat.hours.short"), hours)
+    }
+
+    static func shortHoursAndMinutes(hours: Int, minutes: Int) -> String {
+        String(format: localized("stat.hoursMinutes.short"), hours, minutes)
+    }
+
+    static func shortThousands(_ formattedNumber: String) -> String {
+        String(format: localized("stat.thousands.short"), formattedNumber)
+    }
+
     static let appName: LocalizedStringKey = "app.name"
+    static let homeTab: LocalizedStringKey = "tab.home"
     static let addWordTitle: LocalizedStringKey = "addWord.title"
     static let practiceTitle: LocalizedStringKey = "practice.title"
     static let decksTitle: LocalizedStringKey = "decks.title"

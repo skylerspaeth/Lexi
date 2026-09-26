@@ -48,7 +48,6 @@ struct CardListView: View {
     @Query private var settings: [AppSettings]
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
-    @State private var isShowingAddCard = false
 
     var body: some View {
         Group {
@@ -58,21 +57,16 @@ struct CardListView: View {
                 sortedList
             }
         }
-        .searchable(text: $searchText, prompt: AppStrings.searchCardsPrompt)
+        // Search sits under the title rather than in the bottom bar: this
+        // list lives in a tab, where the bottom edge belongs to the tab bar.
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: AppStrings.searchCardsPrompt
+        )
         .navigationTitle(AppStrings.cardsTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isShowingAddCard = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(AppStrings.addWordTitle)
-            }
-
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            ToolbarSpacer(placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
                 Menu {
                     Picker(AppStrings.sortTitle, selection: $sortMode) {
                         ForEach(CardSortMode.allCases) { mode in
@@ -85,9 +79,6 @@ struct CardListView: View {
                 .accessibilityLabel(AppStrings.sortTitle)
             }
         }
-        .sheet(isPresented: $isShowingAddCard) {
-            AddWordSheet(deck: deck)
-        }
     }
 
     private var sortedList: some View {
@@ -99,8 +90,36 @@ struct CardListView: View {
             if sortedCards.isEmpty {
                 ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
+
+            totalCountRow
         }
         .contentMargins(.top, 10, for: .scrollContent)
+    }
+
+    /// The deck's whole card count, at the end of the list. It stays the
+    /// deck's total while a search narrows the rows above it.
+    ///
+    /// It is a row in a section of its own, with no background, so it sits
+    /// below the rounded group of cards instead of squaring off its corners.
+    /// The system's footer spacing left more room above it than below it, so
+    /// the section spacing is zeroed and the padding is set explicitly. The
+    /// list adds some space below its last row of its own, so the bottom
+    /// padding is smaller than the top to make the two gaps look equal.
+    @ViewBuilder
+    private var totalCountRow: some View {
+        if !activeCards.isEmpty {
+            Section {
+                Text(AppStrings.cardCountFooter(activeCards.count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .listSectionSpacing(0)
+        }
     }
 
     private var alphabeticalList: some View {
@@ -119,6 +138,8 @@ struct CardListView: View {
                     if filteredCards.isEmpty {
                         ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
                     }
+
+                    totalCountRow
                 }
 
                 if !alphabeticalSections.isEmpty {

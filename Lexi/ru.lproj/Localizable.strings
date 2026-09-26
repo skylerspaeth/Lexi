@@ -1,7 +1,8 @@
 "app.name" = "Lexi";
 
+"tab.home" = "Главная";
 "addWord.title" = "Добавить слово";
-"practice.title" = "Практика";
+"practice.title" = "Практиковаться";
 "decks.title" = "Колоды";
 "cards.title" = "Карточки";
 "cardInfo.title" = "О карточке";
@@ -16,7 +17,7 @@
 "decks.add.title" = "Добавить колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
-"decks.delete.confirmation.message" = "Колода и ее карточки будут удалены из Lexi.";
+"decks.delete.confirmation.message" = "Колода и её карточки будут удалены из Lexi.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.nameAndIcon.title" = "Название и значок";
@@ -38,7 +39,7 @@
 "decks.import.error.malformed" = "Это не похоже на файл колоды Lexi.";
 "decks.import.error.noDecks" = "В этом файле нет колод.";
 "decks.includeProgressData.title" = "Включить данные о прогрессе";
-"decks.includeProgressData.footer" = "Прогресс включает полную историю повторений каждой карточки — все оценки, даты повторений и время практики — поэтому на другом устройстве вы продолжите ровно с того места, где остановились.";
+"decks.includeProgressData.footer" = "Прогресс включает полную историю практики каждой карточки — все оценки, даты и время практики — поэтому на другом устройстве вы продолжите ровно с того места, где остановились.";
 "decks.includeAudio.title" = "Включить аудиозаписи";
 "decks.includeAudio.footer" = "Аудиозаписи могут значительно увеличить размер экспортируемого файла.";
 
@@ -57,16 +58,20 @@
 "home.activeDeck.title" = "Активная колода";
 "home.total.title" = "Всего карточек";
 "home.laterToday.title" = "Позже сегодня";
-"home.now.title" = "Пора повторить";
+"home.now.title" = "Нужна практика";
 "home.streak.title" = "Дней подряд";
+"stat.minutes.short" = "%lld мин";
+"stat.hours.short" = "%lld ч";
+"stat.hoursMinutes.short" = "%1$lld ч %2$lld мин";
+"stat.thousands.short" = "%@ тыс.";
 "home.cardsStudied.title" = "Изучено карточек";
 "home.newCards.title" = "Новые карточки";
 "home.deckCompletion.title" = "Прогресс колоды";
-"home.timeToday.title" = "Время сегодня";
-"home.timeWeek.title" = "Время за неделю";
-"home.timeAllTime.title" = "Время всего";
+"home.timeToday.title" = "Потрачено сегодня";
+"home.timeWeek.title" = "Потрачено за неделю";
+"home.timeAllTime.title" = "Потрачено всего";
 
-"practice.empty.title" = "Повторять нечего";
+"practice.empty.title" = "Нечего практиковать";
 "practice.showAnswer.title" = "Показать ответ";
 "practice.noAnswer.title" = "Нет ответа";
 "practice.playAudio.title" = "Воспроизвести запись";
@@ -167,6 +172,6 @@
 "syncStatus.unavailable.title" = "Не настроено";
 "syncStatus.disabled.title" = "Выключено";
 "syncStatus.waiting.title" = "Ожидание";
-"syncStatus.syncing.title" = "Синхронизация";
+"syncStatus.syncing.title" = "Идёт синхронизация";
 "syncStatus.synced.title" = "Актуально";
 "syncStatus.issue.title" = "Ошибка";
