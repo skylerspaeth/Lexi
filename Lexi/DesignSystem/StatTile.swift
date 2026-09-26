@@ -54,6 +54,8 @@ struct StatTile: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.6)
             }
 
             Image(systemName: symbol)
