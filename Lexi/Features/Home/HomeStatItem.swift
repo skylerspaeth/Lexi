@@ -16,7 +16,15 @@ struct HomeStatItem: Identifiable {
     let route: HomeStatRoute?
 
     var id: String { kind.id }
-    var title: LocalizedStringKey { kind.title }
+    /// Most labels are fixed headings. The streak's has to agree with its
+    /// number in languages that inflect nouns by count, so it's built from
+    /// the value.
+    var title: LocalizedStringKey {
+        switch kind {
+        case .streak: LocalizedStringKey(AppStrings.streakLabel(days: value))
+        default: kind.title
+        }
+    }
     var symbol: String { kind.symbol }
     var gradient: [Color] { kind.gradient }
     var valueStyle: HomeStatValueStyle { kind.valueStyle }

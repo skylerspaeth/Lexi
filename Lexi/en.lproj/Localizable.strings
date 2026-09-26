@@ -60,6 +60,10 @@
 "home.laterToday.title" = "Later Today";
 "home.now.title" = "Due Now";
 "home.streak.title" = "Day Streak";
+"stat.minutes.short" = "%lldm";
+"stat.hours.short" = "%lldh";
+"stat.hoursMinutes.short" = "%1$lldh %2$lldm";
+"stat.thousands.short" = "%@k";
 "home.cardsStudied.title" = "Cards Studied";
 "home.newCards.title" = "New Cards";
 "home.deckCompletion.title" = "Deck Completion";

@@ -864,9 +864,27 @@ Lexi should be designed for localization from the beginning.
 
 Do not assume English is the only interface language.
 
+**Every supported language is a first-class language, supported from day one.** No language is a later translation pass or a lesser fallback, and English is not the default that others are derived from. A feature is not done until it reads correctly in every supported language, and every user-facing change ships with its strings for all of them in the same change.
+
+The supported languages are whichever have a string pack in the project (`<lang>.lproj`). Currently that is English and Russian, but the rules below are written for any language and must keep holding as more are added.
+
 All user-facing strings should be localized into all languages there are currently string packs for.
 
 The data model should avoid hardcoded assumptions about English linguistic terminology.
+
+## Grammar, not just translation
+
+Translating each string is not enough. Languages differ in how they inflect words by number, gender and case, and in how many plural forms they have, so:
+
+- Any string that contains or sits next to a number ("x cards in this deck", a stat label under a count) must be pluralised per language through `Localizable.stringsdict`, using that language's CLDR plural categories (English needs `one`/`other`; Russian needs `one`/`few`/`many`/`other`; others differ again). Never use `count == 1 ? "card" : "cards"` or append an "s".
+- Do not hardcode abbreviations or units in code ("m", "h", "k"). Localize the whole pattern (`AppStrings` helpers backed by `Localizable.strings`), so each language can use its own units and ordering (for example Russian "мин", "ч", "тыс.").
+- Do not work around a grammar problem by adding words to a label. Use the natural inflected form of the same word (for example Russian "день" / "дня" / "дней" подряд); a label may be longer only when the correct form of the word is itself longer.
+- Never build a sentence by concatenating translated fragments; localize whole sentences with positional placeholders, since word order varies between languages.
+- When adding or changing a string that appears with a number, check every plural category of every supported language against representative numbers (for Russian, for example, 1, 2, 5, 11, 21, 22, 25).
+
+## The one exception: debug output
+
+Debug-only symbols and wording (for example the "S" / "D" stability and difficulty readouts and other scheduler internals shown when Debug Mode is on) may stay in English and do not have to be localized into any other supported language. Everything else a user can see must be localized into every supported language.
 
 ---
 

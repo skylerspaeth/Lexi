@@ -98,16 +98,16 @@ struct StatTile: View {
 
         let thousands = Double(count) / 1000
         let decimals = thousands < 10 ? 1 : 0
-        return "\(thousands.formatted(.number.precision(.fractionLength(0...decimals))))k"
+        return AppStrings.shortThousands(thousands.formatted(.number.precision(.fractionLength(0...decimals))))
     }
 
     static func formattedDuration(minutes: Int) -> String {
-        guard minutes >= 60 else { return "\(minutes)m" }
+        guard minutes >= 60 else { return AppStrings.shortMinutes(minutes) }
 
         let hours = minutes / 60
         let remainingMinutes = minutes % 60
-        guard remainingMinutes > 0 else { return "\(hours)h" }
-        return "\(hours)h \(remainingMinutes)m"
+        guard remainingMinutes > 0 else { return AppStrings.shortHours(hours) }
+        return AppStrings.shortHoursAndMinutes(hours: hours, minutes: remainingMinutes)
     }
 }
 

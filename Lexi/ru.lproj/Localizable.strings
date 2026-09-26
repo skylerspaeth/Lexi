@@ -60,12 +60,16 @@
 "home.laterToday.title" = "Позже сегодня";
 "home.now.title" = "Пора повторить";
 "home.streak.title" = "Дней подряд";
+"stat.minutes.short" = "%lld мин";
+"stat.hours.short" = "%lld ч";
+"stat.hoursMinutes.short" = "%1$lld ч %2$lld мин";
+"stat.thousands.short" = "%@ тыс.";
 "home.cardsStudied.title" = "Изучено карточек";
 "home.newCards.title" = "Новые карточки";
 "home.deckCompletion.title" = "Прогресс колоды";
 "home.timeToday.title" = "Время сегодня";
 "home.timeWeek.title" = "Время за неделю";
-"home.timeAllTime.title" = "Время всего";
+"home.timeAllTime.title" = "Общее время";
 
 "practice.empty.title" = "Повторять нечего";
 "practice.showAnswer.title" = "Показать ответ";
