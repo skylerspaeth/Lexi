@@ -17,16 +17,22 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
-            Tab(AppStrings.homeTab, systemImage: "house", value: AppTab.home) {
+            Tab(value: AppTab.home) {
                 HomeView(deckPicker: deckPicker)
+            } label: {
+                tabLabel(AppStrings.homeTab, systemImage: "house")
             }
 
-            Tab(AppStrings.addWordTitle, systemImage: "plus", value: AppTab.add) {
+            Tab(value: AppTab.add) {
                 AddWordView(deckPicker: deckPicker)
+            } label: {
+                tabLabel(AppStrings.addWordTitle, systemImage: "plus")
             }
 
-            Tab(AppStrings.cardsTitle, systemImage: "rectangle.stack", value: AppTab.cards) {
+            Tab(value: AppTab.cards) {
                 CardsTabView(deckPicker: deckPicker)
+            } label: {
+                tabLabel(AppStrings.cardsTitle, systemImage: "rectangle.stack")
             }
         }
         .environment(navigation)
@@ -44,6 +50,13 @@ struct ContentView: View {
         .task {
             try? AppBootstrapService.ensureDefaultData(in: modelContext)
         }
+    }
+
+    /// The tabs show only their icons, which the tab bar centres. The title
+    /// stays as the accessibility label.
+    private func tabLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .accessibilityLabel(title)
     }
 
     private func selectDeck(withID id: UUID) {
