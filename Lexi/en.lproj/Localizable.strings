@@ -67,9 +67,9 @@
 "home.cardsStudied.title" = "Cards Studied";
 "home.newCards.title" = "New Cards";
 "home.deckCompletion.title" = "Deck Completion";
-"home.timeToday.title" = "Time Today";
-"home.timeWeek.title" = "Time This Week";
-"home.timeAllTime.title" = "Time All-Time";
+"home.timeToday.title" = "Spent Today";
+"home.timeWeek.title" = "Spent This Week";
+"home.timeAllTime.title" = "Spent All-Time";
 
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";
