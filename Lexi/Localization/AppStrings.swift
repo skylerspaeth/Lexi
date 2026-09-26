@@ -9,6 +9,12 @@ import Foundation
 import SwiftUI
 
 nonisolated enum AppStrings {
+    /// "x total cards in this deck", pluralised per language in
+    /// `Localizable.stringsdict`.
+    static func cardCountFooter(_ count: Int) -> String {
+        String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
+    }
+
     static let appName: LocalizedStringKey = "app.name"
     static let homeTab: LocalizedStringKey = "tab.home"
     static let addWordTitle: LocalizedStringKey = "addWord.title"

@@ -90,8 +90,36 @@ struct CardListView: View {
             if sortedCards.isEmpty {
                 ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
+
+            totalCountRow
         }
         .contentMargins(.top, 10, for: .scrollContent)
+    }
+
+    /// The deck's whole card count, at the end of the list. It stays the
+    /// deck's total while a search narrows the rows above it.
+    ///
+    /// It is a row in a section of its own, with no background, so it sits
+    /// below the rounded group of cards instead of squaring off its corners.
+    /// The system's footer spacing left more room above it than below it, so
+    /// the section spacing is zeroed and the padding is set explicitly. The
+    /// list adds some space below its last row of its own, so the bottom
+    /// padding is smaller than the top to make the two gaps look equal.
+    @ViewBuilder
+    private var totalCountRow: some View {
+        if !activeCards.isEmpty {
+            Section {
+                Text(AppStrings.cardCountFooter(activeCards.count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .listSectionSpacing(0)
+        }
     }
 
     private var alphabeticalList: some View {
@@ -110,6 +138,8 @@ struct CardListView: View {
                     if filteredCards.isEmpty {
                         ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
                     }
+
+                    totalCountRow
                 }
 
                 if !alphabeticalSections.isEmpty {
