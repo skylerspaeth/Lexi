@@ -15,7 +15,7 @@ enum AppBootstrapService {
     }
 
     /// Staged recordings and imports never need to survive a relaunch — the
-    /// Add Word and Edit Card flows commit them to a `CardAsset` (or clean
+    /// Add Card and Edit Card flows commit them to a `CardAsset` (or clean
     /// up after themselves) well before the app could be backgrounded and
     /// killed mid-edit. This sweep only exists to catch that edge case.
     private static func clearStagedAudio() {

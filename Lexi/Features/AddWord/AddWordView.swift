@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// The Add Word tab: a first-class page for capturing a new card. Kept
+/// The Add Card tab: a first-class page for capturing a new card. Kept
 /// intentionally minimal — it only asks for what's needed to capture a card as
 /// fast as possible, and saves into the active deck.
 struct AddWordView: View {
@@ -22,6 +22,10 @@ struct AddWordView: View {
     @State private var formID = UUID()
     @State private var savedCount = 0
 
+    private var activeDeckName: String {
+        LexiDataService.activeDeck(from: decks, settings: settings)?.name ?? DeckDisplay.placeholder.name
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -41,6 +45,7 @@ struct AddWordView: View {
             .dismissesKeyboardOnBackgroundTap()
             .navigationTitle(AppStrings.addWordTitle)
             .toolbarTitleDisplayMode(.large)
+            .background(NavigationItemSubtitleConfigurator(subtitle: activeDeckName))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     ActiveDeckPickerButton(controller: deckPicker)

@@ -12,7 +12,7 @@ import UIKit
 /// The state and logic behind the inline audio controls in a card form's
 /// Media section — recording, importing a file, and trimming — so the
 /// section itself is just rows. It replaced a nested "voice editor" sheet
-/// (a modal launched from inside the Add Word / Edit Card modal, which
+/// (a modal launched from inside the Add Card / Edit Card modal, which
 /// looked and behaved badly).
 ///
 /// Every change lands in the form's `CardMediaDraft` through `commit`; there

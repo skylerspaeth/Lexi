@@ -136,7 +136,7 @@ struct HomeView: View {
             .onDrop(of: [.text], isTargeted: nil) { _ in
                 // Belt-and-suspenders: a drag can be released anywhere
                 // on screen (overshoot past the grid, over the disabled
-                // Add Word/Practice rows, etc.), and every one of those
+                // Add Card/Practice rows, etc.), and every one of those
                 // releases needs to clear the dimmed "being dragged"
                 // tile — otherwise it stays stuck until the tile
                 // happens to be dragged again.
@@ -147,7 +147,7 @@ struct HomeView: View {
         // Toggling `isEditingStats` is wrapped in `withAnimation` so the
         // toolbar buttons morph into each other, but that same transaction
         // would also animate everything below (tile/badge swaps, the "add
-        // stat" placeholder, the Add Word/Practice rows sliding down). Keep
+        // stat" placeholder, the Add Card/Practice rows sliding down). Keep
         // the content snapping; the toolbar lives outside this subtree.
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
@@ -457,7 +457,7 @@ struct HomeView: View {
 /// attaches (returning from a pushed screen re-attaches it, and would
 /// otherwise re-run them), a later rebuild happens only when the subtitle
 /// actually changes, and none of them run during a transition.
-private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
+struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
     var subtitle: String
 
     func makeUIView(context: Context) -> UIView {

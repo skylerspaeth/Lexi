@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The "Media" section of the card form, shared by Add Word and Card Info so
+/// The "Media" section of the card form, shared by Add Card and Card Info so
 /// both look and behave identically (same reasoning as `CardFieldSections`).
 /// Everything happens inline in the form's own rows — an "Add Audio" menu
 /// (Record / Choose File), a live recording row, and an expanding trim

@@ -18,6 +18,10 @@ struct CardsTabView: View {
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
 
+    private var activeDeckName: String {
+        LexiDataService.activeDeck(from: decks, settings: settings)?.name ?? DeckDisplay.placeholder.name
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -29,6 +33,7 @@ struct CardsTabView: View {
                         .navigationTitle(AppStrings.cardsTitle)
                 }
             }
+            .background(NavigationItemSubtitleConfigurator(subtitle: activeDeckName))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     ActiveDeckPickerButton(controller: deckPicker)

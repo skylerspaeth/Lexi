@@ -1,7 +1,7 @@
 "app.name" = "Lexi";
 
 "tab.home" = "Главная";
-"addWord.title" = "Добавить слово";
+"addWord.title" = "Добавить карточку";
 "practice.title" = "Практиковаться";
 "decks.title" = "Колоды";
 "cards.title" = "Карточки";
