@@ -93,7 +93,7 @@ struct CardListView: View {
 
             totalCountRow
         }
-        .contentMargins(.top, 10, for: .scrollContent)
+        .contentMargins(.top, 4, for: .scrollContent)
     }
 
     /// The deck's whole card count, at the end of the list. It stays the
