@@ -7,7 +7,6 @@
 
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct HomeView: View {
     var deckPicker: DeckPickerController
@@ -22,13 +21,16 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
-    @State private var draggedStatKind: HomeStatKind?
     /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
     /// on a large deck drops frames in whatever screen is on top.
     @State private var isOnScreen = true
     @State private var lastStatItems = StatItemsSnapshot()
+    /// Matches the remove badge's `.title2` icon closely enough to size the
+    /// lifted tile's drag-preview shape (see `statGridGap`), including at
+    /// larger Dynamic Type sizes.
+    @ScaledMetric(relativeTo: .title2) private var removeBadgeDiameter: CGFloat = 30
 
     var body: some View {
         NavigationStack {
@@ -40,7 +42,6 @@ struct HomeView: View {
                 if isEditingStats {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            draggedStatKind = nil
                             withAnimation {
                                 isEditingStats = false
                             }
@@ -63,7 +64,6 @@ struct HomeView: View {
 
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            draggedStatKind = nil
                             editedStatOrder = persistedStatOrder
                             withAnimation {
                                 isEditingStats = true
@@ -133,16 +133,6 @@ struct HomeView: View {
             .padding(.top, 3)
             .padding(.bottom, 20)
             .contentShape(Rectangle())
-            .onDrop(of: [.text], isTargeted: nil) { _ in
-                // Belt-and-suspenders: a drag can be released anywhere
-                // on screen (overshoot past the grid, over the disabled
-                // Add Card/Practice rows, etc.), and every one of those
-                // releases needs to clear the dimmed "being dragged"
-                // tile — otherwise it stays stuck until the tile
-                // happens to be dragged again.
-                draggedStatKind = nil
-                return true
-            }
         }
         // Toggling `isEditingStats` is wrapped in `withAnimation` so the
         // toolbar buttons morph into each other, but that same transaction
@@ -176,27 +166,61 @@ struct HomeView: View {
         return items
     }
 
+    /// The gap between stat tiles, and how far the remove badge hangs past
+    /// a tile's top-left corner.
+    private static let statGridGap: CGFloat = 8
+
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let items = currentStatItems(now: timeline.date)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                ForEach(items) { item in
-                    statTile(for: item)
-                        .transition(.scale.combined(with: .opacity))
+            // The lifted tile is clipped to its row's frame, which would
+            // slice off the remove badge hanging past the tile's corner. So
+            // each row is padded by the badge's overhang on every side —
+            // symmetric, even though the badge only hangs off one corner —
+            // and the grid's spacing and edge padding are adjusted to cancel
+            // it out, leaving the tiles exactly where they'd be without it.
+            // Padding only the top/leading side (matching where the badge
+            // actually is) put each row's true center off-center within its
+            // own frame, and the system scales a tile up around that frame's
+            // center for its native press/lift affordance — so an
+            // off-center frame made that affordance visibly shift the tile
+            // and reveal a sliver of it past its own rounded corner.
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: -Self.statGridGap), GridItem(.flexible())],
+                spacing: -Self.statGridGap
+            ) {
+                ForEach(items, id: \.kind) { item in
+                    // SwiftUI's reordering crashes ("Unexpected identifier
+                    // type") when a reorderable row's top-level view is
+                    // conditional content, which `statTile(for:)` is. A
+                    // plain stack around it gives the row a fixed root.
+                    VStack {
+                        statTile(for: item)
+                    }
+                    .padding(Self.statGridGap)
+                    // Without this, the lifted tile's floating preview is a
+                    // plain rectangle sized to this padded frame, so a sharp
+                    // square corner shows past the tile's own rounded one
+                    // wherever the padding was added to fit the badge. This
+                    // traces the actual silhouette — tile plus badge bump —
+                    // instead.
+                    .contentShape(
+                        .dragPreview,
+                        StatTileDragPreviewShape(cornerRadius: 24, badgeDiameter: removeBadgeDiameter, badgeInset: Self.statGridGap)
+                    )
+                    .transition(.scale.combined(with: .opacity))
                 }
+                .reorderable()
 
                 if isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount {
                     addStatPlaceholder
+                        .padding(Self.statGridGap)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .onDrop(of: [.text], isTargeted: nil) { _ in
-                // Safety net for a drag released in the grid's gutters,
-                // outside every tile's own drop target.
-                draggedStatKind = nil
-                return true
-            }
+            .padding(-Self.statGridGap)
+            .reorderContainer(for: HomeStatItem.self, itemID: \.kind, isEnabled: isEditingStats, move: moveEditedStat)
         }
     }
 
@@ -215,24 +239,6 @@ struct HomeView: View {
                 .overlay(alignment: .topLeading) {
                     removeBadge(for: item.kind)
                 }
-                .onDrag {
-                    draggedStatKind = item.kind
-                    return NSItemProvider(object: item.kind.rawValue as NSString)
-                } preview: {
-                    // A plain, badge-free snapshot for the floating drag
-                    // image — the overlaid remove button isn't part of the
-                    // tile's own bounds, so letting the system snapshot the
-                    // live (badged) view crops it awkwardly mid-drag.
-                    tile.frame(width: 170)
-                }
-                .onDrop(
-                    of: [.text],
-                    delegate: HomeStatDropDelegate(
-                        kind: item.kind,
-                        order: $editedStatOrder,
-                        draggedKind: $draggedStatKind
-                    )
-                )
         } else {
             switch item.route {
             case .practice:
@@ -294,11 +300,22 @@ struct HomeView: View {
             .contentShape(.rect(cornerRadius: 24))
         }
         .buttonStyle(.plain)
-        .onDrop(of: [.text], isTargeted: nil) { _ in
-            // Not a real reorder target — just a safety net so a drag that
-            // ends here still clears the dimmed "being dragged" tile.
-            draggedStatKind = nil
-            return true
+    }
+
+    /// Applies the system's reorder gesture to the stats being edited: the
+    /// dragged tiles land before the tile they were dropped on, or at the end.
+    private func moveEditedStat(_ difference: ReorderDifference<HomeStatKind, ReorderableSingleCollectionIdentifier>) {
+        let moved = difference.sources.filter { editedStatOrder.contains($0) }
+        var order = editedStatOrder.filter { !moved.contains($0) }
+        switch difference.destination.position {
+        case .before(let id):
+            let index = order.firstIndex(of: id) ?? order.endIndex
+            order.insert(contentsOf: moved, at: index)
+        case .end:
+            order.append(contentsOf: moved)
+        }
+        withAnimation {
+            editedStatOrder = order
         }
     }
 
@@ -317,7 +334,6 @@ struct HomeView: View {
 
     private func saveStatOrder() {
         try? LexiDataService.setHomeStatOrder(editedStatOrder.map(\.rawValue), in: modelContext)
-        draggedStatKind = nil
         withAnimation {
             isEditingStats = false
         }
@@ -429,34 +445,37 @@ struct HomeView: View {
         .modelContainer(LexiModelContainer.preview)
 }
 
-/// Reorders `order` live as the dragged tile hovers over another tile,
-/// mirroring the classic Home Screen swap-in-place feel rather than only
-/// reacting once the finger lifts. Forcing `.move` in `dropUpdated` is what
-/// keeps the system drag cursor from showing the "+" (copy) badge.
-private struct HomeStatDropDelegate: DropDelegate {
-    let kind: HomeStatKind
-    @Binding var order: [HomeStatKind]
-    @Binding var draggedKind: HomeStatKind?
+/// The silhouette of a stat tile plus its remove badge: a rounded rect
+/// (matching `StatTile`'s own corner radius, inset by the padding added to
+/// fit the badge) unioned with a circle over the badge, centered on the
+/// padded frame's top-leading corner. Used as the `.dragPreview` content
+/// shape for a lifted tile so the system traces this silhouette instead of
+/// drawing a plain rectangle sized to the padded frame — which would leave a
+/// sharp corner showing past the tile's own rounded one.
+private struct StatTileDragPreviewShape: Shape {
+    var cornerRadius: CGFloat
+    var badgeDiameter: CGFloat
+    var badgeInset: CGFloat
 
-    func dropEntered(info: DropInfo) {
-        guard let draggedKind, draggedKind != kind,
-              let fromIndex = order.firstIndex(of: draggedKind),
-              let toIndex = order.firstIndex(of: kind) else { return }
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
 
-        withAnimation {
-            order.move(
-                fromOffsets: IndexSet(integer: fromIndex),
-                toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex
-            )
-        }
-    }
+        let tileRect = CGRect(
+            x: rect.minX + badgeInset,
+            y: rect.minY + badgeInset,
+            width: rect.width - 2 * badgeInset,
+            height: rect.height - 2 * badgeInset
+        )
+        path.addRoundedRect(in: tileRect, cornerSize: CGSize(width: cornerRadius, height: cornerRadius))
 
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: .move)
-    }
+        let badgeRect = CGRect(
+            x: rect.minX,
+            y: rect.minY,
+            width: badgeDiameter,
+            height: badgeDiameter
+        )
+        path.addEllipse(in: badgeRect)
 
-    func performDrop(info: DropInfo) -> Bool {
-        draggedKind = nil
-        return true
+        return path
     }
 }

@@ -850,7 +850,7 @@ Prioritize:
 - localization
 - offline reliability
 
-The app should use the modern **iOS 26 (and up)-first** design language. Backwards compatibility with iOS 18 and earlier is *not* important at all.
+The app should use the modern **iOS 27 (and up)-first** design language, and its deployment target is iOS 27. Backwards compatibility with iOS 26 and earlier is *not* important at all: use the native iOS 27 APIs directly (for example `reorderContainer`/`reorderable()` for drag-to-reorder) rather than keeping custom fallbacks for older versions.
 
 Use modern SwiftUI capabilities where they improve the application.
 
