@@ -7,7 +7,6 @@
 
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct HomeView: View {
     var deckPicker: DeckPickerController
@@ -22,14 +21,16 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
-    @State private var draggedStatKind: HomeStatKind?
-    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
+    @State private var showsAddStatPlaceholder = false
+    /// The stat tile currently being touched, so its remove badge can hide
+    /// before the tile lifts.
+    @State private var pressedStatKind: HomeStatKind?
+    @State private var statBadgeRestoreTask: Task<Void, Never>?    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
     /// on a large deck drops frames in whatever screen is on top.
     @State private var isOnScreen = true
     @State private var lastStatItems = StatItemsSnapshot()
-
     var body: some View {
         NavigationStack {
             content
@@ -40,7 +41,6 @@ struct HomeView: View {
                 if isEditingStats {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            draggedStatKind = nil
                             withAnimation {
                                 isEditingStats = false
                             }
@@ -63,7 +63,6 @@ struct HomeView: View {
 
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            draggedStatKind = nil
                             editedStatOrder = persistedStatOrder
                             withAnimation {
                                 isEditingStats = true
@@ -133,25 +132,24 @@ struct HomeView: View {
             .padding(.top, 3)
             .padding(.bottom, 20)
             .contentShape(Rectangle())
-            .onDrop(of: [.text], isTargeted: nil) { _ in
-                // Belt-and-suspenders: a drag can be released anywhere
-                // on screen (overshoot past the grid, over the disabled
-                // Add Word/Practice rows, etc.), and every one of those
-                // releases needs to clear the dimmed "being dragged"
-                // tile — otherwise it stays stuck until the tile
-                // happens to be dragged again.
-                draggedStatKind = nil
-                return true
-            }
         }
         // Toggling `isEditingStats` is wrapped in `withAnimation` so the
         // toolbar buttons morph into each other, but that same transaction
         // would also animate everything below (tile/badge swaps, the "add
-        // stat" placeholder, the Add Word/Practice rows sliding down). Keep
+        // stat" placeholder, the Add Card/Practice rows sliding down). Keep
         // the content snapping; the toolbar lives outside this subtree.
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
+        // The "add stat" placeholder is the one thing that should animate on
+        // entering/leaving edit mode, but the transaction above strips the
+        // animation from anything changed alongside `isEditingStats`. So its
+        // visibility is its own state, flipped in a separate animated update.
+        .onChange(of: wantsAddStatPlaceholder) { _, wants in
+            withAnimation(.easeInOut(duration: 0.25)) {
+                showsAddStatPlaceholder = wants
+            }
+        }
         .onAppear { isOnScreen = true }
         .onDisappear { isOnScreen = false }
     }
@@ -176,26 +174,109 @@ struct HomeView: View {
         return items
     }
 
+    private var wantsAddStatPlaceholder: Bool {
+        isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount
+    }
+
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let items = currentStatItems(now: timeline.date)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                ForEach(items) { item in
-                    statTile(for: item)
-                        .transition(.scale.combined(with: .opacity))
+                ForEach(items, id: \.kind) { item in
+                    // SwiftUI's reordering crashes ("Unexpected identifier
+                    // type") when a reorderable row's top-level view is
+                    // conditional content, which `statTile(for:)` is. A
+                    // plain stack around it gives the row a fixed root.
+                    VStack {
+                        statTile(for: item)
+                    }
+                    .contentShape(.dragPreview, .rect(cornerRadius: 24))
+                    .anchorPreference(key: StatTileBoundsKey.self, value: .bounds) { [item.kind: $0] }
+                    .transition(.scale.combined(with: .opacity))
                 }
+                .reorderable()
 
-                if isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount {
+                // The count check is repeated here, outside the animated
+                // state, so the placeholder leaves in the same update as the
+                // sixth tile arrives. Waiting for the separate update would
+                // briefly lay out a seventh cell and a fourth row.
+                if showsAddStatPlaceholder && editedStatOrder.count < HomeStatKind.maxVisibleCount {
                     addStatPlaceholder
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .onDrop(of: [.text], isTargeted: nil) { _ in
-                // Safety net for a drag released in the grid's gutters,
-                // outside every tile's own drop target.
-                draggedStatKind = nil
-                return true
+            .reorderContainer(for: HomeStatItem.self, itemID: \.kind, isEnabled: isEditingStats, move: moveEditedStat)
+            // The remove badges live in an overlay on the grid rather than on
+            // each tile, so they hang off the tile corners without being part
+            // of the tile's lifted drag preview (which would otherwise need
+            // padding to fit them and show it as a square behind the tile).
+            .overlayPreferenceValue(StatTileBoundsKey.self) { bounds in
+                GeometryReader { proxy in
+                    // Hides a tile's badge as soon as the tile is touched, so
+                    // it doesn't slip behind the tile when it lifts. A press
+                    // on the badge itself is ignored so the button still works.
+                    Color.clear
+                        .onTouchPhase { phase in
+                            switch phase {
+                            case .began(let point):
+                                statBadgeRestoreTask?.cancel()
+                                guard isEditingStats else {
+                                    pressedStatKind = nil
+                                    return
+                                }
+                                pressedStatKind = items.first { item in
+                                    guard let anchor = bounds[item.kind] else { return false }
+                                    let frame = proxy[anchor]
+                                    let badgeCenter = CGPoint(x: frame.minX + 4, y: frame.minY + 4)
+                                    return frame.contains(point)
+                                        && hypot(point.x - badgeCenter.x, point.y - badgeCenter.y) > 22
+                                }?.kind
+                            case .ended:
+                                NSLog("BADGEDBG ended")
+                                pressedStatKind = nil
+                            case .cancelled:
+                                // The system cancels the touch when the tile
+                                // lifts into a drag, with the finger still
+                                // down. The badge stays hidden until the
+                                // reorder lands or the next touch begins.
+                                // SwiftUI reports neither the end of a drag
+                                // nor a drop that changes nothing, so a
+                                // timeout stops the badge staying hidden
+                                // after the tile is put back where it was.
+                                NSLog("BADGEDBG cancelled")
+                                statBadgeRestoreTask?.cancel()
+                                statBadgeRestoreTask = Task {
+                                    try? await Task.sleep(for: .seconds(3))
+                                    NSLog("BADGEDBG timer fired cancelled=\(Task.isCancelled)")
+                                    guard !Task.isCancelled else { return }
+                                    pressedStatKind = nil
+                                }
+                            }
+                        }
+
+                    if isEditingStats {
+                        ForEach(items, id: \.kind) { item in
+                            if let anchor = bounds[item.kind] {
+                                // `.position` would make the badge fill the
+                                // whole overlay, so a scale transition on it
+                                // would scale about the grid's center and
+                                // fly in from the top. A zero-size point,
+                                // offset to the corner, with the badge
+                                // centered on it keeps the transition on the
+                                // badge itself.
+                                Color.clear
+                                    .frame(width: 0, height: 0)
+                                    .overlay {
+                                        removeBadge(for: item.kind)
+                                            .opacity(pressedStatKind == item.kind ? 0 : 1)
+                                            .transition(.scale.combined(with: .opacity))
+                                    }
+                                    .offset(x: proxy[anchor].minX + 4, y: proxy[anchor].minY + 4)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -212,27 +293,6 @@ struct HomeView: View {
 
         if isEditingStats {
             tile
-                .overlay(alignment: .topLeading) {
-                    removeBadge(for: item.kind)
-                }
-                .onDrag {
-                    draggedStatKind = item.kind
-                    return NSItemProvider(object: item.kind.rawValue as NSString)
-                } preview: {
-                    // A plain, badge-free snapshot for the floating drag
-                    // image — the overlaid remove button isn't part of the
-                    // tile's own bounds, so letting the system snapshot the
-                    // live (badged) view crops it awkwardly mid-drag.
-                    tile.frame(width: 170)
-                }
-                .onDrop(
-                    of: [.text],
-                    delegate: HomeStatDropDelegate(
-                        kind: item.kind,
-                        order: $editedStatOrder,
-                        draggedKind: $draggedStatKind
-                    )
-                )
         } else {
             switch item.route {
             case .practice:
@@ -266,7 +326,6 @@ struct HomeView: View {
                 .foregroundStyle(.white, .red)
         }
         .buttonStyle(.plain)
-        .offset(x: -8, y: -8)
         .accessibilityLabel(AppStrings.removeStatAccessibility)
     }
 
@@ -294,11 +353,24 @@ struct HomeView: View {
             .contentShape(.rect(cornerRadius: 24))
         }
         .buttonStyle(.plain)
-        .onDrop(of: [.text], isTargeted: nil) { _ in
-            // Not a real reorder target — just a safety net so a drag that
-            // ends here still clears the dimmed "being dragged" tile.
-            draggedStatKind = nil
-            return true
+    }
+
+    /// Applies the system's reorder gesture to the stats being edited: the
+    /// dragged tiles land before the tile they were dropped on, or at the end.
+    private func moveEditedStat(_ difference: ReorderDifference<HomeStatKind, ReorderableSingleCollectionIdentifier>) {
+        let moved = difference.sources.filter { editedStatOrder.contains($0) }
+        var order = editedStatOrder.filter { !moved.contains($0) }
+        switch difference.destination.position {
+        case .before(let id):
+            let index = order.firstIndex(of: id) ?? order.endIndex
+            order.insert(contentsOf: moved, at: index)
+        case .end:
+            order.append(contentsOf: moved)
+        }
+        statBadgeRestoreTask?.cancel()
+        pressedStatKind = nil
+        withAnimation {
+            editedStatOrder = order
         }
     }
 
@@ -317,7 +389,6 @@ struct HomeView: View {
 
     private func saveStatOrder() {
         try? LexiDataService.setHomeStatOrder(editedStatOrder.map(\.rawValue), in: modelContext)
-        draggedStatKind = nil
         withAnimation {
             isEditingStats = false
         }
@@ -429,152 +500,12 @@ struct HomeView: View {
         .modelContainer(LexiModelContainer.preview)
 }
 
-/// Sets `UINavigationItem.largeAttributedSubtitle`/`attributedSubtitle`
-/// directly rather than SwiftUI's `.navigationSubtitle` or a `ToolbarItem`
-/// at `.subtitle`/`.largeSubtitle`, because those either render at a fixed
-/// size we can't restyle (not even through `UINavigationBarAppearance`'s
-/// `subtitleTextAttributes`/`largeSubtitleTextAttributes`) or center the
-/// subtitle regardless of the content view's own alignment — this app
-/// wants it left-aligned under the title, at a specific font/color.
-///
-/// UIKit builds its compact title view lazily and won't always re-derive
-/// it from a later `attributedSubtitle` property write. This shows up on
-/// cold launch: the first layout pass can happen with placeholder text,
-/// before the real deck has loaded, and there's no documented signal for
-/// exactly when it becomes safe to write the real value so the compact
-/// view actually picks it up. Rather than guess that timing again, just
-/// keep re-applying (text + a `prefersLargeTitles` toggle, which forces
-/// UIKit to rebuild both title representations) for the first couple of
-/// seconds after this view attaches — cheap, and lands correctly
-/// regardless of how long the data takes to settle on a given device.
-///
-/// That rebuild is only safe while the screen is settled. Toggling
-/// `prefersLargeTitles` changes the navigation bar's height, and if it
-/// happens in the middle of a push or pop, UIKit can leave the screen's
-/// scroll view offset by the height of the large title. Home then comes
-/// back scrolled down, with its title collapsed, even though it has too
-/// little content to scroll. So the retries run only the first time this
-/// attaches (returning from a pushed screen re-attaches it, and would
-/// otherwise re-run them), a later rebuild happens only when the subtitle
-/// actually changes, and none of them run during a transition.
-private struct NavigationItemSubtitleConfigurator: UIViewRepresentable {
-    var subtitle: String
+/// Collects each stat tile's frame so the remove badges can be positioned
+/// over their corners from outside the reorderable rows.
+private struct StatTileBoundsKey: PreferenceKey {
+    static let defaultValue: [HomeStatKind: Anchor<CGRect>] = [:]
 
-    func makeUIView(context: Context) -> UIView {
-        let hostView = SubtitleHostView()
-        hostView.onMoveToWindow = { [weak hostView] in
-            guard let hostView else { return }
-            if hostView.hasScheduledInitialRetries {
-                // Coming back from a pushed screen: the subtitle is already
-                // in place, so there is nothing to rebuild.
-                Self.apply(to: hostView, rebuildsTitles: false)
-            } else {
-                hostView.hasScheduledInitialRetries = true
-                Self.scheduleRetries(for: hostView)
-            }
-        }
-        return hostView
-    }
-
-    func updateUIView(_ uiView: UIView, context: Context) {
-        guard let hostView = uiView as? SubtitleHostView else { return }
-        let subtitleChanged = hostView.subtitle != subtitle
-        hostView.subtitle = subtitle
-        Self.apply(to: hostView, rebuildsTitles: subtitleChanged)
-    }
-
-    private static let retryDelays: [Double] = [0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 2.5]
-
-    private static func scheduleRetries(for hostView: SubtitleHostView) {
-        for delay in retryDelays {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak hostView] in
-                guard let hostView else { return }
-                apply(to: hostView, rebuildsTitles: true)
-            }
-        }
-    }
-
-    private static func apply(to hostView: SubtitleHostView, rebuildsTitles: Bool) {
-        guard let viewController = hostView.parentViewController,
-              let subtitle = hostView.subtitle else { return }
-        let item = viewController.navigationItem
-
-        var large = AttributedString(subtitle)
-        large.font = UIFont.preferredFont(forTextStyle: .body)
-        large.foregroundColor = UIColor.secondaryLabel
-        item.largeAttributedSubtitle = large
-
-        // Without this, the compact bar has no subtitle counterpart to
-        // interpolate/crossfade into as the large title collapses on
-        // scroll (e.g. an interactive drag that doesn't fully commit),
-        // so only the title animates and the subtitle just pops away.
-        var compact = AttributedString(subtitle)
-        compact.font = UIFont.preferredFont(forTextStyle: .footnote)
-        compact.foregroundColor = UIColor.secondaryLabel
-        item.attributedSubtitle = compact
-
-        // Only rebuild while this screen is showing and nothing is animating.
-        if rebuildsTitles,
-           let navigationController = viewController.navigationController,
-           navigationController.topViewController === viewController,
-           navigationController.transitionCoordinator == nil {
-            let navigationBar = navigationController.navigationBar
-            let prefersLargeTitles = navigationBar.prefersLargeTitles
-            navigationBar.prefersLargeTitles = !prefersLargeTitles
-            navigationBar.prefersLargeTitles = prefersLargeTitles
-            navigationBar.setNeedsLayout()
-            navigationBar.layoutIfNeeded()
-        }
-    }
-
-    final class SubtitleHostView: UIView {
-        var subtitle: String?
-        var hasScheduledInitialRetries = false
-        var onMoveToWindow: (() -> Void)?
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            if window != nil {
-                onMoveToWindow?()
-            }
-        }
-    }
-}
-
-private extension UIResponder {
-    var parentViewController: UIViewController? {
-        next as? UIViewController ?? next?.parentViewController
-    }
-}
-
-/// Reorders `order` live as the dragged tile hovers over another tile,
-/// mirroring the classic Home Screen swap-in-place feel rather than only
-/// reacting once the finger lifts. Forcing `.move` in `dropUpdated` is what
-/// keeps the system drag cursor from showing the "+" (copy) badge.
-private struct HomeStatDropDelegate: DropDelegate {
-    let kind: HomeStatKind
-    @Binding var order: [HomeStatKind]
-    @Binding var draggedKind: HomeStatKind?
-
-    func dropEntered(info: DropInfo) {
-        guard let draggedKind, draggedKind != kind,
-              let fromIndex = order.firstIndex(of: draggedKind),
-              let toIndex = order.firstIndex(of: kind) else { return }
-
-        withAnimation {
-            order.move(
-                fromOffsets: IndexSet(integer: fromIndex),
-                toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex
-            )
-        }
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: .move)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        draggedKind = nil
-        return true
+    static func reduce(value: inout [HomeStatKind: Anchor<CGRect>], nextValue: () -> [HomeStatKind: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
     }
 }

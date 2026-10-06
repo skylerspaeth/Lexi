@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The front / translation / context fields of a card, shared by the Add Word
+/// The front / translation / context fields of a card, shared by the Add Card
 /// sheet and the Card Info page so both look and behave identically. Meant to
 /// be placed directly inside a `Form` or `List`.
 ///
