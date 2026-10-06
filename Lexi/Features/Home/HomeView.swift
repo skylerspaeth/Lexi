@@ -21,17 +21,12 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
-    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
+    @State private var showsAddStatPlaceholder = false    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
     /// on a large deck drops frames in whatever screen is on top.
     @State private var isOnScreen = true
     @State private var lastStatItems = StatItemsSnapshot()
-    /// Matches the remove badge's `.title2` icon closely enough to size the
-    /// lifted tile's drag-preview shape (see `statGridGap`), including at
-    /// larger Dynamic Type sizes.
-    @ScaledMetric(relativeTo: .title2) private var removeBadgeDiameter: CGFloat = 30
-
     var body: some View {
         NavigationStack {
             content
@@ -142,6 +137,15 @@ struct HomeView: View {
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
+        // The "add stat" placeholder is the one thing that should animate on
+        // entering/leaving edit mode, but the transaction above strips the
+        // animation from anything changed alongside `isEditingStats`. So its
+        // visibility is its own state, flipped in a separate animated update.
+        .onChange(of: wantsAddStatPlaceholder) { _, wants in
+            withAnimation(.easeInOut(duration: 0.25)) {
+                showsAddStatPlaceholder = wants
+            }
+        }
         .onAppear { isOnScreen = true }
         .onDisappear { isOnScreen = false }
     }
@@ -166,30 +170,15 @@ struct HomeView: View {
         return items
     }
 
-    /// The gap between stat tiles, and how far the remove badge hangs past
-    /// a tile's top-left corner.
-    private static let statGridGap: CGFloat = 8
+    private var wantsAddStatPlaceholder: Bool {
+        isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount
+    }
 
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let items = currentStatItems(now: timeline.date)
 
-            // The lifted tile is clipped to its row's frame, which would
-            // slice off the remove badge hanging past the tile's corner. So
-            // each row is padded by the badge's overhang on every side —
-            // symmetric, even though the badge only hangs off one corner —
-            // and the grid's spacing and edge padding are adjusted to cancel
-            // it out, leaving the tiles exactly where they'd be without it.
-            // Padding only the top/leading side (matching where the badge
-            // actually is) put each row's true center off-center within its
-            // own frame, and the system scales a tile up around that frame's
-            // center for its native press/lift affordance — so an
-            // off-center frame made that affordance visibly shift the tile
-            // and reveal a sliver of it past its own rounded corner.
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: -Self.statGridGap), GridItem(.flexible())],
-                spacing: -Self.statGridGap
-            ) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                 ForEach(items, id: \.kind) { item in
                     // SwiftUI's reordering crashes ("Unexpected identifier
                     // type") when a reorderable row's top-level view is
@@ -198,29 +187,50 @@ struct HomeView: View {
                     VStack {
                         statTile(for: item)
                     }
-                    .padding(Self.statGridGap)
-                    // Without this, the lifted tile's floating preview is a
-                    // plain rectangle sized to this padded frame, so a sharp
-                    // square corner shows past the tile's own rounded one
-                    // wherever the padding was added to fit the badge. This
-                    // traces the actual silhouette — tile plus badge bump —
-                    // instead.
-                    .contentShape(
-                        .dragPreview,
-                        StatTileDragPreviewShape(cornerRadius: 24, badgeDiameter: removeBadgeDiameter, badgeInset: Self.statGridGap)
-                    )
+                    .contentShape(.dragPreview, .rect(cornerRadius: 24))
+                    .anchorPreference(key: StatTileBoundsKey.self, value: .bounds) { [item.kind: $0] }
                     .transition(.scale.combined(with: .opacity))
                 }
                 .reorderable()
 
-                if isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount {
+                // The count check is repeated here, outside the animated
+                // state, so the placeholder leaves in the same update as the
+                // sixth tile arrives. Waiting for the separate update would
+                // briefly lay out a seventh cell and a fourth row.
+                if showsAddStatPlaceholder && editedStatOrder.count < HomeStatKind.maxVisibleCount {
                     addStatPlaceholder
-                        .padding(Self.statGridGap)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .padding(-Self.statGridGap)
             .reorderContainer(for: HomeStatItem.self, itemID: \.kind, isEnabled: isEditingStats, move: moveEditedStat)
+            // The remove badges live in an overlay on the grid rather than on
+            // each tile, so they hang off the tile corners without being part
+            // of the tile's lifted drag preview (which would otherwise need
+            // padding to fit them and show it as a square behind the tile).
+            .overlayPreferenceValue(StatTileBoundsKey.self) { bounds in
+                GeometryReader { proxy in
+                    if isEditingStats {
+                        ForEach(items, id: \.kind) { item in
+                            if let anchor = bounds[item.kind] {
+                                // `.position` would make the badge fill the
+                                // whole overlay, so a scale transition on it
+                                // would scale about the grid's center and
+                                // fly in from the top. A zero-size point,
+                                // offset to the corner, with the badge
+                                // centered on it keeps the transition on the
+                                // badge itself.
+                                Color.clear
+                                    .frame(width: 0, height: 0)
+                                    .overlay {
+                                        removeBadge(for: item.kind)
+                                            .transition(.scale.combined(with: .opacity))
+                                    }
+                                    .offset(x: proxy[anchor].minX + 4, y: proxy[anchor].minY + 4)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -236,9 +246,6 @@ struct HomeView: View {
 
         if isEditingStats {
             tile
-                .overlay(alignment: .topLeading) {
-                    removeBadge(for: item.kind)
-                }
         } else {
             switch item.route {
             case .practice:
@@ -272,7 +279,6 @@ struct HomeView: View {
                 .foregroundStyle(.white, .red)
         }
         .buttonStyle(.plain)
-        .offset(x: -8, y: -8)
         .accessibilityLabel(AppStrings.removeStatAccessibility)
     }
 
@@ -445,37 +451,12 @@ struct HomeView: View {
         .modelContainer(LexiModelContainer.preview)
 }
 
-/// The silhouette of a stat tile plus its remove badge: a rounded rect
-/// (matching `StatTile`'s own corner radius, inset by the padding added to
-/// fit the badge) unioned with a circle over the badge, centered on the
-/// padded frame's top-leading corner. Used as the `.dragPreview` content
-/// shape for a lifted tile so the system traces this silhouette instead of
-/// drawing a plain rectangle sized to the padded frame — which would leave a
-/// sharp corner showing past the tile's own rounded one.
-private struct StatTileDragPreviewShape: Shape {
-    var cornerRadius: CGFloat
-    var badgeDiameter: CGFloat
-    var badgeInset: CGFloat
+/// Collects each stat tile's frame so the remove badges can be positioned
+/// over their corners from outside the reorderable rows.
+private struct StatTileBoundsKey: PreferenceKey {
+    static let defaultValue: [HomeStatKind: Anchor<CGRect>] = [:]
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-
-        let tileRect = CGRect(
-            x: rect.minX + badgeInset,
-            y: rect.minY + badgeInset,
-            width: rect.width - 2 * badgeInset,
-            height: rect.height - 2 * badgeInset
-        )
-        path.addRoundedRect(in: tileRect, cornerSize: CGSize(width: cornerRadius, height: cornerRadius))
-
-        let badgeRect = CGRect(
-            x: rect.minX,
-            y: rect.minY,
-            width: badgeDiameter,
-            height: badgeDiameter
-        )
-        path.addEllipse(in: badgeRect)
-
-        return path
+    static func reduce(value: inout [HomeStatKind: Anchor<CGRect>], nextValue: () -> [HomeStatKind: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
     }
 }
