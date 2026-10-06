@@ -21,7 +21,11 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
-    @State private var showsAddStatPlaceholder = false    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
+    @State private var showsAddStatPlaceholder = false
+    /// The stat tile currently being touched, so its remove badge can hide
+    /// before the tile lifts.
+    @State private var pressedStatKind: HomeStatKind?
+    @State private var statBadgeRestoreTask: Task<Void, Never>?    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
     /// on a large deck drops frames in whatever screen is on top.
@@ -209,6 +213,48 @@ struct HomeView: View {
             // padding to fit them and show it as a square behind the tile).
             .overlayPreferenceValue(StatTileBoundsKey.self) { bounds in
                 GeometryReader { proxy in
+                    // Hides a tile's badge as soon as the tile is touched, so
+                    // it doesn't slip behind the tile when it lifts. A press
+                    // on the badge itself is ignored so the button still works.
+                    Color.clear
+                        .onTouchPhase { phase in
+                            switch phase {
+                            case .began(let point):
+                                statBadgeRestoreTask?.cancel()
+                                guard isEditingStats else {
+                                    pressedStatKind = nil
+                                    return
+                                }
+                                pressedStatKind = items.first { item in
+                                    guard let anchor = bounds[item.kind] else { return false }
+                                    let frame = proxy[anchor]
+                                    let badgeCenter = CGPoint(x: frame.minX + 4, y: frame.minY + 4)
+                                    return frame.contains(point)
+                                        && hypot(point.x - badgeCenter.x, point.y - badgeCenter.y) > 22
+                                }?.kind
+                            case .ended:
+                                NSLog("BADGEDBG ended")
+                                pressedStatKind = nil
+                            case .cancelled:
+                                // The system cancels the touch when the tile
+                                // lifts into a drag, with the finger still
+                                // down. The badge stays hidden until the
+                                // reorder lands or the next touch begins.
+                                // SwiftUI reports neither the end of a drag
+                                // nor a drop that changes nothing, so a
+                                // timeout stops the badge staying hidden
+                                // after the tile is put back where it was.
+                                NSLog("BADGEDBG cancelled")
+                                statBadgeRestoreTask?.cancel()
+                                statBadgeRestoreTask = Task {
+                                    try? await Task.sleep(for: .seconds(3))
+                                    NSLog("BADGEDBG timer fired cancelled=\(Task.isCancelled)")
+                                    guard !Task.isCancelled else { return }
+                                    pressedStatKind = nil
+                                }
+                            }
+                        }
+
                     if isEditingStats {
                         ForEach(items, id: \.kind) { item in
                             if let anchor = bounds[item.kind] {
@@ -223,6 +269,7 @@ struct HomeView: View {
                                     .frame(width: 0, height: 0)
                                     .overlay {
                                         removeBadge(for: item.kind)
+                                            .opacity(pressedStatKind == item.kind ? 0 : 1)
                                             .transition(.scale.combined(with: .opacity))
                                     }
                                     .offset(x: proxy[anchor].minX + 4, y: proxy[anchor].minY + 4)
@@ -320,6 +367,8 @@ struct HomeView: View {
         case .end:
             order.append(contentsOf: moved)
         }
+        statBadgeRestoreTask?.cancel()
+        pressedStatKind = nil
         withAnimation {
             editedStatOrder = order
         }
