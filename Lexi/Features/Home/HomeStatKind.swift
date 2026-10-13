@@ -21,8 +21,22 @@ enum HomeStatKind: String, CaseIterable, Identifiable, Codable {
     case timeToday
     case timeWeek
     case timeAllTime
+    case totalDecks
+    case totalCardsAllDecks
+    case totalReviews
+    case timeAllDecks
 
     var id: String { rawValue }
+
+    /// Whether the value covers the whole app rather than the active deck.
+    /// Decides which section of the stats page the stat belongs to.
+    var isAppWide: Bool {
+        switch self {
+        case .streak, .totalDecks, .totalCardsAllDecks, .totalReviews, .timeAllDecks: true
+        case .dueNow, .laterToday, .totalCards, .cardsStudied, .newCards, .deckCompletion,
+             .timeToday, .timeWeek, .timeAllTime: false
+        }
+    }
 
     var title: LocalizedStringKey {
         switch self {
@@ -36,6 +50,10 @@ enum HomeStatKind: String, CaseIterable, Identifiable, Codable {
         case .timeToday: AppStrings.timeTodayTitle
         case .timeWeek: AppStrings.timeWeekTitle
         case .timeAllTime: AppStrings.timeAllTimeTitle
+        case .totalDecks: AppStrings.totalDecksTitle
+        case .totalCardsAllDecks: AppStrings.totalCardsAllDecksTitle
+        case .totalReviews: AppStrings.totalReviewsTitle
+        case .timeAllDecks: AppStrings.timeAllDecksTitle
         }
     }
 
@@ -51,6 +69,10 @@ enum HomeStatKind: String, CaseIterable, Identifiable, Codable {
         case .timeToday: "timer"
         case .timeWeek: "calendar.badge.clock"
         case .timeAllTime: "infinity"
+        case .totalDecks: "square.stack.3d.up.fill"
+        case .totalCardsAllDecks: "tray.2.fill"
+        case .totalReviews: "checkmark.circle.fill"
+        case .timeAllDecks: "hourglass"
         }
     }
 
@@ -66,14 +88,19 @@ enum HomeStatKind: String, CaseIterable, Identifiable, Codable {
         case .timeToday: StatTile.indigoLightGradient
         case .timeWeek: StatTile.indigoMediumGradient
         case .timeAllTime: StatTile.indigoDarkGradient
+        case .totalDecks: StatTile.redGradient
+        case .totalCardsAllDecks: StatTile.blueGradient
+        case .totalReviews: StatTile.greenGradient
+        case .timeAllDecks: StatTile.indigoDarkGradient
         }
     }
 
     var valueStyle: HomeStatValueStyle {
         switch self {
         case .deckCompletion: .percentage
-        case .timeToday, .timeWeek, .timeAllTime: .durationMinutes
-        case .dueNow, .laterToday, .streak, .totalCards, .cardsStudied, .newCards: .count
+        case .timeToday, .timeWeek, .timeAllTime, .timeAllDecks: .durationMinutes
+        case .dueNow, .laterToday, .streak, .totalCards, .cardsStudied, .newCards,
+             .totalDecks, .totalCardsAllDecks, .totalReviews: .count
         }
     }
 

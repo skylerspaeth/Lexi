@@ -32,5 +32,6 @@ struct HomeStatItem: Identifiable {
 
 enum HomeStatRoute: Hashable {
     case practice
-    case cardList(deckID: UUID)
+    /// The Cards tab, with `filter` applied (an empty filter clears it).
+    case cardList(deckID: UUID, filter: CardFilter)
 }

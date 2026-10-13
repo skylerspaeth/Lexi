@@ -19,6 +19,7 @@ struct DeckCardsView: View {
     @State private var name: String
     @State private var emoji: String
     @State private var isShowingDeleteConfirmation = false
+    @State private var cardFilter = CardFilter()
 
     init(deck: Deck) {
         self.deck = deck
@@ -44,7 +45,7 @@ struct DeckCardsView: View {
                 LabeledContent(AppStrings.totalCardsTitle, value: "\(activeCards.count)")
 
                 NavigationLink(AppStrings.viewAllCardsTitle) {
-                    CardListView(deck: deck)
+                    CardListView(deck: deck, filter: $cardFilter)
                 }
             }
 

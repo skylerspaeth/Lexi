@@ -127,18 +127,33 @@ enum PracticeQueueService {
         for card in activeCards {
             let state = statesByCardID[card.id]
 
-            if isDueNow(state, now: now) || isNewAndAvailable(state, now: now) {
+            if countsAsDueNow(state, now: now) {
                 dueNow += 1
             }
 
-            if let availableAt = nextAvailableAt(state, now: now),
-               availableAt > now,
-               availableAt <= endOfToday {
+            if isDueLaterToday(state, now: now, endOfToday: endOfToday) {
                 dueLaterToday += 1
             }
         }
 
         return PracticeCounts(dueNow: dueNow, dueLaterToday: dueLaterToday)
+    }
+
+    /// Whether the card is in the "due now" count: due for review, or new and
+    /// available. The same rule the practice queue uses.
+    static func countsAsDueNow(_ state: ReviewState?, now: Date) -> Bool {
+        isDueNow(state, now: now) || isNewAndAvailable(state, now: now)
+    }
+
+    /// Whether the card becomes available after `now` but before the end of
+    /// the day.
+    static func isDueLaterToday(_ state: ReviewState?, now: Date, endOfToday: Date) -> Bool {
+        guard let availableAt = nextAvailableAt(state, now: now) else { return false }
+        return availableAt > now && availableAt <= endOfToday
+    }
+
+    static func endOfToday(now: Date) -> Date {
+        Calendar.current.endOfDay(for: now)
     }
 
     /// The most recently updated live state per card. Ties go to the state that

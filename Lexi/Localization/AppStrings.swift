@@ -15,6 +15,12 @@ nonisolated enum AppStrings {
         String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
     }
 
+    /// "Showing x of y cards in this deck.", for when a filter narrows the
+    /// list. Pluralised on the deck's total in `Localizable.stringsdict`.
+    static func filteredCardCountFooter(showing: Int, total: Int) -> String {
+        String(format: NSLocalizedString("cards.filtered.footer", comment: ""), showing, total)
+    }
+
     /// The streak tile's label, which sits under a day count, so the noun
     /// has to agree with it ("день" / "дня" / "дней"). Pluralised per
     /// language in `Localizable.stringsdict`.
@@ -39,6 +45,12 @@ nonisolated enum AppStrings {
 
     static func shortThousands(_ formattedNumber: String) -> String {
         String(format: localized("stat.thousands.short"), formattedNumber)
+    }
+
+    /// Names the deck the deck-specific stats describe. A whole sentence with
+    /// a positional placeholder, since word order varies by language.
+    static func statsDeckFooter(deckName: String) -> String {
+        String(format: localized("stats.section.deck.footer"), deckName)
     }
 
     static let appName: LocalizedStringKey = "app.name"
@@ -70,6 +82,13 @@ nonisolated enum AppStrings {
     static let cardsWithMediaTitle: LocalizedStringKey = "cards.withMedia.title"
     static let deckManagementTitle: LocalizedStringKey = "decks.management.title"
     static let searchCardsPrompt: LocalizedStringKey = "cards.search.prompt"
+    static let filterTitle: LocalizedStringKey = "cards.filter.title"
+    static let filterIncludeTitle: LocalizedStringKey = "cards.filter.include"
+    static let filterExcludeTitle: LocalizedStringKey = "cards.filter.exclude"
+    static let filterAllCardsTitle: LocalizedStringKey = "cards.filter.all"
+    static let hasAudioTitle: LocalizedStringKey = "cards.filter.hasAudio"
+    static let hasImageTitle: LocalizedStringKey = "cards.filter.hasImage"
+    static let hasAnyMediaTitle: LocalizedStringKey = "cards.filter.hasAnyMedia"
     static let sortTitle: LocalizedStringKey = "cards.sort.title"
     static let sortAlphabeticalTitle: LocalizedStringKey = "cards.sort.alphabetical.title"
     static let sortLastPracticedTitle: LocalizedStringKey = "cards.sort.lastPracticed.title"
@@ -143,6 +162,14 @@ nonisolated enum AppStrings {
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
     static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
+    static let statsAccessibility: LocalizedStringKey = "accessibility.stats"
+    static let statsTitle: LocalizedStringKey = "stats.title"
+    static let statsAppSectionTitle: LocalizedStringKey = "stats.section.app"
+    static let statsDeckSectionTitle: LocalizedStringKey = "stats.section.deck"
+    static let totalDecksTitle: LocalizedStringKey = "stats.totalDecks"
+    static let totalCardsAllDecksTitle: LocalizedStringKey = "stats.totalCardsAllDecks"
+    static let totalReviewsTitle: LocalizedStringKey = "stats.totalReviews"
+    static let timeAllDecksTitle: LocalizedStringKey = "stats.timeAllDecks"
     static let rearrangeStatsAccessibility: LocalizedStringKey = "accessibility.rearrangeStats"
     static let cancelEditStatsAccessibility: LocalizedStringKey = "accessibility.cancelEditStats"
     static let saveEditStatsAccessibility: LocalizedStringKey = "accessibility.saveEditStats"
