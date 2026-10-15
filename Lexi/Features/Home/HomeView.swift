@@ -21,6 +21,7 @@ struct HomeView: View {
     @State private var isEditingStats = false
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
+    @State private var statsDestination: StatsDestination?
     @State private var showsAddStatPlaceholder = false
     /// The stat tile currently being touched, so its remove badge can hide
     /// before the tile lifts.
@@ -74,6 +75,15 @@ struct HomeView: View {
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            statsDestination = StatsDestination()
+                        } label: {
+                            Image(systemName: "chart.bar.xaxis")
+                        }
+                        .accessibilityLabel(AppStrings.statsAccessibility)
+                    }
+
+                    ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
                             SettingsView()
                         } label: {
@@ -84,6 +94,9 @@ struct HomeView: View {
                 }
             }
             .manageDecksDestination(for: .home, navigation: navigation)
+            .navigationDestination(item: $statsDestination) { destination in
+                StatsView(highlightedKind: destination.highlightedKind)
+            }
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in
                     addToEdit(kind)
@@ -302,16 +315,22 @@ struct HomeView: View {
                     tile
                 }
                 .buttonStyle(.plain)
-            case .cardList:
+            case .cardList(_, let filter):
                 // Cards is a tab now rather than a page pushed from Home.
                 Button {
-                    navigation.selectedTab = .cards
+                    navigation.showCards(filter: filter)
                 } label: {
                     tile
                 }
                 .buttonStyle(.plain)
             case nil:
-                tile
+                // No action of its own: show where this number comes from.
+                Button {
+                    statsDestination = StatsDestination(highlightedKind: item.kind)
+                } label: {
+                    tile
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -414,30 +433,49 @@ struct HomeView: View {
     private func statItems(for order: [HomeStatKind], now: Date) -> [HomeStatItem] {
         let counts = practiceCounts(now: now)
         let deckStats = practiceStats
-        let cardListRoute = activeDeck.map { HomeStatRoute.cardList(deckID: $0.id) }
+        // The Cards tab for the active deck, narrowed to the cards a stat counts.
+        func cardListRoute(_ filterKind: CardFilterKind? = nil) -> HomeStatRoute? {
+            activeDeck.map { .cardList(deckID: $0.id, filter: CardFilter(kind: filterKind)) }
+        }
 
         return order.map { kind in
             switch kind {
             case .dueNow:
                 HomeStatItem(kind: kind, value: counts.dueNow, route: .practice)
             case .laterToday:
-                HomeStatItem(kind: kind, value: counts.dueLaterToday, route: nil)
+                HomeStatItem(kind: kind, value: counts.dueLaterToday, route: cardListRoute(.laterToday))
             case .streak:
                 HomeStatItem(kind: kind, value: currentStreak(now: now), route: nil)
             case .totalCards:
-                HomeStatItem(kind: kind, value: activeCardCount, route: cardListRoute)
+                HomeStatItem(kind: kind, value: activeCardCount, route: cardListRoute())
             case .cardsStudied:
-                HomeStatItem(kind: kind, value: deckStats.cardsStudied, route: cardListRoute)
+                HomeStatItem(kind: kind, value: deckStats.cardsStudied, route: cardListRoute(.studied))
             case .newCards:
-                HomeStatItem(kind: kind, value: deckStats.newCards, route: cardListRoute)
+                HomeStatItem(kind: kind, value: deckStats.newCards, route: cardListRoute(.new))
             case .deckCompletion:
-                HomeStatItem(kind: kind, value: deckStats.completionPercentage, route: cardListRoute)
+                HomeStatItem(kind: kind, value: deckStats.completionPercentage, route: cardListRoute())
             case .timeToday:
                 HomeStatItem(kind: kind, value: timeSpentMinutes(.today, now: now), route: nil)
             case .timeWeek:
                 HomeStatItem(kind: kind, value: timeSpentMinutes(.week, now: now), route: nil)
             case .timeAllTime:
                 HomeStatItem(kind: kind, value: timeSpentMinutes(.allTime, now: now), route: nil)
+            case .totalDecks:
+                HomeStatItem(kind: kind, value: PracticeStatsService.totalDecks(decks: decks), route: nil)
+            case .totalCardsAllDecks:
+                HomeStatItem(
+                    kind: kind,
+                    value: PracticeStatsService.totalCardsAllDecks(cards: cards, decks: decks),
+                    route: nil
+                )
+            case .totalReviews:
+                HomeStatItem(kind: kind, value: reviewEvents.count, route: nil)
+            case .timeAllDecks:
+                HomeStatItem(
+                    kind: kind,
+                    value: PracticeStatsService.timeSpentMinutesAllDecks(reviewEvents: reviewEvents),
+                    route: nil
+                )
             }
         }
     }

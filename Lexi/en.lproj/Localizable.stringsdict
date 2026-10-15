@@ -18,6 +18,22 @@
 			<string>Day Streak</string>
 		</dict>
 	</dict>
+	<key>cards.filtered.footer</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Showing %1$lld of %2$#@total@</string>
+		<key>total</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld card in this deck.</string>
+			<key>other</key>
+			<string>%lld cards in this deck.</string>
+		</dict>
+	</dict>
 	<key>cards.count.footer</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

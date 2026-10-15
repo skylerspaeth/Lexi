@@ -46,8 +46,7 @@ enum PracticeStatsService {
         let statesByCardID = PracticeQueueService.latestStatesByCardID(reviewStates, deckID: deck.id)
 
         let studied = activeCards.reduce(into: 0) { count, card in
-            guard let state = statesByCardID[card.id], state.reps > 0 else { return }
-            count += 1
+            if isStudied(statesByCardID[card.id]) { count += 1 }
         }
 
         let total = activeCards.count
@@ -58,6 +57,11 @@ enum PracticeStatsService {
             newCards: total - studied,
             completionPercentage: completion
         )
+    }
+
+    /// A card counts as studied once it has at least one recorded rep.
+    static func isStudied(_ state: ReviewState?) -> Bool {
+        (state?.reps ?? 0) > 0
     }
 
     /// Sums `ReviewEvent.durationSeconds` for the deck within the given
@@ -78,6 +82,29 @@ enum PracticeStatsService {
             total += event.durationSeconds
         }
 
+        return Int((seconds / 60).rounded())
+    }
+
+    /// Decks that haven't been deleted.
+    static func totalDecks(decks: [Deck]) -> Int {
+        decks.reduce(into: 0) { count, deck in
+            if deck.deletedAt == nil { count += 1 }
+        }
+    }
+
+    /// Active cards across every active deck.
+    static func totalCardsAllDecks(cards: [Card], decks: [Deck]) -> Int {
+        let deckIDs = Set(decks.filter { $0.deletedAt == nil }.map(\.id))
+        return cards.reduce(into: 0) { count, card in
+            guard card.deletedAt == nil else { return }
+            if deckIDs.contains(card.deck?.id ?? card.deckID) { count += 1 }
+        }
+    }
+
+    /// Time spent across all decks, rounded to whole minutes like
+    /// `timeSpentMinutes`.
+    static func timeSpentMinutesAllDecks(reviewEvents: [ReviewEvent]) -> Int {
+        let seconds = reviewEvents.reduce(0.0) { $0 + $1.durationSeconds }
         return Int((seconds / 60).rounded())
     }
 }

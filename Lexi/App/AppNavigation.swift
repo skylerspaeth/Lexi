@@ -23,6 +23,14 @@ final class AppNavigation {
     /// Keyed by tab so that switching tabs while My Decks is pushed doesn't
     /// pop it: only the tab that asked for it presents it.
     var decksDestinationTab: AppTab?
+    /// A filter the Cards tab should apply the next time it looks, set by the
+    /// Home stat tiles. An empty filter is a request to clear the filter.
+    var pendingCardFilter: CardFilter?
+
+    func showCards(filter: CardFilter) {
+        pendingCardFilter = filter
+        selectedTab = .cards
+    }
 
     func showManageDecks() {
         decksDestinationTab = selectedTab

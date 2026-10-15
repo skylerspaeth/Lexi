@@ -46,8 +46,17 @@ struct CardListView: View {
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
     @Query private var settings: [AppSettings]
+    @Query private var assets: [CardAsset]
+    @Binding var filter: CardFilter
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
+
+    init(deck: Deck, filter: Binding<CardFilter>) {
+        self.deck = deck
+        _filter = filter
+        let deckID = deck.id
+        _assets = Query(filter: #Predicate<CardAsset> { $0.deckID == deckID && $0.deletedAt == nil })
+    }
 
     var body: some View {
         Group {
@@ -67,6 +76,10 @@ struct CardListView: View {
         .navigationTitle(AppStrings.cardsTitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                filterMenu
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker(AppStrings.sortTitle, selection: $sortMode) {
                         ForEach(CardSortMode.allCases) { mode in
@@ -79,6 +92,33 @@ struct CardListView: View {
                 .accessibilityLabel(AppStrings.sortTitle)
             }
         }
+    }
+
+    /// Whether cards must match the chosen condition or must not, then the
+    /// condition itself; "All Cards" clears it.
+    private var filterMenu: some View {
+        Menu {
+            Picker(AppStrings.filterTitle, selection: $filter.isExcluded) {
+                Text(AppStrings.filterIncludeTitle).tag(false)
+                Text(AppStrings.filterExcludeTitle).tag(true)
+            }
+            .pickerStyle(.inline)
+
+            Picker(AppStrings.filterTitle, selection: $filter.kind) {
+                Label(AppStrings.filterAllCardsTitle, systemImage: "rectangle.stack")
+                    .tag(CardFilterKind?.none)
+                ForEach(CardFilterKind.allCases) { kind in
+                    Label(kind.title, systemImage: kind.systemImage).tag(CardFilterKind?.some(kind))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: filter.isActive
+                ? "line.3.horizontal.decrease.circle.fill"
+                : "line.3.horizontal.decrease.circle")
+                .foregroundStyle(filter.isActive ? (filter.isExcluded ? Color.red : Color.blue) : Color.primary)
+        }
+        .accessibilityLabel(AppStrings.filterTitle)
     }
 
     private var sortedList: some View {
@@ -97,7 +137,8 @@ struct CardListView: View {
     }
 
     /// The deck's whole card count, at the end of the list. It stays the
-    /// deck's total while a search narrows the rows above it.
+    /// deck's total while a search narrows the rows above it. With a filter
+    /// on, it says how many of the deck's cards are showing instead.
     ///
     /// It is a row in a section of its own, with no background, so it sits
     /// below the rounded group of cards instead of squaring off its corners.
@@ -109,7 +150,9 @@ struct CardListView: View {
     private var totalCountRow: some View {
         if !activeCards.isEmpty {
             Section {
-                Text(AppStrings.cardCountFooter(activeCards.count))
+                Text(filter.isActive
+                    ? AppStrings.filteredCardCountFooter(showing: filteredCards.count, total: activeCards.count)
+                    : AppStrings.cardCountFooter(activeCards.count))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -193,9 +236,25 @@ struct CardListView: View {
             .map(String.init)
     }
 
+    /// The deck's cards after the filter, before the search.
+    private var filterMatchedCards: [Card] {
+        guard filter.isActive else { return activeCards }
+
+        let mediaByCardID = assets.reduce(into: [UUID: Set<CardAssetKind>]()) { result, asset in
+            // Not `data`: reading it would load every blob just to filter.
+            result[asset.cardID, default: []].insert(asset.kind)
+        }
+        return filter.apply(
+            to: activeCards,
+            statesByCardID: PracticeQueueService.latestStatesByCardID(reviewStates, deckID: deck.id),
+            mediaByCardID: mediaByCardID
+        )
+    }
+
     private var filteredCards: [Card] {
-        guard !searchWords.isEmpty else { return activeCards }
-        return activeCards.filter { card in
+        let candidates = filterMatchedCards
+        guard !searchWords.isEmpty else { return candidates }
+        return candidates.filter { card in
             let haystacks = [card.frontText, card.backText ?? "", card.note].map { $0.lowercased() }
             return searchWords.contains { word in
                 haystacks.contains { $0.contains(word) }
@@ -501,7 +560,7 @@ private struct DebugMetricsSection: View {
 
 #Preview {
     NavigationStack {
-        CardListView(deck: Deck(name: "Spanish", emoji: "🇪🇸"))
+        CardListView(deck: Deck(name: "Spanish", emoji: "🇪🇸"), filter: .constant(CardFilter()))
     }
     .modelContainer(LexiModelContainer.preview)
 }
