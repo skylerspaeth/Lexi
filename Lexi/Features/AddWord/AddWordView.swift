@@ -37,7 +37,13 @@ struct AddWordView: View {
                     onCommit: save
                 )
 
-                CardMediaSection(draft: $mediaDraft, loadExistingAudioData: { nil }, editor: audioEditor)
+                CardMediaSection(
+                    draft: $mediaDraft,
+                    speechOptions: .cardFields(front: frontText, back: backText, note: noteText),
+                    voice: activeDeck?.voicePack,
+                    loadExistingAudioData: { nil },
+                    editor: audioEditor
+                )
             }
             .id(formID)
             .cardAudioEditor(audioEditor, draft: $mediaDraft)

@@ -20,6 +20,7 @@ struct DeckCardsView: View {
     @State private var emoji: String
     @State private var isShowingDeleteConfirmation = false
     @State private var cardFilter = CardFilter()
+    @State private var voiceSamples = VoiceSamplePlayer()
 
     init(deck: Deck) {
         self.deck = deck
@@ -40,6 +41,18 @@ struct DeckCardsView: View {
                 )
             }
 
+            DeckVoiceSection(
+                languageCode: Binding(
+                    get: { deck.voiceLanguageCode },
+                    set: { try? LexiDataService.setVoice(languageCode: $0, voiceID: deck.voiceID, for: deck, in: modelContext) }
+                ),
+                voiceID: Binding(
+                    get: { deck.voiceID },
+                    set: { try? LexiDataService.setVoice(languageCode: deck.voiceLanguageCode, voiceID: $0, for: deck, in: modelContext) }
+                ),
+                player: voiceSamples
+            )
+
             Section(AppStrings.cardsTitle) {
                 LabeledContent(AppStrings.cardsWithMediaTitle, value: "\(cardsWithMediaCount)")
                 LabeledContent(AppStrings.totalCardsTitle, value: "\(activeCards.count)")
@@ -58,6 +71,7 @@ struct DeckCardsView: View {
         .scrollDismissesKeyboard(.immediately)
         .dismissesKeyboardOnBackgroundTap()
         .navigationTitle(AppStrings.editDeckTitle)
+        .onDisappear { voiceSamples.finish() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

@@ -52,6 +52,12 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink(AppStrings.voiceModelsTitle) {
+                    VoiceModelsView()
+                }
+            }
+
+            Section {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
             } header: {
                 Text(AppStrings.debugTitle)
@@ -137,32 +143,9 @@ private struct CardFontSizeSlider: View {
                         .font(.system(size: CGFloat(value)))
                 }
 
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(.secondary.opacity(0.5))
-                        .frame(width: 2, height: 10)
-                        .offset(x: defaultMarkerOffset(trackWidth: proxy.size.width))
-
-                    Slider(value: $value, in: range, step: 1)
-                }
-            }
-            .frame(height: 28)
+            DefaultMarkedSlider(value: $value, range: range, step: 1, defaultValue: defaultValue)
         }
         .padding(.vertical, 4)
-    }
-
-    /// Uses `UISlider`'s own thumb-geometry calculation (rather than an approximated
-    /// inset) so the marker lines up with the real slider thumb regardless of how far
-    /// `defaultValue` sits from the middle of `range` — a fixed inset guess only lines
-    /// up near the track's center and drifts increasingly out of place near either end.
-    private func defaultMarkerOffset(trackWidth: CGFloat) -> CGFloat {
-        let slider = UISlider(frame: CGRect(x: 0, y: 0, width: trackWidth, height: 31))
-        slider.minimumValue = Float(range.lowerBound)
-        slider.maximumValue = Float(range.upperBound)
-        let trackRect = slider.trackRect(forBounds: slider.bounds)
-        let thumbRect = slider.thumbRect(forBounds: slider.bounds, trackRect: trackRect, value: Float(defaultValue))
-        return thumbRect.midX - 1
     }
 }
 

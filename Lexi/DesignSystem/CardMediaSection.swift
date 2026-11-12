@@ -26,7 +26,15 @@ struct CardMediaSection: View {
     /// Duration of the card's already-saved clip, if known. Only consulted
     /// while `draft.audio` is `.unchanged`.
     var existingAudioDuration: TimeInterval?
+    /// Whether the saved clip was generated rather than recorded; kept when
+    /// it is trimmed.
+    var existingAudioIsGenerated = false
     var isEditable = true
+    /// The card's text fields, offered by the Generate sheet as things to say.
+    var speechOptions: [SpeechTextOption] = []
+    /// The card's deck's voice language, if it has one; generating audio
+    /// needs it.
+    var voice: VoicePack?
     /// Loads the saved clip's bytes on demand, only when the user actually
     /// plays or trims it.
     var loadExistingAudioData: () -> Data?
@@ -84,6 +92,9 @@ struct CardMediaSection: View {
                 }
                 Button(AppStrings.audioClipChooseFileTitle, systemImage: "folder") {
                     editor.isShowingFileImporter = true
+                }
+                Button(AppStrings.audioGenerateTitle, systemImage: "sparkles") {
+                    editor.showGenerator(offering: speechOptions, voice: voice)
                 }
             } label: {
                 MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
@@ -187,10 +198,20 @@ struct CardMediaSection: View {
         switch draft.audio {
         case .replaced(let clip):
             guard let data = try? Data(contentsOf: clip.fileURL) else { return }
-            editor.beginTrimming(data: data, duration: clip.duration, originalFileName: clip.originalFileName)
+            editor.beginTrimming(
+                data: data,
+                duration: clip.duration,
+                originalFileName: clip.originalFileName,
+                isGenerated: clip.isGenerated
+            )
         case .unchanged where hasExistingAudio:
             guard let data = loadExistingAudioData() else { return }
-            editor.beginTrimming(data: data, duration: existingAudioDuration, originalFileName: nil)
+            editor.beginTrimming(
+                data: data,
+                duration: existingAudioDuration,
+                originalFileName: nil,
+                isGenerated: existingAudioIsGenerated
+            )
         default:
             break
         }
@@ -198,7 +219,7 @@ struct CardMediaSection: View {
 
     /// The line between a waveform and its controls belongs to one unit, so
     /// it's fainter than the separators between the section's own rows.
-    private static let softSeparator = Color(uiColor: .separator).opacity(0.4)
+    static let softSeparator = Color(uiColor: .separator).opacity(0.4)
 
     /// Same icon and title as the default `Label`, with a smaller gap so the
     /// two read as one control.
@@ -243,61 +264,8 @@ struct CardMediaSection: View {
 
     // MARK: - Trimming
 
-    @ViewBuilder
     private var trimmingRows: some View {
-        if editor.waveformBins.isEmpty {
-            HStack {
-                Spacer()
-                ProgressView()
-                Spacer()
-            }
-            .frame(height: 64)
-            .listRowSeparatorTint(Self.softSeparator)
-            .task(id: editor.workingURL) { await editor.loadWaveform() }
-        } else {
-            @Bindable var editor = editor
-            AudioTrimView(
-                bins: editor.waveformBins,
-                duration: editor.workingDuration,
-                selection: $editor.selection,
-                playback: editor.playback
-            )
-            .frame(height: 56)
-            .padding(.vertical, 4)
-            .listRowSeparatorTint(Self.softSeparator)
-        }
-
-        HStack {
-            Button(AppStrings.cancelTitle, action: editor.cancelTrim)
-                .buttonStyle(.borderless)
-                .tint(.primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                editor.togglePreview()
-            } label: {
-                Label(AppStrings.audioClipPlayAccessibility, systemImage: editor.playback.isPlaying ? "pause.fill" : "play.fill")
-                    .labelStyle(.iconOnly)
-                    .imageScale(.large)
-                    .foregroundStyle(.primary)
-            }
-            .buttonStyle(.borderless)
-            .tint(.primary)
-            .disabled(editor.waveformBins.isEmpty)
-
-            HStack(spacing: 8) {
-                if editor.isProcessing {
-                    ProgressView()
-                }
-                Button(editor.canTrim ? AppStrings.voiceEditorTrimAndSaveTitle : AppStrings.saveTitle, action: editor.saveTrim)
-                    .buttonStyle(.borderless)
-                    .fontWeight(.semibold)
-                    .disabled(!editor.canSaveTrim)
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .frame(minHeight: controlsRowHeight)
-        .fullWidthRowSeparator()
+        AudioTrimRows(editor: editor)
     }
 
     // MARK: - Photo
@@ -309,7 +277,7 @@ struct CardMediaSection: View {
     }
 }
 
-private extension View {
+extension View {
     /// A row whose leading content is a borderless button otherwise gets its
     /// separator inset to that button's edge, leaving a short stub of a line.
     /// Pinning the separator guides to the row's own edges makes it run the
@@ -384,6 +352,19 @@ private struct CardAudioEditorPresentations: ViewModifier {
                 }
             } message: { alert in
                 Text(alertMessage(for: alert))
+            }
+            .sheet(isPresented: $editor.isShowingGenerator) {
+                if let voice = editor.generatorVoice {
+                    GenerateAudioSheet(options: editor.generatorOptions, voice: voice) { editor.commit($0) }
+                }
+            }
+            .alert(
+                AppStrings.generateVoiceRequiredTitle,
+                isPresented: $editor.isShowingVoiceRequiredAlert
+            ) {
+                Button(AppStrings.okTitle, role: .cancel) {}
+            } message: {
+                Text(AppStrings.generateVoiceRequiredMessage)
             }
             .onAppear {
                 editor.commit = { [$draft] newAudio in

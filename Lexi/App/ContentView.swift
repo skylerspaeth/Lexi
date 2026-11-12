@@ -10,6 +10,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
     @State private var navigation = AppNavigation()
@@ -50,6 +51,22 @@ struct ContentView: View {
         .task {
             try? AppBootstrapService.ensureDefaultData(in: modelContext)
         }
+        // Voices follow the decks: any deck's voice language being set,
+        // changed, imported, synced in, or its deck deleted lands here. Coming
+        // back to the app re-runs it, which retries a download that failed.
+        .task(id: VoiceSync(packIDs: requiredVoicePacks.map(\.id), isActive: scenePhase == .active)) {
+            guard scenePhase == .active else { return }
+            VoicePackStore.shared.reconcile(requiredPacks: requiredVoicePacks)
+        }
+    }
+
+    private struct VoiceSync: Equatable {
+        let packIDs: [String]
+        let isActive: Bool
+    }
+
+    private var requiredVoicePacks: [VoicePack] {
+        VoicePackStore.requiredPacks(for: decks)
     }
 
     /// The tabs show only their icons, which the tab bar centres. The title

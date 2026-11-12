@@ -66,6 +66,160 @@ struct DeckArchiveTests {
         #expect(importedAsset.durationSeconds == originalDuration)
     }
 
+    @Test func generatedAudioStaysMarkedAsGeneratedThroughExportAndImport() async throws {
+        let sourceContext = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Russian", emoji: "🇷🇺", in: sourceContext)
+        var generated = try makeStagedClip(bytes: 256)
+        generated.isGenerated = true
+        let generatedCard = try LexiDataService.createCard(
+            front: "привет",
+            back: "hello",
+            media: CardMediaDraft(audio: .replaced(generated)),
+            deck: deck,
+            in: sourceContext
+        )
+        let recordedCard = try LexiDataService.createCard(
+            front: "пока",
+            back: "bye",
+            media: CardMediaDraft(audio: .replaced(try makeStagedClip(bytes: 256))),
+            deck: deck,
+            in: sourceContext
+        )
+
+        let bundle = try DeckExportService.buildDocument(
+            for: deck,
+            includeProgress: false,
+            includeAudio: true,
+            in: sourceContext
+        )
+        let exportedFlags = Dictionary(
+            uniqueKeysWithValues: bundle.document.decks[0].cards.map { ($0.frontText, $0.assets.first?.isGenerated) }
+        )
+        #expect(exportedFlags["привет"] == true)
+        #expect(exportedFlags["пока"] == false)
+        #expect(bundle.document.specVersion == 2)
+
+        let zipData = try await DeckArchive.makeZipData(for: bundle)
+        let destinationContext = try makeContext()
+        let decoded = try DeckImportService.decode(zipData)
+        try DeckImportService.validate(decoded)
+        let importedDeck = try DeckImportService.importDeck(
+            from: decoded.decks[0],
+            name: "Russian",
+            emoji: "🇷🇺",
+            includeProgress: false,
+            includeAudio: true,
+            archiveData: zipData,
+            in: destinationContext
+        )
+
+        let importedCards = try destinationContext.fetch(FetchDescriptor<Card>()).filter { $0.deckID == importedDeck.id }
+        let importedGenerated = try #require(importedCards.first { $0.frontText == "привет" })
+        let importedRecorded = try #require(importedCards.first { $0.frontText == "пока" })
+        #expect(try CardMediaService.activeAudio(for: importedGenerated.id, in: destinationContext)?.isGenerated == true)
+        #expect(try CardMediaService.activeAudio(for: importedRecorded.id, in: destinationContext)?.isGenerated == false)
+        _ = (generatedCard, recordedCard)
+    }
+
+    @Test func aDecksVoiceLanguageSurvivesExportAndImport() async throws {
+        let sourceContext = try makeContext()
+        let deck = try LexiDataService.createDeck(
+            name: "Dutch", emoji: "🇳🇱", voiceLanguageCode: "nl", in: sourceContext
+        )
+        try LexiDataService.createCard(front: "hallo", back: "hello", deck: deck, in: sourceContext)
+
+        let bundle = try DeckExportService.buildDocument(
+            for: deck, includeProgress: false, includeAudio: false, in: sourceContext
+        )
+        #expect(bundle.document.decks[0].voiceLanguage == "nl")
+
+        let zipData = try await DeckArchive.makeZipData(for: bundle)
+        let decoded = try DeckImportService.decode(zipData)
+        let imported = try DeckImportService.importDeck(
+            from: decoded.decks[0], name: "Dutch", emoji: "🇳🇱", includeProgress: false,
+            in: try makeContext()
+        )
+        #expect(imported.voiceLanguageCode == "nl")
+    }
+
+    @Test func aDecksChosenVoiceSurvivesExportAndImportOnlyIfItSpeaksTheLanguage() async throws {
+        let sourceContext = try makeContext()
+        let rdh = VoicePack.voices(forLanguage: "nl").first { $0.gender == .male }!.id
+        let deck = try LexiDataService.createDeck(
+            name: "Dutch", emoji: "🇳🇱", voiceLanguageCode: "nl", voiceID: rdh, in: sourceContext
+        )
+        try LexiDataService.createCard(front: "hallo", back: "hello", deck: deck, in: sourceContext)
+
+        let bundle = try DeckExportService.buildDocument(
+            for: deck, includeProgress: false, includeAudio: false, in: sourceContext
+        )
+        #expect(bundle.document.decks[0].voice == rdh)
+
+        let imported = try DeckImportService.importDeck(
+            from: bundle.document.decks[0], name: "Dutch", emoji: "🇳🇱", includeProgress: false,
+            in: try makeContext()
+        )
+        #expect(imported.voiceID == rdh)
+        #expect(imported.voicePack?.id == rdh)
+
+        // A voice for some other language is dropped, so the deck has to choose again.
+        var mismatched = bundle.document.decks[0]
+        mismatched.voice = "vits-piper-no_NO-talesyntese-medium"
+        let fallback = try DeckImportService.importDeck(
+            from: mismatched, name: "Dutch", emoji: "🇳🇱", includeProgress: false, in: try makeContext()
+        )
+        #expect(fallback.voiceID == nil)
+        #expect(fallback.voicePack == nil)
+    }
+
+    @Test func importingALanguageWithNoVoiceLeavesTheDeckWithoutOne() throws {
+        var exported = ExportedDeck(
+            id: UUID(), name: "Klingon", emoji: "🖖", labelSlots: [], createdAt: .now, updatedAt: .now, cards: [],
+            voiceLanguage: "tlh"
+        )
+        let imported = try DeckImportService.importDeck(
+            from: exported, name: "Klingon", emoji: "🖖", includeProgress: false, in: try makeContext()
+        )
+        #expect(imported.voiceLanguageCode == nil)
+
+        exported.voiceLanguage = nil
+        let withNone = try DeckImportService.importDeck(
+            from: exported, name: "Klingon", emoji: "🖖", includeProgress: false, in: try makeContext()
+        )
+        #expect(withNone.voiceLanguageCode == nil)
+    }
+
+    @Test func importAcceptsOlderSpecVersionsButNotNewerOnes() throws {
+        func document(specVersion: Int) -> LexiDeckExportDocument {
+            var document = LexiDeckExportDocument(
+                includesProgress: false,
+                decks: [ExportedDeck(
+                    id: UUID(), name: "D", emoji: "🇷🇺", labelSlots: [], createdAt: .now, updatedAt: .now, cards: []
+                )]
+            )
+            document.specVersion = specVersion
+            return document
+        }
+
+        try DeckImportService.validate(document(specVersion: 1))
+        try DeckImportService.validate(document(specVersion: lexiExportSpecVersion))
+        #expect(throws: DeckImportError.unsupportedSpecVersion(found: lexiExportSpecVersion + 1)) {
+            try DeckImportService.validate(document(specVersion: lexiExportSpecVersion + 1))
+        }
+        #expect(throws: DeckImportError.unsupportedSpecVersion(found: 0)) {
+            try DeckImportService.validate(document(specVersion: 0))
+        }
+    }
+
+    @Test func version1AssetsWithoutTheGeneratedFlagDecodeAsNotGenerated() throws {
+        let json = """
+        {"specVersion":1,"id":"11111111-2222-3333-4444-555555555555","kind":"audio","fileName":"assets/x.m4a"}
+        """
+        let asset = try DeckExportCoding.decoder.decode(ExportedCardAsset.self, from: Data(json.utf8))
+        #expect(asset.isGenerated == nil)
+        #expect((asset.isGenerated ?? false) == false)
+    }
+
     @Test func excludingAudioAtExportOmitsAssetsEntirely() async throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
@@ -169,6 +323,21 @@ struct DeckArchiveTests {
         let zipData = try await DeckArchive.makeZipData(for: bundle)
 
         #expect(DeckArchive.readAssetData(named: "assets/big.m4a", from: zipData) == nil)
+    }
+
+    @Test func unzipRecreatesNestedFolders() async throws {
+        let bundle = DeckExportBundle(
+            document: LexiDeckExportDocument(includesProgress: false, decks: []),
+            assetFiles: ["pack/tokens.txt": Data("hello tokens".utf8), "pack/sub/file.txt": Data("nested".utf8)]
+        )
+        let zipURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).zip")
+        try await DeckArchive.makeZipData(for: bundle).write(to: zipURL)
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+        try DeckArchive.unzip(zipURL, to: destination)
+
+        #expect(try String(contentsOf: destination.appendingPathComponent("pack/tokens.txt"), encoding: .utf8) == "hello tokens")
+        #expect(try String(contentsOf: destination.appendingPathComponent("pack/sub/file.txt"), encoding: .utf8) == "nested")
     }
 
     // MARK: - Helpers

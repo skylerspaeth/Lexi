@@ -72,8 +72,20 @@ enum AudioClipProcessor {
     /// for an actual trim (the rest is discarded — trimming is destructive)
     /// and to normalize a non-recording import to our one stored format
     /// even when the user keeps the full selection.
+    ///
+    /// With `lossless` the clip is stored as Apple Lossless (still `.m4a`)
+    /// instead of AAC, so audio that has no recording noise to hide behind
+    /// (generated speech) is kept exactly as the model produced it.
     @concurrent
-    static func trim(sourceURL: URL, range: ClosedRange<TimeInterval>) async throws -> (url: URL, duration: TimeInterval) {
+    static func trim(
+        sourceURL: URL,
+        range: ClosedRange<TimeInterval>,
+        lossless: Bool = false
+    ) async throws -> (url: URL, duration: TimeInterval) {
+        if lossless {
+            return try trimLosslessly(sourceURL: sourceURL, range: range)
+        }
+
         let asset = AVURLAsset(url: sourceURL)
         guard let exportSession = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
             throw Failure.unsupportedFormat
@@ -96,5 +108,54 @@ enum AudioClipProcessor {
         }
 
         return (destination, range.upperBound - range.lowerBound)
+    }
+
+    /// Copies `range` of an audio file into an Apple Lossless `.m4a`, sample
+    /// for sample.
+    private static func trimLosslessly(
+        sourceURL: URL,
+        range: ClosedRange<TimeInterval>
+    ) throws -> (url: URL, duration: TimeInterval) {
+        let destination = AudioRecorderService.stagingDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("m4a")
+
+        do {
+            let source = try AVAudioFile(forReading: sourceURL)
+            let format = source.processingFormat
+            let rate = format.sampleRate
+            let start = min(AVAudioFramePosition(range.lowerBound * rate), source.length)
+            let end = min(AVAudioFramePosition((range.upperBound * rate).rounded()), source.length)
+            source.framePosition = start
+
+            let output = try AVAudioFile(
+                forWriting: destination,
+                settings: [
+                    AVFormatIDKey: kAudioFormatAppleLossless,
+                    AVSampleRateKey: rate,
+                    AVNumberOfChannelsKey: Int(format.channelCount),
+                    AVEncoderBitDepthHintKey: 16,
+                ],
+                commonFormat: format.commonFormat,
+                interleaved: format.isInterleaved
+            )
+
+            var remaining = end - start
+            while remaining > 0 {
+                let count = AVAudioFrameCount(min(remaining, 32_768))
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count) else {
+                    throw Failure.exportFailed
+                }
+                try source.read(into: buffer, frameCount: count)
+                guard buffer.frameLength > 0 else { break }
+                try output.write(from: buffer)
+                remaining -= AVAudioFramePosition(buffer.frameLength)
+            }
+            // Closing the file (it ends with `output`) finalizes the encoder.
+            return (destination, Double(end - start) / rate)
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw Failure.exportFailed
+        }
     }
 }

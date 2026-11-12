@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = 7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */; };
 		66E2D413544D40EE998B7A5E /* FSRS in Frameworks */ = {isa = PBXBuildFile; productRef = 8F89A98C8EF045538233A409 /* FSRS */; };
 		67E902A72FC8039000545029 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 67E902A62FC8039000545029 /* AppIcon.icon */; };
 		6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */; };
@@ -75,6 +76,7 @@
 			files = (
 				66E2D413544D40EE998B7A5E /* FSRS in Frameworks */,
 				6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */,
+				3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -138,6 +140,7 @@
 			packageProductDependencies = (
 				8F89A98C8EF045538233A409 /* FSRS */,
 				8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */,
+				7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */,
 			);
 			productName = Lexi;
 			productReference = 674B76E82FC61D70000D3797 /* Lexi Languages.app */;
@@ -225,6 +228,7 @@
 			packageReferences = (
 				2CFFF6A276A6460D80CDFDC3 /* XCRemoteSwiftPackageReference "swift-fsrs" */,
 				A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+				5A9C3E7120B84D6F8E1A4C25 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 674B76E92FC61D70000D3797 /* Products */;
@@ -636,6 +640,14 @@
 				kind = branch;
 			};
 		};
+		5A9C3E7120B84D6F8E1A4C25 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
+			requirement = {
+				kind = exactVersion;
+				version = 1.13.8;
+			};
+		};
 		A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
@@ -647,6 +659,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A9C3E7120B84D6F8E1A4C25 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			productName = "sherpa-onnx";
+		};
 		8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A01C03BD9FE34C0BADB06334 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;

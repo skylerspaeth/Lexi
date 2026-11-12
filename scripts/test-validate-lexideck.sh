@@ -48,6 +48,26 @@ t no_decks         1 "at least one deck"              ".decks=[]"
 t bad_uuid         1 "expected uuid"                  ".decks[0].id=\"nope\""
 t no_specversion   1 "Spec version: unknown"           "del(.specVersion)"
 t array_root       1 "Spec version: unknown"           "[]"
+# Spec version 2: the same document with every specVersion bumped, plus `isGenerated` on assets.
+jq '(.. | objects | select(has("specVersion")) | .specVersion) = 2' "$T/base.json" >"$T/base2.json"
+t2() { jq -c "$4" "$T/base2.json" | mk "$1" "${@:5}"; expect "$1" "$2" "$3"; } # like `t`, on the v2 base
+ASSET2='[{specVersion:2,id:"11111111-2222-3333-4444-555555555555",kind:"audio",fileName:"assets/x.m4a"}]'
+
+t2 v2_ok                  0 "Spec version: 2"                 .
+t2 v2_asset_human         0 "RESULT: VALID"                   "$C0.assets=$ASSET2 | $C0.assets[0].isGenerated=false" assets/x.m4a
+t2 v2_asset_generated     0 "RESULT: VALID"                   "$C0.assets=$ASSET2 | $C0.assets[0].isGenerated=true" assets/x.m4a
+t2 v2_asset_no_flag       0 "RESULT: VALID"                   "$C0.assets=$ASSET2" assets/x.m4a
+t2 v2_flag_not_bool       1 "isGenerated: expected bool"      "$C0.assets=$ASSET2 | $C0.assets[0].isGenerated=\"yes\"" assets/x.m4a
+t2 v2_deck_voice_language 0 "RESULT: VALID"                   ".decks[0].voiceLanguage=\"ru\""
+t2 v2_deck_voice_null     0 "RESULT: VALID"                   ".decks[0].voiceLanguage=null"
+t2 v2_voice_not_string    1 "voiceLanguage: expected string"  ".decks[0].voiceLanguage=5"
+t2 v2_deck_voice          0 "RESULT: VALID"                   ".decks[0].voice=\"vits-piper-ru_RU-denis-medium\""
+t2 v2_deck_voice_null     0 "RESULT: VALID"                   ".decks[0].voice=null"
+t2 v2_voice_id_not_string 1 "voice: expected string"          ".decks[0].voice=5"
+t2 v2_nested_mismatch    1 "does not match the document"     "$C0.specVersion=1"
+# Version 1 files must keep validating exactly as before.
+t  v1_still_valid         0 "Spec version: 1"                 .
+
 echo '{oops' | mk bad_json;              expect bad_json 1 "not valid JSON"
 echo '{}' | F=other.json mk no_manifest; expect no_manifest 1 "no manifest.json"
 echo hello >"$T/not_zip.lexideck";       expect not_zip 1 "not a readable ZIP"

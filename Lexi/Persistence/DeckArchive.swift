@@ -11,6 +11,13 @@ import ZIPFoundation
 /// Reads and writes the `.lexideck` container. All ZIPFoundation usage is isolated
 /// here so the rest of the app only ever deals in `LexiDeckExportDocument`.
 enum DeckArchive {
+    /// Unpacks a zip file (such as a voice model) into `destination`, which is
+    /// created if needed. Entries that would land outside it are refused.
+    nonisolated static func unzip(_ archiveURL: URL, to destination: URL) throws {
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        try FileManager.default.unzipItem(at: archiveURL, to: destination)
+    }
+
     /// `nonisolated` so `makeZipData`'s `@concurrent` body can read it
     /// without hopping back to the main actor.
     private nonisolated static let manifestEntryPath = "manifest.json"

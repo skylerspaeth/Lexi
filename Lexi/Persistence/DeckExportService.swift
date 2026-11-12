@@ -53,7 +53,8 @@ enum DeckExportService {
                     kind: .audio,
                     fileName: fileName,
                     mimeType: asset.mimeType,
-                    durationSeconds: asset.durationSeconds
+                    durationSeconds: asset.durationSeconds,
+                    isGenerated: asset.isGenerated
                 ))
                 assetFiles[fileName] = data
             }
@@ -89,7 +90,9 @@ enum DeckExportService {
             labelSlots: deck.labelSlots,
             createdAt: deck.createdAt,
             updatedAt: deck.updatedAt,
-            cards: exportedCards
+            cards: exportedCards,
+            voiceLanguage: deck.voiceLanguageCode,
+            voice: deck.voiceID
         )
 
         let document = LexiDeckExportDocument(includesProgress: includeProgress, decks: [exportedDeck])

@@ -14,7 +14,7 @@ enum DeckImportService {
     }
 
     static func validate(_ document: LexiDeckExportDocument) throws {
-        guard document.specVersion == lexiExportSpecVersion else {
+        guard (lexiOldestSupportedExportSpecVersion...lexiExportSpecVersion).contains(document.specVersion) else {
             throw DeckImportError.unsupportedSpecVersion(found: document.specVersion)
         }
         guard !document.decks.isEmpty else {
@@ -32,10 +32,21 @@ enum DeckImportService {
         archiveData: Data? = nil,
         in context: ModelContext
     ) throws -> Deck {
+        // A language this build has no voice for would leave generating audio
+        // stuck on a deck setting nobody can change to it, and a voice that
+        // doesn't speak the deck's language falls back to the default one.
+        let voiceLanguage = exportedDeck.voiceLanguage.flatMap { VoicePack.languages.contains($0) ? $0 : nil }
+        let voice = voiceLanguage.flatMap { language in
+            exportedDeck.voice.flatMap { id in
+                VoicePack.voices(forLanguage: language).contains { $0.id == id } ? id : nil
+            }
+        }
         let deck = Deck(
             name: LexiDataService.sanitizedName(name, fallback: AppStrings.localized("decks.defaultName")),
             emoji: LexiDataService.sanitizedEmoji(emoji),
-            labelSlots: exportedDeck.labelSlots
+            labelSlots: exportedDeck.labelSlots,
+            voiceLanguageCode: voiceLanguage,
+            voiceID: voice
         )
         context.insert(deck)
 
@@ -123,7 +134,8 @@ enum DeckImportService {
             kind: .audio,
             data: data,
             mimeType: exportedAsset.mimeType ?? StagedAudioClip.mimeType,
-            durationSeconds: exportedAsset.durationSeconds
+            durationSeconds: exportedAsset.durationSeconds,
+            isGenerated: exportedAsset.isGenerated ?? false
         )
         context.insert(asset)
     }

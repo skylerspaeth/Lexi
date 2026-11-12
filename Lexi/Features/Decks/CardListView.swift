@@ -427,7 +427,10 @@ struct CardDetailView: View {
                     draft: $mediaDraft,
                     hasExistingAudio: existingAudioAsset != nil,
                     existingAudioDuration: existingAudioAsset?.durationSeconds,
+                    existingAudioIsGenerated: existingAudioAsset?.isGenerated ?? false,
                     isEditable: isEditing,
+                    speechOptions: .cardFields(front: frontText, back: backText, note: noteText),
+                    voice: card.deck?.voicePack,
                     loadExistingAudioData: { existingAudioAsset?.data },
                     editor: audioEditor
                 )
