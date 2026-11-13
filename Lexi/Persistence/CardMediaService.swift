@@ -76,7 +76,8 @@ enum CardMediaService {
                 data: data,
                 originalFileName: clip.originalFileName,
                 mimeType: StagedAudioClip.mimeType,
-                durationSeconds: clip.duration
+                durationSeconds: clip.duration,
+                isGenerated: clip.isGenerated
             )
             context.insert(asset)
         }

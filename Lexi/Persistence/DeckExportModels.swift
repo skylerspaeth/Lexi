@@ -8,7 +8,10 @@
 import Foundation
 import UniformTypeIdentifiers
 
-nonisolated let lexiExportSpecVersion = 1
+/// Version 2 added `ExportedCardAsset.isGenerated`, `ExportedDeck.voiceLanguage` and `ExportedDeck.voice`. The importer still accepts
+/// every version back to 1 (`lexiOldestSupportedExportSpecVersion`).
+nonisolated let lexiExportSpecVersion = 2
+nonisolated let lexiOldestSupportedExportSpecVersion = 1
 
 nonisolated struct LexiDeckExportDocument: Codable {
     var specVersion: Int
@@ -33,6 +36,12 @@ nonisolated struct ExportedDeck: Codable {
     var createdAt: Date
     var updatedAt: Date
     var cards: [ExportedCard]
+    /// The language whose voice generates this deck's audio (a base code
+    /// like "ru"), if the deck has one set (spec version 2).
+    var voiceLanguage: String?
+    /// Which of that language's voices the deck uses (a voice ID like
+    /// "vits-piper-ru_RU-denis-medium"), if it chose one (spec version 2).
+    var voice: String?
 
     init(
         id: UUID,
@@ -41,7 +50,9 @@ nonisolated struct ExportedDeck: Codable {
         labelSlots: [LabelSlot],
         createdAt: Date,
         updatedAt: Date,
-        cards: [ExportedCard]
+        cards: [ExportedCard],
+        voiceLanguage: String? = nil,
+        voice: String? = nil
     ) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
@@ -51,6 +62,8 @@ nonisolated struct ExportedDeck: Codable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.cards = cards
+        self.voiceLanguage = voiceLanguage
+        self.voice = voice
     }
 }
 
@@ -120,14 +133,26 @@ nonisolated struct ExportedCardAsset: Codable, Sendable {
     /// this, an imported clip's duration reads as unknown until something
     /// plays it and measures it fresh.
     var durationSeconds: Double?
+    /// Whether the app synthesized this clip rather than a person recording
+    /// or supplying it (spec version 2). Absent in version 1 files, which
+    /// only ever held human-made audio.
+    var isGenerated: Bool?
 
-    init(id: UUID, kind: CardAssetKind, fileName: String, mimeType: String?, durationSeconds: Double? = nil) {
+    init(
+        id: UUID,
+        kind: CardAssetKind,
+        fileName: String,
+        mimeType: String?,
+        durationSeconds: Double? = nil,
+        isGenerated: Bool? = nil
+    ) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
         self.kind = kind
         self.fileName = fileName
         self.mimeType = mimeType
         self.durationSeconds = durationSeconds
+        self.isGenerated = isGenerated
     }
 }
 

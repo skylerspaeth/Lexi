@@ -30,10 +30,20 @@ enum LexiDataService {
     }
 
     @discardableResult
-    static func createDeck(name: String, emoji: String, in context: ModelContext) throws -> Deck {
+    static func createDeck(
+        name: String,
+        emoji: String,
+        voiceLanguageCode: String? = nil,
+        voiceID: String? = nil,
+        in context: ModelContext
+    ) throws -> Deck {
         let deck = Deck(
             name: sanitizedName(name, fallback: AppStrings.localized("decks.defaultName")),
-            emoji: sanitizedEmoji(emoji)
+            emoji: sanitizedEmoji(emoji),
+            voiceLanguageCode: voiceLanguageCode,
+            voiceID: voiceLanguageCode.flatMap { language in
+                VoicePack.voices(forLanguage: language).contains { $0.id == voiceID } ? voiceID : nil
+            }
         )
         context.insert(deck)
 
@@ -46,6 +56,19 @@ enum LexiDataService {
     static func renameDeck(_ deck: Deck, name: String, emoji: String, in context: ModelContext) throws {
         deck.name = sanitizedName(name, fallback: deck.name)
         deck.emoji = sanitizedEmoji(emoji)
+        deck.updatedAt = Date()
+        try context.save()
+    }
+
+    /// Sets the deck's voice. A nil `voiceID` means the language's default.
+    static func setVoice(languageCode: String?, voiceID: String?, for deck: Deck, in context: ModelContext) throws {
+        // A voice only counts if it speaks the language it is set with.
+        let voiceID = languageCode.flatMap { language in
+            VoicePack.voices(forLanguage: language).contains { $0.id == voiceID } ? voiceID : nil
+        }
+        guard deck.voiceLanguageCode != languageCode || deck.voiceID != voiceID else { return }
+        deck.voiceLanguageCode = languageCode
+        deck.voiceID = voiceID
         deck.updatedAt = Date()
         try context.save()
     }

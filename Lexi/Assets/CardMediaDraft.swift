@@ -32,4 +32,7 @@ struct StagedAudioClip {
     let fileURL: URL
     let duration: TimeInterval
     let originalFileName: String?
+    /// Whether the clip was synthesized by the app rather than recorded or
+    /// picked by the user.
+    var isGenerated = false
 }

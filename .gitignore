@@ -63,3 +63,8 @@ fastlane/test_output
 
 # Custom stuff
 Lexi/BuildNumber.xcconfig
+
+# Python (scripts/)
+__pycache__/
+*.pyc
+.venv/

@@ -38,6 +38,13 @@ final class CardAudioEditor {
     let playback = AudioPlaybackService()
     var isShowingFileImporter = false
     var isConfirmingRemoval = false
+    /// Whether the "generate audio" sheet is up, and the card text it offers
+    /// to say. The card form passes its fields in when the sheet is opened.
+    var isShowingGenerator = false
+    private(set) var generatorOptions: [SpeechTextOption] = []
+    private(set) var generatorVoice: VoicePack?
+    /// Shown instead of the sheet when the card's deck has no voice language.
+    var isShowingVoiceRequiredAlert = false
     var alert: Alert?
     private(set) var isProcessing = false
 
@@ -51,6 +58,9 @@ final class CardAudioEditor {
     /// untouched selection commits it rather than leaving the card alone.
     private var workingIsNewRecording = false
     private var workingOriginalFileName: String?
+    /// Whether the clip being worked on was synthesized, carried through to
+    /// the clip that gets committed.
+    private var workingIsGenerated = false
 
     /// Applies a change to the card's staged audio. Set by
     /// `cardAudioEditor(_:draft:)`.
@@ -85,6 +95,24 @@ final class CardAudioEditor {
         } else if let data {
             playback.play(data, id: clipID)
         }
+    }
+
+    // MARK: - Generating
+
+    /// Opens the generate sheet, speaking in the deck's voice. A deck with
+    /// none gets an alert pointing at deck settings instead.
+    func showGenerator(offering options: [SpeechTextOption], voice: VoicePack?) {
+        guard stage == .idle else { return }
+        dismissKeyboard()
+        playback.stop()
+
+        guard let voice else {
+            isShowingVoiceRequiredAlert = true
+            return
+        }
+        generatorOptions = options
+        generatorVoice = voice
+        isShowingGenerator = true
     }
 
     // MARK: - Recording
@@ -175,7 +203,7 @@ final class CardAudioEditor {
     // MARK: - Trimming
 
     /// Opens an existing clip's bytes for trimming, on a temp copy.
-    func beginTrimming(data: Data, duration: TimeInterval?, originalFileName: String?) {
+    func beginTrimming(data: Data, duration: TimeInterval?, originalFileName: String?, isGenerated: Bool = false) {
         guard stage == .idle else { return }
         dismissKeyboard()
         playback.stop()
@@ -184,7 +212,31 @@ final class CardAudioEditor {
         guard (try? data.write(to: url)) != nil else { return }
 
         let length = duration ?? 0
-        startWorking(url: url, duration: length, isOwnFormat: true, originalFileName: originalFileName, selection: 0...length)
+        startWorking(
+            url: url,
+            duration: length,
+            isOwnFormat: true,
+            originalFileName: originalFileName,
+            selection: 0...length,
+            isGenerated: isGenerated
+        )
+    }
+
+    /// Opens freshly synthesized speech (a temp file in any format the
+    /// system can play) in the same trim step a recording gets. Replaces
+    /// whatever was being worked on, so generating again swaps the take.
+    func beginGenerated(url: URL, duration: TimeInterval) {
+        playback.stop()
+        discardWorking()
+        startWorking(
+            url: url,
+            duration: duration,
+            // Not our stored format, so saving always encodes it to one.
+            isOwnFormat: false,
+            originalFileName: nil,
+            selection: 0...min(duration, AudioClipLimits.maxDuration),
+            isGenerated: true
+        )
     }
 
     private func startWorking(
@@ -193,8 +245,10 @@ final class CardAudioEditor {
         isOwnFormat: Bool,
         originalFileName: String?,
         selection: ClosedRange<TimeInterval>,
-        isNewRecording: Bool = false
+        isNewRecording: Bool = false,
+        isGenerated: Bool = false
     ) {
+        workingIsGenerated = isGenerated
         workingIsNewRecording = isNewRecording
         workingURL = url
         workingDuration = duration
@@ -240,6 +294,7 @@ final class CardAudioEditor {
         playback.stop()
 
         let name = workingOriginalFileName
+        let isGenerated = workingIsGenerated
 
         guard !workingIsOwnFormat || canTrim else {
             if workingIsNewRecording {
@@ -259,10 +314,15 @@ final class CardAudioEditor {
         Task {
             defer { isProcessing = false }
             do {
-                let result = try await AudioClipProcessor.trim(sourceURL: url, range: range)
+                let result = try await AudioClipProcessor.trim(sourceURL: url, range: range, lossless: isGenerated)
                 try? FileManager.default.removeItem(at: url)
                 clearWorking(deleteFile: false)
-                commit(.replaced(StagedAudioClip(fileURL: result.url, duration: result.duration, originalFileName: name)))
+                commit(.replaced(StagedAudioClip(
+                    fileURL: result.url,
+                    duration: result.duration,
+                    originalFileName: name,
+                    isGenerated: isGenerated
+                )))
             } catch {
                 alert = .processingFailed
             }
@@ -306,6 +366,7 @@ final class CardAudioEditor {
         }
         workingURL = nil
         workingDuration = 0
+        workingIsGenerated = false
         waveformBins = []
         selection = 0...0
         if stage == .trimming { stage = .idle }

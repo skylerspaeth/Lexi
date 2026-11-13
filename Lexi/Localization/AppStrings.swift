@@ -47,6 +47,42 @@ nonisolated enum AppStrings {
         String(format: localized("stat.thousands.short"), formattedNumber)
     }
 
+    /// Tells the user up front that a deck's voice is downloaded once.
+    static func generateVoiceDownloadFooter(size: String) -> String {
+        String(format: localized("generate.voice.download.footer"), size)
+    }
+
+    /// A voice model's name in Settings: its language and the voice's own
+    /// name. A whole pattern, since the order and punctuation vary by language.
+    static func voiceModelName(language: String, speaker: String) -> String {
+        String(format: localized("voiceModels.name"), language, speaker)
+    }
+
+    static let voiceModelsTitle: LocalizedStringKey = "voiceModels.title"
+    static let voiceModelsFooter: LocalizedStringKey = "voiceModels.footer"
+    static let voiceModelsEmptyTitle: LocalizedStringKey = "voiceModels.empty"
+    static let voiceModelsUnusedTitle: LocalizedStringKey = "voiceModels.unused"
+    static let voiceModelsSizeTitle: LocalizedStringKey = "voiceModels.size"
+    static let voiceModelsLicenseTitle: LocalizedStringKey = "voiceModels.license"
+    static let deckVoiceSampleFooter: LocalizedStringKey = "decks.voice.sample.footer"
+    static let deckVoiceStateDownloaded: LocalizedStringKey = "decks.voice.state.downloaded"
+    static let deckVoiceStateDeleted: LocalizedStringKey = "decks.voice.state.deleted"
+    static let deckVoiceStateDownloading: LocalizedStringKey = "decks.voice.state.downloading"
+    static let deckVoiceStateFailed: LocalizedStringKey = "decks.voice.state.failed"
+    static let deckVoiceStateRetry: LocalizedStringKey = "decks.voice.state.retry"
+    static let deckVoiceStateWaiting: LocalizedStringKey = "decks.voice.state.waiting"
+    static let deckVoicePlaySampleTitle: LocalizedStringKey = "decks.voice.sample.play"
+    static let deckVoiceStopSampleTitle: LocalizedStringKey = "decks.voice.sample.stop"
+
+    /// A voice's name followed by its gender in parentheses: "Michael (Male)".
+    /// The gender word agrees with "voice" (masculine in Russian), and the
+    /// whole pattern is localized since punctuation and order can vary.
+    static func voiceName(speaker: String, gender: VoicePack.Gender) -> String {
+        let word = localized(gender == .male ? "decks.voice.gender.male" : "decks.voice.gender.female")
+        return String(format: localized("decks.voice.name"), speaker, word)
+    }
+    static let generateVoiceRetryTitle: LocalizedStringKey = "generate.voice.retry"
+
     /// Names the deck the deck-specific stats describe. A whole sentence with
     /// a positional placeholder, since word order varies by language.
     static func statsDeckFooter(deckName: String) -> String {
@@ -178,6 +214,28 @@ nonisolated enum AppStrings {
     static let addStatEmptyTitle: LocalizedStringKey = "home.addStat.empty"
     static let addStatAccessibility: LocalizedStringKey = "accessibility.addStat"
 
+    static let audioGenerateTitle: LocalizedStringKey = "media.audioGenerate.title"
+    static let generateAudioTitle: LocalizedStringKey = "generate.title"
+    static let generateTextToSayTitle: LocalizedStringKey = "generate.textToSay.title"
+    static let generateTextPrompt: LocalizedStringKey = "generate.textToSay.prompt"
+    static let generateSourceTitle: LocalizedStringKey = "generate.source.title"
+    static let generateSourceCustomTitle: LocalizedStringKey = "generate.source.custom"
+    static let generateTextPromptNoSources: LocalizedStringKey = "generate.textToSay.promptEmpty"
+    static let generateVoiceRequiredTitle: LocalizedStringKey = "generate.voiceRequired.title"
+    static let generateVoiceRequiredMessage: LocalizedStringKey = "generate.voiceRequired.message"
+    static let deckVoiceSectionTitle: LocalizedStringKey = "decks.voice.title"
+    static let deckVoiceLanguageTitle: LocalizedStringKey = "decks.voice.language"
+    static let deckVoiceNoneTitle: LocalizedStringKey = "decks.voice.none"
+    static let deckVoiceFooter: LocalizedStringKey = "decks.voice.footer"
+    static let generateSpeedTitle: LocalizedStringKey = "generate.speed.title"
+    static let generatePauseTitle: LocalizedStringKey = "generate.pause.title"
+    static let generatePauseFooter: LocalizedStringKey = "generate.pause.footer"
+    static let generateActionTitle: LocalizedStringKey = "generate.action"
+    static let generateAgainTitle: LocalizedStringKey = "generate.again"
+    static let generateResultTitle: LocalizedStringKey = "generate.result.title"
+    static let generateUnpackingTitle: LocalizedStringKey = "generate.voice.unpacking"
+    static let generateDownloadError: LocalizedStringKey = "generate.error.download"
+    static let generateSynthesisError: LocalizedStringKey = "generate.error.synthesis"
     static let mediaSectionTitle: LocalizedStringKey = "media.section.title"
     static let mediaVoiceTitle: LocalizedStringKey = "media.voice.title"
     static let mediaPhotoTitle: LocalizedStringKey = "media.photo.title"

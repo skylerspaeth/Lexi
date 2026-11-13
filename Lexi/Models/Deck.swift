@@ -24,6 +24,14 @@ final class Deck {
     /// (switching decks isn't an edit of the deck). Optional so stores that
     /// predate it migrate without a value.
     var lastActiveAt: Date?
+    /// The language (a base code like "ru") whose neural voice is used to
+    /// generate audio for this deck's cards. Optional: with none chosen,
+    /// generating audio asks the user to pick one in the deck's settings.
+    var voiceLanguageCode: String?
+    /// Which of that language's voices to use (a `VoicePack.id`). Nil means
+    /// none chosen yet, which is the same as having the language's only voice
+    /// when it has just one.
+    var voiceID: String?
 
     init(
         id: UUID = UUID(),
@@ -33,7 +41,9 @@ final class Deck {
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         deletedAt: Date? = nil,
-        lastActiveAt: Date? = nil
+        lastActiveAt: Date? = nil,
+        voiceLanguageCode: String? = nil,
+        voiceID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -43,6 +53,14 @@ final class Deck {
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt
         self.lastActiveAt = lastActiveAt
+        self.voiceLanguageCode = voiceLanguageCode
+        self.voiceID = voiceID
+    }
+
+    /// The voice generated audio is spoken in, if the deck has a voice
+    /// language the app has a voice for.
+    var voicePack: VoicePack? {
+        VoicePack.resolve(languageCode: voiceLanguageCode, voiceID: voiceID)
     }
 
     var labelSlots: [LabelSlot] {

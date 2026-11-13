@@ -34,6 +34,31 @@ struct CardMediaServiceTests {
         #expect(asset.deletedAt == nil)
     }
 
+    @Test func generatedClipsAreMarkedAndRecordedOnesAreNot() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Russian", emoji: "🇷🇺", in: context)
+
+        var generatedClip = try makeStagedClip(bytes: 512)
+        generatedClip.isGenerated = true
+        let generatedCard = try LexiDataService.createCard(
+            front: "привет",
+            back: "hello",
+            media: CardMediaDraft(audio: .replaced(generatedClip)),
+            deck: deck,
+            in: context
+        )
+        let recordedCard = try LexiDataService.createCard(
+            front: "пока",
+            back: "bye",
+            media: CardMediaDraft(audio: .replaced(try makeStagedClip(bytes: 512))),
+            deck: deck,
+            in: context
+        )
+
+        #expect(try CardMediaService.activeAudio(for: generatedCard.id, in: context)?.isGenerated == true)
+        #expect(try CardMediaService.activeAudio(for: recordedCard.id, in: context)?.isGenerated == false)
+    }
+
     @Test func replacingAudioTombstonesThePreviousAssetAndFreesItsBytes() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)

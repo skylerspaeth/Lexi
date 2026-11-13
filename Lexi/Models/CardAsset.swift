@@ -29,6 +29,10 @@ final class CardAsset {
     var mimeType: String?
     /// Audio only, for now.
     var durationSeconds: Double?
+    /// Whether the app synthesized this clip rather than a person recording
+    /// or supplying it. It is the only difference between the two kinds, so
+    /// cards can be told apart by which they have.
+    var isGenerated: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
     var deletedAt: Date?
@@ -42,6 +46,7 @@ final class CardAsset {
         originalFileName: String? = nil,
         mimeType: String? = nil,
         durationSeconds: Double? = nil,
+        isGenerated: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         deletedAt: Date? = nil
@@ -54,6 +59,7 @@ final class CardAsset {
         self.originalFileName = originalFileName
         self.mimeType = mimeType
         self.durationSeconds = durationSeconds
+        self.isGenerated = isGenerated
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt

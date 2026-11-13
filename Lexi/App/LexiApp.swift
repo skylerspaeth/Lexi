@@ -7,9 +7,25 @@
 
 import SwiftUI
 import SwiftData
+import UIKit
+
+/// Voice downloads run on a background session. When the system relaunches the
+/// app because one finished, it hands over a completion handler here, and the
+/// store has to exist by then to hear about the result.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        VoicePackStore.shared.setBackgroundCompletion(completionHandler)
+    }
+}
 
 @main
 struct LexiApp: App {
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
     var sharedModelContainer: ModelContainer = {
         do {
             return try LexiModelContainer.make()
