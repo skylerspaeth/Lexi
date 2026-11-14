@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import SherpaOnnx
+import SherpaOnnxShared
 
 nonisolated enum PiperEngineError: LocalizedError {
     case missingFile(String)

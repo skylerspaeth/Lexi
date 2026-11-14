@@ -662,7 +662,7 @@
 		7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5A9C3E7120B84D6F8E1A4C25 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
-			productName = "sherpa-onnx";
+			productName = "sherpa-onnx-shared";
 		};
 		8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
