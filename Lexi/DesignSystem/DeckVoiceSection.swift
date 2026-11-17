@@ -39,9 +39,8 @@ struct DeckVoiceSection: View {
                     previousVoiceID = nil
                     languageCode = newValue
                     voiceID = nil
-                    // Only a language with a single voice starts downloading
-                    // on its own; otherwise nothing is fetched until a voice
-                    // is tapped. A model that is already held stays, since
+                    // The language's default voice starts downloading at once
+                    // (until the user picks another). A model that is already held stays, since
                     // the new language's voices may share it (all of
                     // Supertonic's do) and dropping it would delete it and
                     // download it again.
@@ -67,12 +66,7 @@ struct DeckVoiceSection: View {
         } header: {
             Text(AppStrings.deckVoiceSectionTitle)
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(AppStrings.deckVoiceFooter)
-                if languageCode != nil {
-                    Text(AppStrings.deckVoiceSampleFooter)
-                }
-            }
+            Text(AppStrings.deckVoiceFooter)
         }
     }
 
@@ -119,10 +113,10 @@ struct DeckVoiceSection: View {
         }
     }
 
-    /// Region (when the language has voices from several), license and the
-    /// size of the download.
+    /// Region (when the language has voices from several) and the size of the
+    /// download. The license is shown in Settings → Voice Models.
     private func details(of pack: VoicePack) -> String {
-        [pack.detail, pack.sourceAndLicense, pack.downloadBytes.formatted(.byteCount(style: .file))]
+        [pack.detail, pack.downloadBytes.formatted(.byteCount(style: .file))]
             .compactMap { $0 }
             .joined(separator: " · ")
     }

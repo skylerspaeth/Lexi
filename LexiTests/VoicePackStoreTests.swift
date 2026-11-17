@@ -61,16 +61,16 @@ struct VoicePackStoreTests {
 
         let ids = VoicePackStore.requiredPacks(for: decks).map(\.id)
 
-        // A language with several voices needs none until one is chosen; a
-        // voice for another language is ignored.
+        // A deck that hasn't chosen needs its language's default voice (the
+        // same Supertonic model here); a voice for another language is ignored.
         #expect(ids == [rdh, VoicePack.defaultPack(forLanguage: "no")!.id])
     }
 
-    @Test func aLanguageWithOneVoiceUsesItWithoutAChoice() {
-        #expect(VoicePack.defaultPack(forLanguage: "nl") == nil)
+    @Test func aLanguageUsesItsFirstVoiceWithoutAChoice() {
+        #expect(VoicePack.defaultPack(forLanguage: "nl")?.id == VoicePack.voices(forLanguage: "nl").first?.id)
         #expect(VoicePack.defaultPack(forLanguage: "no")?.id == "vits-piper-no_NO-talesyntese-medium")
         #expect(Deck(name: "Norwegian", emoji: "🇳🇴", voiceLanguageCode: "no").voicePack != nil)
-        #expect(Deck(name: "Dutch", emoji: "🇳🇱", voiceLanguageCode: "nl").voicePack == nil)
+        #expect(Deck(name: "Dutch", emoji: "🇳🇱", voiceLanguageCode: "nl").voicePack != nil)
     }
 
     @Test func everyVoiceIsUniqueSizedAndShipsASample() {
