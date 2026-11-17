@@ -20,12 +20,7 @@ struct WaveformViewTests {
         // 300 quiet samples followed by 40 loud ones, in a 300pt-wide view
         // that only fits 75 bars.
         let bins = [Float](repeating: 0, count: 300) + [Float](repeating: 1, count: 40)
-        let view = WaveformView(bins: bins, color: .white, scrollsToLatest: true)
-            .frame(width: 300, height: 40)
-
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 1
-        let image = try #require(renderer.cgImage)
+        let image = try render(bins: bins)
 
         // A loud bar spans the full height, so the very top row is lit
         // somewhere; quiet bars only cover the middle two pixels.
@@ -33,14 +28,30 @@ struct WaveformViewTests {
     }
 
     @Test func aLiveWaveformWithFewSamplesStillDraws() throws {
-        let view = WaveformView(bins: [Float](repeating: 1, count: 10), color: .white, scrollsToLatest: true)
-            .frame(width: 300, height: 40)
-
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 1
-        let image = try #require(renderer.cgImage)
+        let image = try render(bins: [Float](repeating: 1, count: 10))
 
         #expect(rowHasInk(atY: 2, in: image))
+    }
+
+    /// Renders a live waveform in a 300x40pt view. `ImageRenderer` sometimes
+    /// returns an empty frame for a `Canvas` that hasn't drawn yet (seen only
+    /// while the whole suite runs), so an empty frame is rendered again. A view
+    /// that really draws nothing stays empty on every attempt and still fails.
+    private func render(bins: [Float]) throws -> CGImage {
+        let view = WaveformView(bins: bins, color: .white, scrollsToLatest: true)
+            .frame(width: 300, height: 40)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+
+        var image = try #require(renderer.cgImage)
+        for _ in 0..<5 where !hasInk(in: image) {
+            image = try #require(renderer.cgImage)
+        }
+        return image
+    }
+
+    private func hasInk(in image: CGImage) -> Bool {
+        (0..<image.height).contains { rowHasInk(atY: $0, in: image) }
     }
 
     private func rowHasInk(atY y: Int, in image: CGImage) -> Bool {

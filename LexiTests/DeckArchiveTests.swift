@@ -162,14 +162,15 @@ struct DeckArchiveTests {
         #expect(imported.voiceID == rdh)
         #expect(imported.voicePack?.id == rdh)
 
-        // A voice for some other language is dropped, so the deck has to choose again.
+        // A voice for some other language is dropped, so the deck falls back to
+        // the language's default voice until it chooses again.
         var mismatched = bundle.document.decks[0]
         mismatched.voice = "vits-piper-no_NO-talesyntese-medium"
         let fallback = try DeckImportService.importDeck(
             from: mismatched, name: "Dutch", emoji: "🇳🇱", includeProgress: false, in: try makeContext()
         )
         #expect(fallback.voiceID == nil)
-        #expect(fallback.voicePack == nil)
+        #expect(fallback.voicePack?.id == VoicePack.defaultPack(forLanguage: "nl")?.id)
     }
 
     @Test func importingALanguageWithNoVoiceLeavesTheDeckWithoutOne() throws {

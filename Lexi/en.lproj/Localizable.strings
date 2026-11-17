@@ -87,6 +87,7 @@
 "home.timeWeek.title" = "Spent This Week";
 "home.timeAllTime.title" = "Spent All-Time";
 
+"practice.nextCard" = "Next card in %@";
 "practice.empty.title" = "Nothing to Practice";
 "practice.showAnswer.title" = "Show Answer";
 "practice.noAnswer.title" = "No answer";
@@ -119,6 +120,8 @@
 "settings.showFrontTextOnBack.footer" = "Shows the word/phrase above the answer when you flip the card to its back side.";
 "settings.autoPlayAudio.title" = "Auto-Play Audio";
 "settings.autoPlayAudio.footer" = "Plays a card's recording automatically whenever its front is shown during practice. Plays even if your phone is set to silent, like video or music playback.";
+"settings.dayStartHour.title" = "Next Day Starts At";
+"settings.dayStartHour.footer" = "Reviews before this time still count as the previous day. Pick a time you're usually asleep, so a late-night session is rarely split in two.";
 "settings.cardFontSize.title" = "Card Text Size";
 "settings.cardFontSize.footer.primary" = "Primary text is used on the front of the card and the main definition on the back.";
 "settings.cardFontSize.footer.secondary" = "Secondary text is the card's additional notes and the repeated front word (if enabled).";

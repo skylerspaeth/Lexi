@@ -89,15 +89,18 @@ struct VoicePackStoreTests {
         }
     }
 
-    @Test func decksUsingAPackExcludeDeletedAndOtherLanguages() {
+    @Test func decksUsingAPackAreMatchedByModelAndExcludeDeleted() {
         let pack = VoicePack.voices(forLanguage: "nl")[0]
         let dutch = Deck(name: "Dutch", emoji: "🇳🇱", voiceLanguageCode: "nl", voiceID: pack.id)
         let deleted = Deck(name: "Old Dutch", emoji: "🇳🇱", deletedAt: Date(), voiceLanguageCode: "nl", voiceID: pack.id)
+        // Supertonic is one model for all its languages, so German needs it too.
         let german = Deck(name: "German", emoji: "🇩🇪", voiceLanguageCode: "de")
+        // Norwegian is a different model, so it doesn't.
+        let norwegian = Deck(name: "Norwegian", emoji: "🇳🇴", voiceLanguageCode: "no")
 
-        let using = VoicePackStore.decks(using: pack, in: [dutch, deleted, german])
+        let using = VoicePackStore.decks(using: pack, in: [dutch, deleted, german, norwegian])
 
-        #expect(using.map(\.name) == ["Dutch"])
+        #expect(using.map(\.name) == ["Dutch", "German"])
     }
 
     @Test func reconcileDeletesPacksNoDeckNeeds() throws {

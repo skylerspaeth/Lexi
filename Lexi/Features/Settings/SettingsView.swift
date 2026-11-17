@@ -31,6 +31,16 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker(AppStrings.dayStartHourTitle, selection: dayStartHourBinding) {
+                    ForEach(0..<24, id: \.self) { hour in
+                        Text(Self.hourLabel(hour)).tag(hour)
+                    }
+                }
+            } footer: {
+                Text(AppStrings.dayStartHourFooter)
+            }
+
+            Section {
                 CardFontSizeSlider(
                     title: AppStrings.primaryCardFontSizeTitle,
                     value: primaryFontSizeBinding,
@@ -99,6 +109,20 @@ struct SettingsView: View {
         } set: { isEnabled in
             try? LexiDataService.setAutoPlaysAudio(isEnabled, in: modelContext)
         }
+    }
+
+    private var dayStartHourBinding: Binding<Int> {
+        Binding {
+            currentSettings?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+        } set: { hour in
+            try? LexiDataService.setDayStartHour(hour, in: modelContext)
+        }
+    }
+
+    /// "4:00 AM" or "04:00", per the user's locale.
+    private static func hourLabel(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     private var primaryFontSizeBinding: Binding<Double> {

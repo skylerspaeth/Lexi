@@ -17,7 +17,7 @@ enum ReviewSessionService {
         rating: ReviewRating,
         reviewedAt: Date = Date(),
         duration: TimeInterval = 0,
-        scheduler: SpacedRepetitionScheduler = FSRSSchedulerService(),
+        scheduler: SpacedRepetitionScheduler? = nil,
         in context: ModelContext
     ) throws -> ReviewEvent {
         let state = try reviewState ?? existingReviewState(
@@ -31,6 +31,9 @@ enum ReviewSessionService {
             cardID: card.id,
             currentState: state.snapshot,
             reviewedAt: reviewedAt
+        )
+        let scheduler = try scheduler ?? FSRSSchedulerService(
+            dayStartHour: LexiDataService.settings(in: context).dayStartHour
         )
         let result = try scheduler.scheduleReview(input: input, rating: rating)
         let event = ReviewEvent(draft: result.eventDraft)

@@ -166,6 +166,13 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setDayStartHour(_ hour: Int, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.dayStartHour = min(max(hour, 0), 23)
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
     static func setPrimaryCardFontSize(_ size: Double, in context: ModelContext) throws {
         let settings = try settings(in: context)
         settings.primaryCardFontSize = size

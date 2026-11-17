@@ -3,5 +3,6 @@
   - If it is, then a couple more options should pop up, like the voice generation ones, and an option for a new feature:
     - For languages that support it (like Russian and I assume other Cyrillic-alphabet languages), there should be a feature which substitutes a capitalized letter for the lowercase character with an accent mark on it in the card field new/edit screens
     - If this switch is on, the keyboard should probably default to lowercase while entering text in this fields
+- When writing the README, document how to update the swift-fsrs dependency (it is pinned to "Up to Next Major from 6.0.0"): File → Packages → Update to Latest Package Versions in Xcode, run `SchedulingTests` (the golden sequences catch any behavior change), commit `Package.resolved`; a new major version needs the rule changed in Package Dependencies and probably edits to `FSRSScheduler.swift`.
 - When writing the README, list which languages come from which voice model (Piper, Kokoro, Supertonic), since the deck voice picker no longer shows the model name.
 - Ask a Norwegian speaker whether the Norwegian voice (Piper `talesyntese`, trained on Bokmål) reads Nynorsk text (e.g. "eg", "ikkje", "kva") correctly. If it does, drop the "(Bokmål)" qualifier from the language name (`variantLanguages` in `VoicePack.swift`).

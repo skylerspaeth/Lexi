@@ -143,6 +143,10 @@ nonisolated enum AppStrings {
     static let addWordBackSectionTitle: LocalizedStringKey = "addWord.section.back"
     static let meaningFieldTitle: LocalizedStringKey = "addWord.field.meaning"
     static let contextFieldPrompt: LocalizedStringKey = "addWord.back.context.prompt"
+    /// "Next card in 10m": the interval comes from `ReviewIntervalFormatter`.
+    static func practiceNextCard(in interval: String) -> String {
+        String(format: localized("practice.nextCard"), interval)
+    }
     static let practiceEmptyTitle: LocalizedStringKey = "practice.empty.title"
     static let showAnswerTitle: LocalizedStringKey = "practice.showAnswer.title"
     static let noAnswerTitle: LocalizedStringKey = "practice.noAnswer.title"
@@ -163,6 +167,8 @@ nonisolated enum AppStrings {
     static let showFrontTextOnBackFooter: LocalizedStringKey = "settings.showFrontTextOnBack.footer"
     static let autoPlayAudioTitle: LocalizedStringKey = "settings.autoPlayAudio.title"
     static let autoPlayAudioFooter: LocalizedStringKey = "settings.autoPlayAudio.footer"
+    static let dayStartHourTitle: LocalizedStringKey = "settings.dayStartHour.title"
+    static let dayStartHourFooter: LocalizedStringKey = "settings.dayStartHour.footer"
     static let cardFontSizeTitle: LocalizedStringKey = "settings.cardFontSize.title"
     static let cardFontSizePrimaryFooter: LocalizedStringKey = "settings.cardFontSize.footer.primary"
     static let cardFontSizeSecondaryFooter: LocalizedStringKey = "settings.cardFontSize.footer.secondary"
