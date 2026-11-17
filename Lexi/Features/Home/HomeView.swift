@@ -94,8 +94,10 @@ struct HomeView: View {
                 }
             }
             .manageDecksDestination(for: .home, navigation: navigation)
-            .navigationDestination(item: $statsDestination) { destination in
-                StatsView(highlightedKind: destination.highlightedKind)
+            .sheet(item: $statsDestination) { destination in
+                NavigationStack {
+                    StatsView(highlightedKind: destination.highlightedKind)
+                }
             }
             .sheet(isPresented: $isShowingAddStatSheet) {
                 AddStatTileSheet(availableItems: availableStatItems(now: .now)) { kind in

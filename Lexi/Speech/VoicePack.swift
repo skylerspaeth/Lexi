@@ -54,12 +54,6 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
         URL(string: "\(Self.mirrorBaseURL)/\(modelID).zip")!
     }
 
-    /// Whether the voice's model holds several voices, so its name in
-    /// Settings is the model's rather than one voice's.
-    var isSharedModel: Bool {
-        if case .piper = family { false } else { true }
-    }
-
     /// The kind of model, as it is called by its makers: a proper name, so it
     /// is never translated.
     var modelName: String {
@@ -68,12 +62,6 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
         case .kokoro: "Kokoro"
         case .supertonic: "Supertonic"
         }
-    }
-
-    /// Where the voice comes from and the terms it is under, as shown to the
-    /// user: "Piper (CC0)".
-    var sourceAndLicense: String {
-        "\(modelName) (\(license))"
     }
 
     var downloadBytes: Int64 {
@@ -116,19 +104,36 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
         Bundle.main.url(forResource: id, withExtension: "m4a")
     }
 
+    /// Languages whose varieties are really separate languages (Mandarin and
+    /// Cantonese), so the name says which one ("Chinese (Mandarin)"). Dialects
+    /// of one language (Arabic) are not named. Norwegian is, as an exception:
+    /// its voice is Bokmål only and may not read Nynorsk (see TODO.md).
+    /// Whole names are localized in the string packs, since the system has none.
+    private static let variantLanguages: Set<String> = ["zh", "no"]
+
     static func languageName(for baseLanguage: String) -> String {
-        (Locale.current.localizedString(forLanguageCode: baseLanguage) ?? baseLanguage).localizedCapitalized
+        if variantLanguages.contains(baseLanguage) {
+            return AppStrings.localized("language.name.\(baseLanguage)")
+        }
+        return (Locale.current.localizedString(forLanguageCode: baseLanguage) ?? baseLanguage).localizedCapitalized
     }
 
-    /// The voices a deck can choose from for a language, best first.
+    /// The voices a deck can choose from for a language: its default voice
+    /// first, then the rest in catalog order.
     static func voices(forLanguage baseLanguage: String) -> [VoicePack] {
-        catalog.filter { $0.baseLanguage == baseLanguage }
+        let all = catalog.filter { $0.baseLanguage == baseLanguage }
+        guard let first = defaultVoiceIDs[baseLanguage], let index = all.firstIndex(where: { $0.id == first }) else {
+            return all
+        }
+        return [all[index]] + all[..<index] + all[(index + 1)...]
     }
 
-    /// The voice a language gets without being asked: the first one listed
-    /// for it. This is the single place to rank voices later (a per-language
-    /// "first class" voice): change which one is picked here, and everything
-    /// that falls back to the default follows.
+    /// The voice a language gets without being asked. This is the single place
+    /// to rank voices (a per-language "first class" voice): name one here, and
+    /// everything that falls back to the default follows. A language not named
+    /// gets the first voice listed for it.
+    private static let defaultVoiceIDs = ["en": "\(kokoroModelID)-af_heart"]
+
     static func defaultPack(forLanguage baseLanguage: String) -> VoicePack? {
         voices(forLanguage: baseLanguage).first
     }
@@ -166,12 +171,15 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
         // Piper voices. Only those whose bundled sample passed a listening test.
         // The aim is at least one male and one female voice per language.
         // Only languages Supertonic does not speak: it is better wherever it can.
-        pack("no_NO", "talesyntese", "medium", "CC0", 67, .male),
+        pack("no_NO", "talesyntese", "medium", "CC0", 67, .male, displayName: "Ola"),
         pack("sq_AL", "edon", "medium", "CC0", 67, .male),
 
-        // Kokoro-82M voices (one multilingual model, Apache 2.0), for Mandarin,
-        // which Supertonic lacks. Speaker IDs are the model's own: see its
-        // `id2speaker` metadata. The gender is the second letter of its name.
+        // Kokoro-82M voices (one multilingual model, Apache 2.0): Mandarin,
+        // which Supertonic lacks, and two English voices that beat Supertonic's
+        // by ear. Speaker IDs are the model's own: see its `id2speaker`
+        // metadata. The gender is the second letter of its name.
+        kokoro("en", "af_heart", 3, "en-us", displayName: "Amelia"),
+        kokoro("en", "am_michael", 16, "en-us", displayName: "Michael"),
         kokoro("zh-CN", "zf_xiaoni", 46, "zh"),
         kokoro("zh-CN", "zf_xiaoxiao", 47, "zh"),
         kokoro("zh-CN", "zf_xiaoyi", 48, "zh"),
@@ -180,29 +188,30 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
     ]
 
     /// The voices of every engine. Supertonic is preferred, so a language it
-    /// speaks has only its voices; the others cover what it lacks.
-    static let catalog: [VoicePack] = supertonicVoices + otherVoices
+    /// speaks has only its voices, except English, where Kokoro's two are
+    /// better and listed first (so they are English's default).
+    static let catalog: [VoicePack] = otherVoices + supertonicVoices
 
     /// Supertonic 3 voices (one multilingual model with ten speakers, F1-F5
     /// and M1-M5, under the OpenRAIL-M license). Any speaker can read any of
     /// its 31 languages, so a voice is a speaker for a language. Only the
     /// languages Lexi supports are listed: see CLAUDE.md for the others.
     private static let supertonicVoices: [VoicePack] = [
-        supertonic("ru", "F1"), supertonic("ru", "M1"),
-        supertonic("ko", "F1"), supertonic("ko", "M1"),
-        supertonic("ar", "F1"), supertonic("ar", "M1"),
-        supertonic("tr", "F1"), supertonic("tr", "M1"),
-        supertonic("en", "F1"), supertonic("en", "M1"),
-        supertonic("de", "F1"), supertonic("de", "M1"),
-        supertonic("fr", "F1"), supertonic("fr", "M1"),
-        supertonic("es", "F1"), supertonic("es", "M1"),
-        supertonic("it", "F1"), supertonic("it", "M1"),
-        supertonic("nl", "F1"), supertonic("nl", "M1"),
-        supertonic("pt", "F1"), supertonic("pt", "M1"),
-        supertonic("sv", "F1"), supertonic("sv", "M1"),
-        supertonic("hu", "F1"), supertonic("hu", "M1"),
-        supertonic("hi", "F1"), supertonic("hi", "M1"),
-        supertonic("ja", "F1"), supertonic("ja", "M1"),
+        supertonic("ru", "F1", "Anastasia"), supertonic("ru", "M1", "Dmitry"),
+        supertonic("ko", "F1", "Seo-yeon"), supertonic("ko", "M1", "Min-jun"),
+        supertonic("ar", "F1", "Fatima"), supertonic("ar", "M1", "Abdullah"),
+        supertonic("tr", "F1", "Elif"), supertonic("tr", "M1", "Mehmet"),
+        supertonic("en", "F1", "Olivia"), supertonic("en", "M1", "Oliver"),
+        supertonic("de", "F1", "Hannah"), supertonic("de", "M1", "Lukas"),
+        supertonic("fr", "F1", "Léa"), supertonic("fr", "M1", "Louis"),
+        supertonic("es", "F1", "Lucía"), supertonic("es", "M1", "Pablo"),
+        supertonic("it", "F1", "Giulia"), supertonic("it", "M1", "Marco"),
+        supertonic("nl", "F1", "Emma"), supertonic("nl", "M1", "Daan"),
+        supertonic("pt", "F1", "Inês"), supertonic("pt", "M1", "João"),
+        supertonic("sv", "F1", "Astrid"), supertonic("sv", "M1", "Erik"),
+        supertonic("hu", "F1", "Zsófia"), supertonic("hu", "M1", "Bence"),
+        supertonic("hi", "F1", "Priya"), supertonic("hi", "M1", "Arjun"),
+        supertonic("ja", "F1", "Yui"), supertonic("ja", "M1", "Haruto"),
     ]
 
     /// The multilingual Kokoro model sherpa-onnx ships, shared by all its voices.
@@ -213,7 +222,9 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
 
     /// `name` is the model's own speaker name: "F1" to "F5" (speakers 0 to 4,
     /// female) and "M1" to "M5" (5 to 9, male). `language` is a base code.
-    private static func supertonic(_ language: String, _ name: String) -> VoicePack {
+    /// `displayName` is a given name of the matching gender from the country
+    /// where the language originated, which is what the user sees.
+    private static func supertonic(_ language: String, _ name: String, _ displayName: String) -> VoicePack {
         let number = Int(name.dropFirst())! - 1
         let isMale = name.first == "M"
         return VoicePack(
@@ -222,7 +233,7 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
             family: .supertonic(language: language),
             speakerID: number + (isMale ? 5 : 0),
             gender: isMale ? .male : .female,
-            speakerName: name,
+            speakerName: displayName,
             languageCode: language,
             license: "OpenRAIL-M",
             downloadMegabytes: 124
@@ -231,14 +242,16 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
 
     /// `name` is the model's own speaker name ("af_heart"): a language letter,
     /// a gender letter, and the voice's name.
-    private static func kokoro(_ languageCode: String, _ name: String, _ speakerID: Int, _ language: String) -> VoicePack {
+    private static func kokoro(
+        _ languageCode: String, _ name: String, _ speakerID: Int, _ language: String, displayName: String? = nil
+    ) -> VoicePack {
         VoicePack(
             id: "\(kokoroModelID)-\(name)",
             modelID: kokoroModelID,
             family: .kokoro(language: language),
             speakerID: speakerID,
             gender: name.dropFirst().first == "m" ? .male : .female,
-            speakerName: name.drop { $0 != "_" }.dropFirst().capitalized,
+            speakerName: displayName ?? name.drop { $0 != "_" }.dropFirst().capitalized,
             languageCode: languageCode,
             license: "Apache 2.0",
             downloadMegabytes: 345
@@ -248,7 +261,8 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
     /// `locale` is as sherpa-onnx names it ("ru_RU"), the tag we keep is the
     /// BCP 47 form ("ru-RU").
     private static func pack(
-        _ locale: String, _ speaker: String, _ tier: String, _ license: String, _ megabytes: Int, _ gender: Gender
+        _ locale: String, _ speaker: String, _ tier: String, _ license: String, _ megabytes: Int, _ gender: Gender,
+        displayName: String? = nil
     ) -> VoicePack {
         let id = "vits-piper-\(locale)-\(speaker)-\(tier)"
         return VoicePack(
@@ -257,7 +271,7 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
             family: .piper,
             speakerID: 0,
             gender: gender,
-            speakerName: speaker.split(separator: "_").map { $0.capitalized }.joined(separator: " "),
+            speakerName: displayName ?? speaker.split(separator: "_").map { $0.capitalized }.joined(separator: " "),
             languageCode: locale.replacingOccurrences(of: "_", with: "-"),
             license: license,
             downloadMegabytes: megabytes

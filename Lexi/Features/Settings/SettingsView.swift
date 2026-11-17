@@ -55,6 +55,8 @@ struct SettingsView: View {
                 NavigationLink(AppStrings.voiceModelsTitle) {
                     VoiceModelsView()
                 }
+            } header: {
+                Text(AppStrings.voiceSettingsTitle)
             }
 
             Section {

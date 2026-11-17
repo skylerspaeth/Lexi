@@ -8,9 +8,10 @@
 import SwiftData
 import SwiftUI
 
-/// Where Home sends the user to see its stats: the page itself, optionally
+/// Where Home sends the user to see its stats: the sheet itself, optionally
 /// with the row for a tapped stat tile highlighted.
-struct StatsDestination: Hashable {
+struct StatsDestination: Hashable, Identifiable {
+    var id: HomeStatKind? { highlightedKind }
     var highlightedKind: HomeStatKind?
 }
 
@@ -22,6 +23,7 @@ struct StatsView: View {
     @Query private var reviewStates: [ReviewState]
     @Query private var reviewEvents: [ReviewEvent]
     @Query private var settings: [AppSettings]
+    @Environment(\.dismiss) private var dismiss
     @State private var highlightedRow: HomeStatKind?
 
     private static let appKinds = HomeStatKind.allCases.filter(\.isAppWide)
@@ -53,7 +55,7 @@ struct StatsView: View {
             }
             .task {
                 guard let highlightedKind else { return }
-                // Let the push finish before scrolling and highlighting, so
+                // Let the sheet finish presenting before scrolling and highlighting, so
                 // the row isn't already settled by the time it is visible.
                 try? await Task.sleep(for: .milliseconds(350))
                 withAnimation {
@@ -68,6 +70,7 @@ struct StatsView: View {
         }
         .navigationTitle(AppStrings.statsTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(AppStrings.doneTitle) { dismiss() } } }
     }
 
     private func statRow(_ kind: HomeStatKind, deck: Deck?, now: Date) -> some View {
