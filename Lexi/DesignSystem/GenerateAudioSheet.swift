@@ -52,11 +52,11 @@ struct GenerateAudioSheet: View {
     @State private var text: String
     /// The field the text came from; nil is custom text.
     @State private var selectedOptionID: String?
-    @State private var settings = PiperEngine.Settings()
+    @State private var settings = SherpaEngine.Settings()
     @State private var isGenerating = false
     @State private var didFailToSynthesize = false
 
-    private static let defaultSettings = PiperEngine.Settings()
+    private static let defaultSettings = SherpaEngine.Settings()
 
     init(options: [SpeechTextOption], voice: VoicePack, onSave: @escaping (CardAudioDraft) -> Void) {
         self.options = options
@@ -265,7 +265,7 @@ struct GenerateAudioSheet: View {
             defer { isGenerating = false }
 
             do {
-                let speech = try await PiperEngine.shared.synthesize(text, using: directory, voice: pack, settings: settings)
+                let speech = try await SherpaEngine.shared.synthesize(text, using: directory, voice: pack, settings: settings)
                 guard !speech.samples.isEmpty else {
                     didFailToSynthesize = true
                     return

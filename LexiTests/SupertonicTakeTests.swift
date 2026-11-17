@@ -21,22 +21,22 @@ struct SupertonicTakeTests {
     }
 
     @Test func endLevelIsLoudWhenSpeechIsCutOff() {
-        #expect(PiperEngine.endLevel(of: take(fades: false), sampleRate: sampleRate) > -1)
+        #expect(SherpaEngine.endLevel(of: take(fades: false), sampleRate: sampleRate) > -1)
     }
 
     @Test func endLevelIsQuietWhenSpeechFadesOut() {
-        #expect(PiperEngine.endLevel(of: take(fades: true), sampleRate: sampleRate) < -35)
+        #expect(SherpaEngine.endLevel(of: take(fades: true), sampleRate: sampleRate) < -35)
     }
 
     @Test func endLevelOfSilenceIsNegativeInfinity() {
-        #expect(PiperEngine.endLevel(of: [Float](repeating: 0, count: 100), sampleRate: sampleRate) == -.infinity)
-        #expect(PiperEngine.endLevel(of: [], sampleRate: sampleRate) == -.infinity)
+        #expect(SherpaEngine.endLevel(of: [Float](repeating: 0, count: 100), sampleRate: sampleRate) == -.infinity)
+        #expect(SherpaEngine.endLevel(of: [], sampleRate: sampleRate) == -.infinity)
     }
 
     @Test func stopsAtTheFirstCleanTake() {
         var seeds: [Int] = []
         let clean = take(fades: true)
-        let result = PiperEngine.bestTake(attempts: 5, sampleRate: sampleRate) { seed in
+        let result = SherpaEngine.bestTake(attempts: 5, sampleRate: sampleRate) { seed in
             seeds.append(seed)
             return seed < 2 ? take(fades: false) : clean
         }
@@ -46,7 +46,7 @@ struct SupertonicTakeTests {
 
     @Test func aCleanFirstTakeIsRenderedOnce() {
         var renders = 0
-        _ = PiperEngine.bestTake(attempts: 5, sampleRate: sampleRate) { _ in
+        _ = SherpaEngine.bestTake(attempts: 5, sampleRate: sampleRate) { _ in
             renders += 1
             return take(fades: true)
         }
@@ -62,7 +62,7 @@ struct SupertonicTakeTests {
         let takes = [loud, quieter, loud]
 
         var renders = 0
-        let result = PiperEngine.bestTake(attempts: 3, sampleRate: sampleRate) { seed in
+        let result = SherpaEngine.bestTake(attempts: 3, sampleRate: sampleRate) { seed in
             renders += 1
             return takes[seed]
         }
