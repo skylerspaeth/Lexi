@@ -194,12 +194,11 @@
 "decks.voice.footer" = "Optional. Choose the language Lexi speaks when you generate pronunciation audio for this deck's cards. Its voice model is downloaded while a deck uses it and removed once no deck does. You can set or change it later in the deck's settings.";
 "generate.voice.download.footer" = "A deck's voice is downloaded automatically (about %@), then works offline. You can generate audio once it has finished.";
 "generate.voice.retry" = "Download Voice";
-"voiceModels.title" = "Voice Models";
-"voiceModels.name" = "%1$@ (%2$@)";
+"voiceModels.title" = "Installed Voice Models";
 "voiceModels.footer" = "Voice models are installed when a deck uses one for generating audio. To delete a model, unset it in the settings of every deck that uses it.";
 "voiceModels.empty" = "No voice models are installed.";
 "voiceModels.unused" = "Not used by any deck";
-"voiceModels.size" = "Size";
+"voiceModels.size" = "Size on Disk";
 "voiceModels.license" = "License";
 "decks.voice.state.downloaded" = "Downloaded";
 "decks.voice.state.deleted" = "Deleted!";
@@ -233,3 +232,11 @@
 "syncStatus.syncing.title" = "Syncing";
 "syncStatus.synced.title" = "Up to date";
 "syncStatus.issue.title" = "Issue";
+
+"language.name.zh" = "Chinese (Mandarin)";
+
+"settings.voice.title" = "Voice";
+"voiceModels.usedBy" = "Used By";
+
+"voiceModels.multiLanguage" = "Shared";
+"language.name.no" = "Norwegian (Bokmål)";

@@ -52,12 +52,9 @@ nonisolated enum AppStrings {
         String(format: localized("generate.voice.download.footer"), size)
     }
 
-    /// A voice model's name in Settings: its language and the voice's own
-    /// name. A whole pattern, since the order and punctuation vary by language.
-    static func voiceModelName(language: String, speaker: String) -> String {
-        String(format: localized("voiceModels.name"), language, speaker)
-    }
-
+    static let voiceSettingsTitle: LocalizedStringKey = "settings.voice.title"
+    static let voiceModelsUsedByTitle: LocalizedStringKey = "voiceModels.usedBy"
+    static let voiceModelsMultiLanguageTitle: LocalizedStringKey = "voiceModels.multiLanguage"
     static let voiceModelsTitle: LocalizedStringKey = "voiceModels.title"
     static let voiceModelsFooter: LocalizedStringKey = "voiceModels.footer"
     static let voiceModelsEmptyTitle: LocalizedStringKey = "voiceModels.empty"

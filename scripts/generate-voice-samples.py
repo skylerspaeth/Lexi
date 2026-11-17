@@ -149,10 +149,10 @@ def catalog_voices():
         voice_id = f"vits-piper-{locale}-{name}-{tier}"
         voices.append((voice_id, voice_id, locale.split("_")[0], None, None))
     for locale, name, speaker, lang in re.findall(
-        r'kokoro\("([a-z]{2,3}(?:-[A-Z]{2})?)", "([^"]+)", (\d+), "([^"]+)"\)', source
+        r'kokoro\("([a-z]{2,3}(?:-[A-Z]{2})?)", "([^"]+)", (\d+), "([^"]+)"(?:, displayName: "[^"]*")?\)', source
     ):
         voices.append((f"{KOKORO_MODEL}-{name}", KOKORO_MODEL, locale.split("-")[0], (int(speaker), lang), None))
-    for language, name in re.findall(r'supertonic\("([a-z]{2,3})", "([FM][1-5])"\)', source):
+    for language, name in re.findall(r'supertonic\("([a-z]{2,3})", "([FM][1-5])"(?:, "[^"]*")?\)', source):
         # F1-F5 are speakers 0-4, M1-M5 are 5-9 (see VoicePack.supertonic).
         speaker = int(name[1]) - 1 + (5 if name[0] == "M" else 0)
         voices.append((f"{SUPERTONIC_MODEL}-{name}-{language}", SUPERTONIC_MODEL, language, None, speaker))
