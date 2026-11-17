@@ -35,8 +35,11 @@ extension SpacedRepetitionScheduler {
 
 enum ReviewIntervalFormatter {
     static func string(from reviewedAt: Date, to dueAt: Date) -> String? {
-        let interval = max(0, dueAt.timeIntervalSince(reviewedAt))
+        // Whole seconds: the formatter truncates, so 59.9999999s would read "0m".
+        var interval = max(0, dueAt.timeIntervalSince(reviewedAt)).rounded()
         guard interval > 0 else { return nil }
+        // Less than a minute left reads "1m", never "0m".
+        interval = max(interval, 60)
 
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .abbreviated

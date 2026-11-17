@@ -107,6 +107,20 @@ enum PracticeQueueService {
         return Array(items.prefix(limit))
     }
 
+    /// When the next card that isn't available now becomes available, if any.
+    /// Practice waits for this when its queue is empty.
+    @MainActor
+    static func nextAvailableDate(
+        for deck: Deck?,
+        in context: ModelContext,
+        now: Date = Date()
+    ) throws -> Date? {
+        guard let deck else { return nil }
+        let cards = LexiDataService.activeCards(in: try context.fetch(FetchDescriptor<Card>()), for: deck)
+        let states = latestStatesByCardID(try context.fetch(FetchDescriptor<ReviewState>()), deckID: deck.id)
+        return cards.compactMap { nextAvailableAt(states[$0.id], now: now) }.filter { $0 > now }.min()
+    }
+
     static func counts(
         cards: [Card],
         reviewStates: [ReviewState],

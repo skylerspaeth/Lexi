@@ -19,6 +19,10 @@ final class AppSettings {
     /// practice. Off by default — auto-play sounds even with the phone
     /// silenced (§12/§30 of the audio plan), so it's opt-in.
     var autoPlaysAudio: Bool = false
+    /// The hour (0-23, local time) a new day starts at when the scheduler counts
+    /// the days between reviews, like Anki's "next day starts at". Changing it
+    /// rewrites nothing: reviews are stored as exact instants.
+    var dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
     var primaryCardFontSize: Double = CardTypography.primaryDefaultSize
     var secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize
     /// Raw values of the home screen's visible stat pills, in display order.
@@ -42,6 +46,7 @@ final class AppSettings {
         isDebugModeEnabled: Bool = false,
         showsFrontTextOnCardBack: Bool = false,
         autoPlaysAudio: Bool = false,
+        dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour,
         primaryCardFontSize: Double = CardTypography.primaryDefaultSize,
         secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,
         homeStatOrder: [String] = [],
@@ -55,6 +60,7 @@ final class AppSettings {
         self.isDebugModeEnabled = isDebugModeEnabled
         self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
         self.autoPlaysAudio = autoPlaysAudio
+        self.dayStartHour = dayStartHour
         self.primaryCardFontSize = primaryCardFontSize
         self.secondaryCardFontSize = secondaryCardFontSize
         self.homeStatOrder = homeStatOrder

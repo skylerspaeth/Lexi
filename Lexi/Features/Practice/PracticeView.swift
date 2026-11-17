@@ -24,6 +24,8 @@ struct PracticeView: View {
     @State private var ratingIntervals: [ReviewRating: String] = [:]
     @State private var ratingPreviewedAt: Date?
     @State private var isEditingCard = false
+    /// When the next card becomes available, while there is nothing to practice.
+    @State private var nextCardDate: Date?
     @State private var audioPlayback = AudioPlaybackService()
     /// The current card's clip bytes, if it has one — loaded once per card
     /// so the speaker button doesn't need to re-fetch on every tap.
@@ -52,10 +54,18 @@ struct PracticeView: View {
                     .allowsHitTesting(!isAdvancing)
 
             } else {
-                ContentUnavailableView(
-                    AppStrings.practiceEmptyTitle,
-                    systemImage: "checkmark.circle"
-                )
+                ContentUnavailableView {
+                    Label(AppStrings.practiceEmptyTitle, systemImage: "checkmark.circle")
+                } description: {
+                    if let nextCardDate {
+                        // Re-evaluated every minute so the time left stays right.
+                        TimelineView(.everyMinute) { timeline in
+                            if let interval = ReviewIntervalFormatter.string(from: timeline.date, to: nextCardDate) {
+                                Text(AppStrings.practiceNextCard(in: interval))
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(minLength: 0)
@@ -79,6 +89,9 @@ struct PracticeView: View {
         }
         .task(id: currentItem?.cardID) {
             await loadCurrentClip()
+        }
+        .task(id: currentItem == nil) {
+            await reloadWhenNextCardIsDue()
         }
         .toolbar {
             if currentItem != nil {
@@ -141,15 +154,20 @@ struct PracticeView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            let ratingsVisible = hasRevealedAnswer && !isAdvancing && currentItem != nil
+            // Space is reserved for the buttons (hidden until the answer is
+            // shown) only while there is a card; the empty state centres on the
+            // whole screen instead of the part above an invisible bar.
+            if currentItem != nil {
+                let ratingsVisible = hasRevealedAnswer && !isAdvancing
 
-            ratingButtons(for: currentItem)
-                .padding(.horizontal, 8)
-                .padding(.top, 8)
-                .padding(.bottom, 48)
-                .background(.bar)
-                .opacity(ratingsVisible ? 1 : 0)
-                .allowsHitTesting(ratingsVisible)
+                ratingButtons(for: currentItem)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 8)
+                    .padding(.bottom, 48)
+                    .background(.bar)
+                    .opacity(ratingsVisible ? 1 : 0)
+                    .allowsHitTesting(ratingsVisible)
+            }
         }
     }
 
@@ -359,9 +377,23 @@ struct PracticeView: View {
         queue.first
     }
 
+    /// With nothing left to practice, waits for the next card's step (or due
+    /// date) to arrive and reloads, so it appears without leaving and returning.
+    private func reloadWhenNextCardIsDue() async {
+        while currentItem == nil, !Task.isCancelled,
+              let next = try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext) {
+            try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.5))
+            guard !Task.isCancelled else { return }
+            loadQueue()
+        }
+    }
+
     private func loadQueue() {
         do {
             queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext)
+            nextCardDate = queue.isEmpty
+                ? try PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
+                : nil
             updateRatingPreviews()
             isFlipped = false
             hasRevealedAnswer = false
@@ -432,7 +464,9 @@ struct PracticeView: View {
             currentState: item.reviewState?.snapshot,
             reviewedAt: reviewedAt
         )
-        let scheduler = FSRSSchedulerService()
+        let scheduler = FSRSSchedulerService(
+            dayStartHour: settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+        )
 
         ratingIntervals = ReviewRating.allCases.reduce(into: [:]) { intervals, rating in
             guard let dueAt = try? scheduler.previewDueDate(input: input, rating: rating),
@@ -446,12 +480,15 @@ struct PracticeView: View {
 
     private func rate(_ item: PracticeQueueItem, rating: ReviewRating) {
         do {
+            // The review is stamped with the moment of the rating, not the
+            // moment the card appeared: otherwise a card thought about for
+            // longer than its step (Again is 1m) is already overdue when
+            // saved and comes straight back.
             let shownAt = ratingPreviewedAt ?? Date()
             try ReviewSessionService.recordReview(
                 card: item.card,
                 reviewState: item.reviewState,
                 rating: rating,
-                reviewedAt: shownAt,
                 duration: Date().timeIntervalSince(shownAt),
                 in: modelContext
             )
@@ -466,11 +503,13 @@ struct PracticeView: View {
                 var transaction = Transaction()
                 transaction.animation = nil
                 withTransaction(transaction) {
-                    if queue.first?.cardID == item.cardID {
-                        queue.removeFirst()
-                    } else {
-                        queue.removeAll { $0.cardID == item.cardID }
-                    }
+                    // Re-query rather than drop the card: an Again card whose
+                    // step has already elapsed must come back in this session.
+                    queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext))
+                        ?? queue.filter { $0.cardID != item.cardID }
+                    nextCardDate = queue.isEmpty
+                        ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
+                        : nil
 
                     updateRatingPreviews()
 

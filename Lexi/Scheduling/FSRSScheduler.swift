@@ -19,10 +19,34 @@ nonisolated enum SchedulingError: Error, Equatable {
 nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
     static let schedulerVersion = "swift-fsrs main FSRS-6"
 
-    private let engine: FSRS
+    /// The default hour a new day starts at when counting the days between
+    /// reviews, like Anki's "next day starts at" (its default is also 4am), so
+    /// a late evening session never straddles the day change. User-adjustable.
+    static let defaultDayStartHour = 4
 
-    init(parameters: FSRSParameters = FSRSParameters(w: FSRSDefaults.defaultWv6)) {
+    private let engine: FSRS
+    private let timeZone: TimeZone
+    private let dayStartHour: Int
+
+    init(
+        parameters: FSRSParameters = FSRSParameters(w: FSRSDefaults.defaultWv6),
+        timeZone: TimeZone = .current,
+        dayStartHour: Int = defaultDayStartHour
+    ) {
         self.engine = FSRS(parameters: parameters)
+        self.timeZone = timeZone
+        self.dayStartHour = min(max(dayStartHour, 0), 23)
+    }
+
+    /// swift-fsrs counts the days between two reviews as UTC calendar days,
+    /// which splits a session in two whenever it crosses UTC midnight (4pm
+    /// Pacific, 7pm Eastern) and turns the same-day short-term update into a
+    /// next-day one, e.g. a 7 day first interval instead of 2. The engine is
+    /// therefore given dates shifted so that its UTC day is the user's local
+    /// day (rolling over at `dayStartHour`), and the shift is undone on the
+    /// way out. Each date is shifted by its own offset, so DST is handled.
+    private func dayShift(at date: Date) -> TimeInterval {
+        TimeInterval(timeZone.secondsFromGMT(for: date) - dayStartHour * 3_600)
     }
 
     func scheduleReview(
@@ -33,6 +57,8 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
             phase: .new,
             dueAt: input.reviewedAt
         )
+        let shift = dayShift(at: input.reviewedAt)
+        let shiftedNow = input.reviewedAt.addingTimeInterval(shift)
         let item = try engine.next(
             card: .init(
                 due: currentState.dueAt ?? input.reviewedAt,
@@ -44,15 +70,24 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
                 reps: currentState.reps,
                 lapses: currentState.lapses,
                 state: try Self.fsrsCardState(from: currentState.phase),
-                lastReview: currentState.lastReviewedAt
+                // Never later than now: a clock set back, or a move west within
+                // the same day, would otherwise make the gap negative, which the
+                // engine rejects, leaving the card impossible to rate.
+                lastReview: currentState.lastReviewedAt.map {
+                    min($0.addingTimeInterval(dayShift(at: $0)), shiftedNow)
+                }
             ),
-            now: input.reviewedAt,
+            now: shiftedNow,
             grade: Self.fsrsRating(from: rating)
         )
         let nextCard = item.card
         let nextState = ReviewStateSnapshot(
             phase: Self.reviewPhase(from: nextCard.state),
-            dueAt: nextCard.due,
+            // The engine adds the interval to the shifted review time. Intervals
+            // are whole minutes or days, so round off the shifting's float noise.
+            dueAt: input.reviewedAt.addingTimeInterval(
+                nextCard.due.timeIntervalSince(input.reviewedAt.addingTimeInterval(shift)).rounded()
+            ),
             learningStepIndex: nextCard.learningSteps,
             isBuried: false,
             buriedUntil: nil,
@@ -63,7 +98,7 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
             scheduledDays: Int(nextCard.scheduledDays.rounded()),
             reps: nextCard.reps,
             lapses: nextCard.lapses,
-            lastReviewedAt: nextCard.lastReview
+            lastReviewedAt: input.reviewedAt
         )
 
         let eventDraft = ReviewEventDraft(
