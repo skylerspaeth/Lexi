@@ -200,7 +200,6 @@
 "voiceModels.unused" = "Не используется ни одной колодой";
 "voiceModels.size" = "Размер";
 "voiceModels.license" = "Лицензия";
-"decks.voice.sample.footer" = "Нажмите кнопку воспроизведения, чтобы услышать пример каждого голоса. Выбранный голос скачивается, и загрузка продолжается, даже если вы покинете этот экран или приложение.";
 "decks.voice.state.downloaded" = "Скачано";
 "decks.voice.state.deleted" = "Удалено!";
 "decks.voice.state.downloading" = "Загрузка";

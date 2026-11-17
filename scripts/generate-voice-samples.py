@@ -86,13 +86,13 @@ SENTENCES = {
 # side of it. A little longer than the app's default (0.1), so a sample
 # clearly sounds like two sentences.
 SAMPLE_PAUSE = 0.225
-# Mirrors PiperEngine.edgeMargin: models leave silence around what they say
+# Mirrors SherpaEngine.edgeMargin: models leave silence around what they say
 # (Supertonic: ~0.4 s before, ~0.55 s after), which is cut, keeping this much.
 EDGE_MARGIN = 0.03
 
 
 def trim_silence(samples, sample_rate):
-    """Mirrors PiperEngine.trimmingSilence."""
+    """Mirrors SherpaEngine.trimmingSilence."""
     samples = list(samples)
     peak = max((abs(s) for s in samples), default=0.0)
     if peak == 0:
@@ -105,13 +105,13 @@ def trim_silence(samples, sample_rate):
 
 KOKORO_MODEL = "kokoro-multi-lang-v1_0"
 SUPERTONIC_MODEL = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
-SUPERTONIC_STEPS = 16  # mirrors PiperEngine.supertonicSteps
-SUPERTONIC_SEED_ATTEMPTS = 5  # mirrors PiperEngine.supertonicSeedAttempts
-CLEAN_END_LEVEL = -35.0  # mirrors PiperEngine.cleanEndLevel
+SUPERTONIC_STEPS = 16  # mirrors SherpaEngine.supertonicSteps
+SUPERTONIC_SEED_ATTEMPTS = 5  # mirrors SherpaEngine.supertonicSeedAttempts
+CLEAN_END_LEVEL = -35.0  # mirrors SherpaEngine.cleanEndLevel
 
 
 def end_level(samples, sample_rate):
-    """Mirrors PiperEngine.endLevel: how loud (dB below the peak) the speech
+    """Mirrors SherpaEngine.endLevel: how loud (dB below the peak) the speech
     still is where it stops."""
     peak = max((abs(s) for s in samples), default=0.0)
     frame = max(1, int(sample_rate * 0.005))
@@ -128,7 +128,7 @@ def end_level(samples, sample_rate):
 
 
 def best_take(render):
-    """Mirrors PiperEngine.bestTake. `render(seed)` returns (samples, sample_rate)."""
+    """Mirrors SherpaEngine.bestTake. `render(seed)` returns (samples, sample_rate)."""
     best = None
     for seed in range(SUPERTONIC_SEED_ATTEMPTS):
         samples, sample_rate = render(seed)
@@ -191,7 +191,7 @@ def render(voice_id, destination):
         model_dir = prepare_model(model_id, scratch)
 
         if supertonic is not None:
-            # Mirrors PiperEngine.loadSupertonic.
+            # Mirrors SherpaEngine.loadSupertonic.
             speaker = supertonic
             config = sherpa_onnx.OfflineTtsConfig(
                 model=sherpa_onnx.OfflineTtsModelConfig(
@@ -209,7 +209,7 @@ def render(voice_id, destination):
                 ),
             )
         elif kokoro:
-            # Mirrors PiperEngine.loadKokoro.
+            # Mirrors SherpaEngine.loadKokoro.
             speaker, lang = kokoro
             english = "lexicon-gb-en.txt" if lang == "en-gb" else "lexicon-us-en.txt"
             config = sherpa_onnx.OfflineTtsConfig(
@@ -233,7 +233,7 @@ def render(voice_id, destination):
             model = next(model_dir.glob("*.onnx"))
             # Most voices phonemize with espeak-ng; a few (Mandarin) ship a
             # lexicon and text-normalisation grammars instead. Mirrors
-            # PiperEngine.swift.
+            # SherpaEngine.swift.
             lexicon = model_dir / "lexicon.txt"
             config = sherpa_onnx.OfflineTtsConfig(
                 model=sherpa_onnx.OfflineTtsModelConfig(
@@ -251,7 +251,7 @@ def render(voice_id, destination):
                 rule_fsts=",".join(str(p) for p in sorted(model_dir.glob("*.fst"))),
             )
         tts = sherpa_onnx.OfflineTts(config)
-        # One sentence at a time with silence between, like PiperEngine.synthesize.
+        # One sentence at a time with silence between, like SherpaEngine.synthesize.
         samples = []
         sample_rate = None
         for index, sentence in enumerate(sentences):

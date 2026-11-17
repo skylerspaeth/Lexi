@@ -1,5 +1,5 @@
 //
-//  PiperEngine.swift
+//  SherpaEngine.swift
 //  Lexi
 //
 //  Created by Skyler Spaeth on 10/13/26.
@@ -8,7 +8,7 @@
 import Foundation
 import SherpaOnnxShared
 
-nonisolated enum PiperEngineError: LocalizedError {
+nonisolated enum SherpaEngineError: LocalizedError {
     case missingFile(String)
     case couldNotLoad
 
@@ -23,8 +23,8 @@ nonisolated enum PiperEngineError: LocalizedError {
 /// Runs a downloaded Piper voice through sherpa-onnx. An actor, so loading
 /// and synthesis stay off the main thread and never overlap, and the loaded
 /// model is kept between calls (loading is the slow part).
-actor PiperEngine {
-    static let shared = PiperEngine()
+actor SherpaEngine {
+    static let shared = SherpaEngine()
 
     private var loadedDirectory: URL?
     private var loadedFamily: VoicePack.Family?
@@ -167,7 +167,7 @@ actor PiperEngine {
         if fileManager.fileExists(atPath: shared.path) { return shared }
 
         guard fileManager.fileExists(atPath: packCopy.path) else {
-            throw PiperEngineError.missingFile("espeak-ng-data")
+            throw SherpaEngineError.missingFile("espeak-ng-data")
         }
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         var excluded = URLResourceValues()
@@ -205,10 +205,10 @@ actor PiperEngine {
 
         let contents = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         guard let modelName = contents.first(where: { $0.hasSuffix(".onnx") }) else {
-            throw PiperEngineError.missingFile("the model")
+            throw SherpaEngineError.missingFile("the model")
         }
         let tokens = directory.appendingPathComponent("tokens.txt")
-        guard FileManager.default.fileExists(atPath: tokens.path) else { throw PiperEngineError.missingFile("tokens.txt") }
+        guard FileManager.default.fileExists(atPath: tokens.path) else { throw SherpaEngineError.missingFile("tokens.txt") }
 
         // Most voices turn text into phonemes with espeak-ng. A few (the
         // Mandarin one) ship a lexicon and text-normalisation grammars instead.
@@ -233,7 +233,7 @@ actor PiperEngine {
         var config = sherpaOnnxOfflineTtsConfig(model: model, ruleFsts: ruleFSTs)
 
         let wrapper = SherpaOnnxOfflineTtsWrapper(config: &config)
-        guard wrapper.tts != nil else { throw PiperEngineError.couldNotLoad }
+        guard wrapper.tts != nil else { throw SherpaEngineError.couldNotLoad }
 
         tts = wrapper
         loadedDirectory = directory
@@ -248,7 +248,7 @@ actor PiperEngine {
     private func loadKokoro(at directory: URL, language: String) throws -> SherpaOnnxOfflineTtsWrapper {
         func file(_ name: String) throws -> String {
             let url = directory.appendingPathComponent(name)
-            guard FileManager.default.fileExists(atPath: url.path) else { throw PiperEngineError.missingFile(name) }
+            guard FileManager.default.fileExists(atPath: url.path) else { throw SherpaEngineError.missingFile(name) }
             return url.path
         }
 
@@ -271,7 +271,7 @@ actor PiperEngine {
         var config = sherpaOnnxOfflineTtsConfig(model: model, ruleFsts: ruleFSTs)
 
         let wrapper = SherpaOnnxOfflineTtsWrapper(config: &config)
-        guard wrapper.tts != nil else { throw PiperEngineError.couldNotLoad }
+        guard wrapper.tts != nil else { throw SherpaEngineError.couldNotLoad }
 
         tts = wrapper
         loadedDirectory = directory
@@ -284,7 +284,7 @@ actor PiperEngine {
     private func loadSupertonic(at directory: URL, family: VoicePack.Family) throws -> SherpaOnnxOfflineTtsWrapper {
         func file(_ name: String) throws -> String {
             let url = directory.appendingPathComponent(name)
-            guard FileManager.default.fileExists(atPath: url.path) else { throw PiperEngineError.missingFile(name) }
+            guard FileManager.default.fileExists(atPath: url.path) else { throw SherpaEngineError.missingFile(name) }
             return url.path
         }
 
@@ -301,7 +301,7 @@ actor PiperEngine {
         var config = sherpaOnnxOfflineTtsConfig(model: model)
 
         let wrapper = SherpaOnnxOfflineTtsWrapper(config: &config)
-        guard wrapper.tts != nil else { throw PiperEngineError.couldNotLoad }
+        guard wrapper.tts != nil else { throw SherpaEngineError.couldNotLoad }
 
         tts = wrapper
         loadedDirectory = directory

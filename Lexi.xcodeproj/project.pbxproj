@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = 7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */; };
+		3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx-shared in Frameworks */ = {isa = PBXBuildFile; productRef = 7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx-shared */; };
 		66E2D413544D40EE998B7A5E /* FSRS in Frameworks */ = {isa = PBXBuildFile; productRef = 8F89A98C8EF045538233A409 /* FSRS */; };
 		67E902A72FC8039000545029 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 67E902A62FC8039000545029 /* AppIcon.icon */; };
 		6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */; };
@@ -76,7 +76,7 @@
 			files = (
 				66E2D413544D40EE998B7A5E /* FSRS in Frameworks */,
 				6F5D99E334C84F0391196670 /* ZIPFoundation in Frameworks */,
-				3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx in Frameworks */,
+				3B7A1C0E5D2F4A8B9E6C1D40 /* sherpa-onnx-shared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -140,7 +140,7 @@
 			packageProductDependencies = (
 				8F89A98C8EF045538233A409 /* FSRS */,
 				8E8EFE00F3C847C9A2FCF415 /* ZIPFoundation */,
-				7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */,
+				7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx-shared */,
 			);
 			productName = Lexi;
 			productReference = 674B76E82FC61D70000D3797 /* Lexi Languages.app */;
@@ -659,7 +659,7 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx */ = {
+		7D4E2A9B1C3F4580A6B2E5F1 /* sherpa-onnx-shared */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5A9C3E7120B84D6F8E1A4C25 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
 			productName = "sherpa-onnx-shared";

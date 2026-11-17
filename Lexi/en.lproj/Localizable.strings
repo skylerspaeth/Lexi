@@ -201,7 +201,6 @@
 "voiceModels.unused" = "Not used by any deck";
 "voiceModels.size" = "Size";
 "voiceModels.license" = "License";
-"decks.voice.sample.footer" = "Tap the play button to hear a sample of each voice. Choosing a voice downloads it, and the download carries on if you leave this screen or the app.";
 "decks.voice.state.downloaded" = "Downloaded";
 "decks.voice.state.deleted" = "Deleted!";
 "decks.voice.state.downloading" = "Downloading";

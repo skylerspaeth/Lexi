@@ -64,7 +64,6 @@ nonisolated enum AppStrings {
     static let voiceModelsUnusedTitle: LocalizedStringKey = "voiceModels.unused"
     static let voiceModelsSizeTitle: LocalizedStringKey = "voiceModels.size"
     static let voiceModelsLicenseTitle: LocalizedStringKey = "voiceModels.license"
-    static let deckVoiceSampleFooter: LocalizedStringKey = "decks.voice.sample.footer"
     static let deckVoiceStateDownloaded: LocalizedStringKey = "decks.voice.state.downloaded"
     static let deckVoiceStateDeleted: LocalizedStringKey = "decks.voice.state.deleted"
     static let deckVoiceStateDownloading: LocalizedStringKey = "decks.voice.state.downloading"

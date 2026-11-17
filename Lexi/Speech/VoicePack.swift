@@ -125,17 +125,17 @@ nonisolated struct VoicePack: Identifiable, Hashable, Sendable {
         catalog.filter { $0.baseLanguage == baseLanguage }
     }
 
-    /// The voice a language gets without being asked: its only one. A
-    /// language with several leaves the choice to the user, so that picking
-    /// the language doesn't download a voice they haven't looked at.
+    /// The voice a language gets without being asked: the first one listed
+    /// for it. This is the single place to rank voices later (a per-language
+    /// "first class" voice): change which one is picked here, and everything
+    /// that falls back to the default follows.
     static func defaultPack(forLanguage baseLanguage: String) -> VoicePack? {
-        let voices = voices(forLanguage: baseLanguage)
-        return voices.count == 1 ? voices[0] : nil
+        voices(forLanguage: baseLanguage).first
     }
 
     /// The voice a deck uses: the one with `voiceID`, if it speaks the deck's
-    /// language, and otherwise the language's only voice. Nil when the deck
-    /// has no language, or has one with several voices and hasn't chosen.
+    /// language, and otherwise the language's default voice. Nil when the deck
+    /// has no language.
     static func resolve(languageCode: String?, voiceID: String?) -> VoicePack? {
         guard let languageCode else { return nil }
         if let voiceID, let pack = voices(forLanguage: languageCode).first(where: { $0.id == voiceID }) {

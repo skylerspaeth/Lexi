@@ -3,4 +3,4 @@
   - If it is, then a couple more options should pop up, like the voice generation ones, and an option for a new feature:
     - For languages that support it (like Russian and I assume other Cyrillic-alphabet languages), there should be a feature which substitutes a capitalized letter for the lowercase character with an accent mark on it in the card field new/edit screens
     - If this switch is on, the keyboard should probably default to lowercase while entering text in this fields
-- Rename `PiperEngine` to `SherpaEngine` (file `Lexi/Speech/PiperEngine.swift` too). It wraps sherpa-onnx and runs Piper, Kokoro and Supertonic models, so the Piper name is misleading. Do it once the Supertonic female-voice audio fix (abrupt sentence starts/ends) has landed, since that edits the same file. About 26 references in 5 files: `PiperEngine.swift`, `VoicePackStore.swift`, `GenerateAudioSheet.swift`, the comments in `scripts/generate-voice-samples.py`, and `CLAUDE.md`.
+- When writing the README, list which languages come from which voice model (Piper, Kokoro, Supertonic), since the deck voice picker no longer shows the model name.

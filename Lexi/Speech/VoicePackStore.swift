@@ -272,7 +272,7 @@ final class VoicePackStore {
                 let url = packsDirectory.appendingPathComponent(name, isDirectory: true)
                 try? fileManager.removeItem(at: url)
                 states[name] = .notInstalled
-                Task { await PiperEngine.shared.unloadModel(at: url) }
+                Task { await SherpaEngine.shared.unloadModel(at: url) }
 
                 if !name.hasPrefix(".") { announceDeletion(of: name) }
             }
