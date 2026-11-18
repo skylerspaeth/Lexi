@@ -309,6 +309,8 @@ The active deck can be changed from the navigation interface, similar conceptual
 
 The deck switcher should remain easy to access without taking over the interface.
 
+The switcher is a **system `Menu`** (`DeckSwitcherButton`), deliberately not a custom panel: only a system control gets the real Liquid Glass open, stretch and morph. Do not rebuild it from scratch. It lists the five most recently active decks (the active one first, checked; `LexiDataService.decksByRecentActivity`) under "Recent Decks", then two buttons in a `ControlGroup`: **All Decks** (the searchable list of every deck, where a tap switches deck and the pencil opens its settings) and **Edit Deck** (the active deck's settings). The decks are `Toggle`s, not buttons with a hand-drawn checkmark: as a real selection state the system reserves the checkmark column on every row, which keeps the emoji aligned. The `ControlGroup` keeps the two actions out of that column.
+
 ---
 
 # 10. Home Screen

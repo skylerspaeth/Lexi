@@ -6,6 +6,7 @@
 //
 
 import Observation
+import SwiftData
 import SwiftUI
 
 enum AppTab: Hashable {
@@ -15,14 +16,16 @@ enum AppTab: Hashable {
 }
 
 /// Cross-tab navigation state: which tab is showing, and which tab's stack
-/// the "Manage decks" screen should be pushed onto.
+/// the "All Decks" screen should be pushed onto.
 @MainActor
 @Observable
 final class AppNavigation {
     var selectedTab: AppTab = .home
-    /// Keyed by tab so that switching tabs while My Decks is pushed doesn't
+    /// Keyed by tab so that switching tabs while All Decks is pushed doesn't
     /// pop it: only the tab that asked for it presents it.
-    var decksDestinationTab: AppTab?
+    var allDecksDestinationTab: AppTab?
+    /// Same, for the active deck's own settings page.
+    var deckSettingsDestinationTab: AppTab?
     /// A filter the Cards tab should apply the next time it looks, set by the
     /// Home stat tiles. An empty filter is a request to clear the filter.
     var pendingCardFilter: CardFilter?
@@ -32,26 +35,53 @@ final class AppNavigation {
         selectedTab = .cards
     }
 
-    func showManageDecks() {
-        decksDestinationTab = selectedTab
+    func showAllDecks() {
+        allDecksDestinationTab = selectedTab
+    }
+
+    func showActiveDeckSettings() {
+        deckSettingsDestinationTab = selectedTab
     }
 }
 
 extension View {
-    /// Lets the deck switcher's "Manage" entry push My Decks onto this tab's
-    /// navigation stack. Apply to each tab's stack root.
-    func manageDecksDestination(for tab: AppTab, navigation: AppNavigation) -> some View {
+    /// Lets the deck switcher's "All Decks" and "Edit Deck" entries push their
+    /// screens onto this tab's navigation stack. Apply to each tab's stack root.
+    func deckSwitcherDestinations(for tab: AppTab, navigation: AppNavigation) -> some View {
         navigationDestination(
             isPresented: Binding(
-                get: { navigation.decksDestinationTab == tab },
+                get: { navigation.allDecksDestinationTab == tab },
                 set: { isShowing in
-                    if !isShowing, navigation.decksDestinationTab == tab {
-                        navigation.decksDestinationTab = nil
+                    if !isShowing, navigation.allDecksDestinationTab == tab {
+                        navigation.allDecksDestinationTab = nil
                     }
                 }
             )
         ) {
             DecksView()
+        }
+        .navigationDestination(
+            isPresented: Binding(
+                get: { navigation.deckSettingsDestinationTab == tab },
+                set: { isShowing in
+                    if !isShowing, navigation.deckSettingsDestinationTab == tab {
+                        navigation.deckSettingsDestinationTab = nil
+                    }
+                }
+            )
+        ) {
+            ActiveDeckSettingsView()
+        }
+    }
+}
+
+private struct ActiveDeckSettingsView: View {
+    @Query private var decks: [Deck]
+    @Query private var settings: [AppSettings]
+
+    var body: some View {
+        if let deck = LexiDataService.activeDeck(from: decks, settings: settings) {
+            DeckCardsView(deck: deck)
         }
     }
 }

@@ -1,18 +1,17 @@
 //
-//  DeckPickerTests.swift
+//  DeckSwitcherTests.swift
 //  LexiTests
 //
 //  Created by Skyler Spaeth on 9/18/26.
 //
 
 import Testing
-import CoreGraphics
 import Foundation
 import SwiftData
 @testable import Lexi_Languages
 
 @MainActor
-struct DeckPickerOrderingTests {
+struct DeckSwitcherOrderingTests {
 
     @Test func activeDeckComesFirstThenMostRecentlyActive() {
         let now = Date()
@@ -126,93 +125,5 @@ struct DeckPickerOrderingTests {
 
     private func makeContext() throws -> ModelContext {
         ModelContext(try LexiModelContainer.make(isStoredInMemoryOnly: true))
-    }
-}
-
-@MainActor
-struct DeckPickerTrackerTests {
-    private let deckA = UUID()
-    private let deckB = UUID()
-    private let start = CGPoint(x: 50, y: 90)
-
-    /// Popover at x 10...330, y 70...190, with tiles at 20...104 and 108...192.
-    private func makeTracker() -> DeckPickerTracker {
-        let tracker = DeckPickerTracker()
-        tracker.setVisibleFrame(CGRect(x: 10, y: 70, width: 320, height: 120))
-        tracker.setFrame(CGRect(x: 20, y: 80, width: 84, height: 100), for: .deck(deckA))
-        tracker.setFrame(CGRect(x: 108, y: 80, width: 84, height: 100), for: .deck(deckB))
-        return tracker
-    }
-
-    @Test func releasingWithoutSlidingIsATapEvenIfTheFingerIsOverATile() {
-        let tracker = makeTracker()
-        tracker.begin()
-        // The popover opens under the finger, so `start` is over deck A.
-        tracker.move(to: start, from: start)
-        tracker.move(to: CGPoint(x: 53, y: 92), from: start)
-
-        #expect(tracker.hovered == nil)
-        #expect(tracker.end() == .tap)
-    }
-
-    @Test func slidingOntoATileAndReleasingSelectsIt() {
-        let tracker = makeTracker()
-        tracker.begin()
-        tracker.move(to: CGPoint(x: 150, y: 130), from: start)
-
-        #expect(tracker.hovered == .deck(deckB))
-        #expect(tracker.end() == .select(.deck(deckB)))
-    }
-
-    @Test func hoverCoversTheWholeColumnAndTheGapBetweenTiles() {
-        let tracker = makeTracker()
-        tracker.begin()
-
-        tracker.move(to: CGPoint(x: 60, y: 75), from: start)
-        #expect(tracker.hovered == .deck(deckA))
-
-        // The 4pt gap between the tiles belongs to one of them, not nothing.
-        tracker.move(to: CGPoint(x: 106, y: 130), from: start)
-        #expect(tracker.hovered != nil)
-    }
-
-    @Test func slidingAndReleasingOffThePopoverDismisses() {
-        let tracker = makeTracker()
-        tracker.begin()
-        tracker.move(to: CGPoint(x: 150, y: 130), from: start)
-        tracker.move(to: CGPoint(x: 150, y: 500), from: start)
-
-        #expect(tracker.hovered == nil)
-        #expect(tracker.end() == .dismiss)
-    }
-
-    @Test func endingResetsSoTheNextTouchStartsClean() {
-        let tracker = makeTracker()
-        tracker.begin()
-        tracker.move(to: CGPoint(x: 150, y: 130), from: start)
-        _ = tracker.end()
-
-        #expect(!tracker.isTracking)
-        #expect(tracker.hovered == nil)
-
-        tracker.begin()
-        #expect(tracker.end() == .tap)
-    }
-
-    @Test func autoScrollOnlyEngagesNearTheEdgesOfThePopover() {
-        let tracker = makeTracker()
-        tracker.begin()
-
-        tracker.move(to: CGPoint(x: 170, y: 130), from: start)
-        #expect(tracker.autoScrollVelocity == 0)
-
-        tracker.move(to: CGPoint(x: 325, y: 130), from: start)
-        #expect(tracker.autoScrollVelocity > 0)
-
-        tracker.move(to: CGPoint(x: 15, y: 130), from: start)
-        #expect(tracker.autoScrollVelocity < 0)
-
-        tracker.move(to: CGPoint(x: 325, y: 400), from: start)
-        #expect(tracker.autoScrollVelocity == 0)
     }
 }

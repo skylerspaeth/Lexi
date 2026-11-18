@@ -13,6 +13,9 @@ struct DecksView: View {
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var openedDeck: Deck?
     @State private var isAddingDeck = false
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
@@ -21,26 +24,43 @@ struct DecksView: View {
 
     var body: some View {
         List {
-            ForEach(availableDecks) { deck in
-                NavigationLink {
-                    DeckCardsView(deck: deck)
-                } label: {
-                    HStack(spacing: 12) {
-                        Text(deck.emoji)
-                            .font(.title2)
-
-                        Text(deck.name)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-
-                        Spacer()
-
-                        if activeDeck?.id == deck.id {
+            ForEach(shownDecks) { deck in
+                // A row tap switches to the deck (single choice, so a checkmark
+                // like the switcher menu's, not a multi-select circle); the
+                // trailing button opens it.
+                HStack(spacing: 12) {
+                    Button {
+                        try? LexiDataService.setActiveDeck(deck, in: modelContext)
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 12) {
                             Image(systemName: "checkmark")
                                 .font(.body.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tint)
+                                .opacity(activeDeck?.id == deck.id ? 1 : 0)
+                                .frame(width: 20)
+
+                            Text(deck.emoji)
+                                .font(.title2)
+
+                            Text(deck.name)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.primary)
+
+                            Spacer()
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        openedDeck = deck
+                    } label: {
+                        Image(systemName: "pencil.circle")
+                            .font(.title3)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(AppStrings.editDeckTitle)
                 }
                 .contextMenu {
                     Button {
@@ -63,7 +83,9 @@ struct DecksView: View {
             }
         }
         .contentMargins(.top, 10, for: .scrollContent)
-        .navigationTitle(AppStrings.myDecksTitle)
+        .navigationTitle(AppStrings.allDecksTitle)
+        .searchable(text: $query)
+        .navigationDestination(item: $openedDeck) { DeckCardsView(deck: $0) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -134,6 +156,10 @@ struct DecksView: View {
             .sorted { $0.createdAt < $1.createdAt }
     }
 
+    private var shownDecks: [Deck] {
+        query.isEmpty ? availableDecks : availableDecks.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+
     private var activeDeck: Deck? {
         LexiDataService.activeDeck(from: decks, settings: settings)
     }
@@ -163,7 +189,7 @@ struct DecksView: View {
 
     private func requestDeletion(at offsets: IndexSet) {
         guard let index = offsets.first else { return }
-        deckPendingDeletion = availableDecks[index]
+        deckPendingDeletion = shownDecks[index]
     }
 
     private func delete(_ deck: Deck) {
