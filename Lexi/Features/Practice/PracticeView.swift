@@ -58,9 +58,9 @@ struct PracticeView: View {
                     Label(AppStrings.practiceEmptyTitle, systemImage: "checkmark.circle")
                 } description: {
                     if let nextCardDate {
-                        // Re-evaluated every minute so the time left stays right.
-                        TimelineView(.everyMinute) { timeline in
-                            if let interval = ReviewIntervalFormatter.string(from: timeline.date, to: nextCardDate) {
+                        // Re-evaluated exactly when the whole minute left changes.
+                        TimelineView(.explicit(ReviewIntervalFormatter.countdownTicks(from: .now, to: nextCardDate))) { timeline in
+                            if let interval = ReviewIntervalFormatter.string(from: timeline.date, to: nextCardDate, roundsUp: true) {
                                 Text(AppStrings.practiceNextCard(in: interval))
                             }
                         }

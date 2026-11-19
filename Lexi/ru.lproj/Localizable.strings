@@ -79,6 +79,11 @@
 "stat.hours.short" = "%lld ч";
 "stat.hoursMinutes.short" = "%1$lld ч %2$lld мин";
 "stat.thousands.short" = "%@ тыс.";
+"interval.minutes.short" = "%@ мин";
+"interval.hours.short" = "%@ ч";
+"interval.days.short" = "%@ дн.";
+"interval.months.short" = "%@ мес.";
+"interval.years.short" = "%@ г.";
 "home.cardsStudied.title" = "Изучено карточек";
 "home.newCards.title" = "Новые карточки";
 "home.deckCompletion.title" = "Прогресс колоды";

@@ -108,18 +108,66 @@ struct SchedulingTests {
         #expect(abs(difficulty - 2.1181) < 0.001)
     }
 
-    @Test func intervalLabelIgnoresFloatNoiseBelowASecond() {
-        // 59.9999999s must read "1m", not "0m".
-        let label = ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(60 - 1e-7))
-        #expect(label == ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(60)))
-        #expect(label?.hasPrefix("1") == true)
+    @Test func intervalLabelsFollowAnki() {
+        func label(_ seconds: TimeInterval) -> String? {
+            ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(seconds))
+        }
+        func text(_ unit: ReviewIntervalFormatter.Unit, _ amount: String) -> String {
+            AppStrings.shortInterval(unit, amount)
+        }
+        let day: TimeInterval = 86_400
+        #expect(label(60 - 1e-7) == text(.minutes, "1"))
+        #expect(label(30) == text(.minutes, "1"))
+        #expect(label(360) == text(.minutes, "6"))
+        #expect(label(5400) == text(.hours, "1.5"))
+        #expect(label(10 * day) == text(.days, "10"))
+        #expect(label(14 * day) == text(.days, "14"))
+        #expect(label(27 * day) == text(.days, "27"))
+        #expect(label(45 * day) == text(.months, "1.5"))
+        #expect(label(365 * day) == text(.years, "1"))
+        #expect(label(365 * day * 1.5) == text(.years, "1.5"))
+        // Rounding up to the next unit says the next unit.
+        #expect(label(3580) == text(.hours, "1"))
+        #expect(label(86_300) == text(.days, "1"))
+        #expect(label(364 * day) == text(.years, "1"))
+        #expect(label(0) == nil)
     }
 
-    @Test func aFewSecondsLeftStillReadsOneMinute() {
-        let oneMinute = ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(60))
-        #expect(ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(30)) == oneMinute)
-        #expect(ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(1)) == oneMinute)
-        #expect(ReviewIntervalFormatter.string(from: noon, to: noon) == nil)
+    @Test func intervalsWellInsideAUnitStayInThatUnit() {
+        func label(_ seconds: TimeInterval) -> String? {
+            ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(seconds))
+        }
+        let day: TimeInterval = 86_400
+        #expect(label(45 * 60) == AppStrings.shortInterval(.minutes, "45"))
+        #expect(label(12 * 3600) == AppStrings.shortInterval(.hours, "12"))
+        #expect(label(20 * day) == AppStrings.shortInterval(.days, "20"))
+        #expect(label(180 * day) == AppStrings.shortInterval(.months, "5.9"))
+        #expect(label(3 * 365 * day) == AppStrings.shortInterval(.years, "3"))
+    }
+
+    @Test func countdownChangesExactlyOnWholeMinutes() {
+        func label(_ seconds: TimeInterval) -> String? {
+            ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(seconds), roundsUp: true)
+        }
+        func exact(_ seconds: TimeInterval) -> String? {
+            ReviewIntervalFormatter.string(from: noon, to: noon.addingTimeInterval(seconds))
+        }
+        // Hours round up to a whole hour too.
+        #expect(label(4000) == AppStrings.shortInterval(.hours, "2"))
+        #expect(label(3600) == AppStrings.shortInterval(.hours, "1"))
+        #expect(label(3599) == AppStrings.shortInterval(.hours, "1"))
+        #expect(label(360) == exact(360))
+        #expect(label(301) == exact(360))
+        #expect(label(300) == exact(300))
+        #expect(label(120) == exact(120))
+        #expect(label(61) == exact(120))
+        #expect(label(60) == exact(60))
+        #expect(label(1) == exact(60))
+        let due = noon.addingTimeInterval(360)
+        let ticks = ReviewIntervalFormatter.countdownTicks(from: noon, to: due)
+        #expect(ticks.contains(noon.addingTimeInterval(300)))
+        #expect(ticks.contains(noon.addingTimeInterval(60)))
+        #expect(!ticks.contains(noon.addingTimeInterval(61)))
     }
 
     @Test func aCardNeverComesBackSoonerThanOneMinute() throws {
