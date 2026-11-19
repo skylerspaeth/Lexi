@@ -125,7 +125,6 @@ nonisolated enum AppStrings {
     static let sortAlphabeticalTitle: LocalizedStringKey = "cards.sort.alphabetical.title"
     static let sortLastPracticedTitle: LocalizedStringKey = "cards.sort.lastPracticed.title"
     static let sortDateCreatedTitle: LocalizedStringKey = "cards.sort.dateCreated.title"
-    static let activeDeckTitle: LocalizedStringKey = "home.activeDeck.title"
     static let totalTitle: LocalizedStringKey = "home.total.title"
     static let laterTodayTitle: LocalizedStringKey = "home.laterToday.title"
     static let nowTitle: LocalizedStringKey = "home.now.title"

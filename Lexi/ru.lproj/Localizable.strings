@@ -71,7 +71,6 @@
 "cards.sort.lastPracticed.title" = "По последней практике";
 "cards.sort.dateCreated.title" = "По дате создания";
 
-"home.activeDeck.title" = "Активная колода";
 "home.total.title" = "Всего карточек";
 "home.laterToday.title" = "Позже сегодня";
 "home.now.title" = "Нужна практика";

@@ -71,7 +71,6 @@
 "cards.sort.lastPracticed.title" = "Last Practiced";
 "cards.sort.dateCreated.title" = "Date Created";
 
-"home.activeDeck.title" = "Active Deck";
 "home.total.title" = "Total Cards";
 "home.laterToday.title" = "Later Today";
 "home.now.title" = "Due Now";

@@ -56,24 +56,11 @@ struct DecksView: View {
                     Button {
                         openedDeck = deck
                     } label: {
-                        Image(systemName: "pencil.circle")
+                        Image(systemName: "gearshape")
                             .font(.title3)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(FilledWhenPressedButtonStyle())
                     .accessibilityLabel(AppStrings.editDeckTitle)
-                }
-                .contextMenu {
-                    Button {
-                        try? LexiDataService.setActiveDeck(deck, in: modelContext)
-                    } label: {
-                        Label(AppStrings.activeDeckTitle, systemImage: "checkmark.circle")
-                    }
-
-                    Button(role: .destructive) {
-                        deckPendingDeletion = deck
-                    } label: {
-                        Label(AppStrings.deleteDeckTitle, systemImage: "trash")
-                    }
                 }
             }
             .onDelete(perform: requestDeletion)
@@ -320,6 +307,20 @@ private struct DeckEditorSheet: View {
         guard !hasChosenVoiceLanguage else { return }
         voiceLanguage = VoiceLanguageDetector.language(in: deckName)
         voiceID = nil
+    }
+}
+
+/// An icon button that switches its symbol to the filled variant while pressed,
+/// as iOS icon buttons do. `.borderless` gives a list-row button no visible press state.
+private struct FilledWhenPressedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .symbolVariant(configuration.isPressed ? .fill : .none)
+            .foregroundStyle(.tint)
+            // Enlarges the tap target without taking layout space.
+            .padding(8)
+            .contentShape(.rect)
+            .padding(-8)
     }
 }
 
