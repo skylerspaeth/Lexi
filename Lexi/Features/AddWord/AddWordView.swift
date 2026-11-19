@@ -5,8 +5,6 @@ import SwiftUI
 /// intentionally minimal — it only asks for what's needed to capture a card as
 /// fast as possible, and saves into the active deck.
 struct AddWordView: View {
-    var deckPicker: DeckPickerController
-
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
     @Query private var decks: [Deck]
@@ -54,7 +52,7 @@ struct AddWordView: View {
             .background(NavigationItemSubtitleConfigurator(subtitle: activeDeckName))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    ActiveDeckPickerButton(controller: deckPicker)
+                    DeckSwitcherButton()
                 }
 
                 // Same icon buttons as Card Info's edit mode: a plain xmark to
@@ -77,7 +75,7 @@ struct AddWordView: View {
                         .animation(.smooth, value: canSave)
                 }
             }
-            .manageDecksDestination(for: .add, navigation: navigation)
+            .deckSwitcherDestinations(for: .add, navigation: navigation)
             // Entered text and staged media are equally real, if unsaved,
             // work — clearing the form by accident shouldn't be able to
             // silently lose either.
@@ -153,7 +151,7 @@ struct AddWordView: View {
 }
 
 #Preview {
-    AddWordView(deckPicker: DeckPickerController())
+    AddWordView()
         .environment(AppNavigation())
         .modelContainer(LexiModelContainer.preview)
 }

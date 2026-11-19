@@ -9,11 +9,9 @@ import SwiftData
 import SwiftUI
 
 /// The Cards tab: the active deck's card list, with the deck switcher in the
-/// toolbar. Deck management is pushed from here when the switcher's "Manage"
+/// toolbar. Deck management is pushed from here when the switcher's "All Decks"
 /// entry is chosen.
 struct CardsTabView: View {
-    var deckPicker: DeckPickerController
-
     @Environment(AppNavigation.self) private var navigation
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
@@ -45,10 +43,10 @@ struct CardsTabView: View {
             .background(NavigationItemSubtitleConfigurator(subtitle: activeDeckName))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    ActiveDeckPickerButton(controller: deckPicker)
+                    DeckSwitcherButton()
                 }
             }
-            .manageDecksDestination(for: .cards, navigation: navigation)
+            .deckSwitcherDestinations(for: .cards, navigation: navigation)
             .onAppear(perform: applyPendingFilter)
             .onChange(of: navigation.pendingCardFilter) { applyPendingFilter() }
             // A filter chosen for one deck shouldn't carry over to another.

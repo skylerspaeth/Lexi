@@ -9,8 +9,6 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    var deckPicker: DeckPickerController
-
     @Query private var decks: [Deck]
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
@@ -59,7 +57,7 @@ struct HomeView: View {
                     }
                 } else {
                     ToolbarItem(placement: .topBarLeading) {
-                        deckMenu
+                        DeckSwitcherButton()
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
@@ -93,7 +91,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .manageDecksDestination(for: .home, navigation: navigation)
+            .deckSwitcherDestinations(for: .home, navigation: navigation)
             .sheet(item: $statsDestination) { destination in
                 NavigationStack {
                     StatsView(highlightedKind: destination.highlightedKind)
@@ -482,10 +480,6 @@ struct HomeView: View {
         }
     }
 
-    private var deckMenu: some View {
-        DeckPickerButton(controller: deckPicker, currentDeck: currentDeckDisplay)
-    }
-
     private var activeDeck: Deck? {
         LexiDataService.activeDeck(from: decks, settings: settings)
     }
@@ -535,7 +529,7 @@ struct HomeView: View {
 }
 
 #Preview {
-    HomeView(deckPicker: DeckPickerController())
+    HomeView()
         .environment(AppNavigation())
         .modelContainer(LexiModelContainer.preview)
 }

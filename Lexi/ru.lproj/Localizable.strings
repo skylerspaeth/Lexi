@@ -12,8 +12,8 @@
 "decks.defaultName" = "Мои слова";
 "decks.empty.title" = "Нет колод";
 "decks.empty.available" = "Колоды отсутствуют";
-"decks.myDecks.title" = "Мои колоды";
-"decks.picker.manage.title" = "Управление";
+"decks.all.title" = "Все колоды";
+"decks.recent.title" = "Недавние колоды";
 "decks.add.title" = "Добавить колоду";
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
@@ -71,7 +71,6 @@
 "cards.sort.lastPracticed.title" = "По последней практике";
 "cards.sort.dateCreated.title" = "По дате создания";
 
-"home.activeDeck.title" = "Активная колода";
 "home.total.title" = "Всего карточек";
 "home.laterToday.title" = "Позже сегодня";
 "home.now.title" = "Нужна практика";
