@@ -43,6 +43,11 @@ nonisolated enum AppStrings {
         String(format: localized("stat.hoursMinutes.short"), hours, minutes)
     }
 
+    /// An interval on a rating button or countdown, like "1.5mo".
+    static func shortInterval(_ unit: ReviewIntervalFormatter.Unit, _ amount: String) -> String {
+        String(format: localized("interval.\(unit.rawValue).short"), amount)
+    }
+
     static func shortThousands(_ formattedNumber: String) -> String {
         String(format: localized("stat.thousands.short"), formattedNumber)
     }

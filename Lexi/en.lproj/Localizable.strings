@@ -79,6 +79,11 @@
 "stat.hours.short" = "%lldh";
 "stat.hoursMinutes.short" = "%1$lldh %2$lldm";
 "stat.thousands.short" = "%@k";
+"interval.minutes.short" = "%@m";
+"interval.hours.short" = "%@h";
+"interval.days.short" = "%@d";
+"interval.months.short" = "%@mo";
+"interval.years.short" = "%@y";
 "home.cardsStudied.title" = "Cards Studied";
 "home.newCards.title" = "New Cards";
 "home.deckCompletion.title" = "Deck Completion";
