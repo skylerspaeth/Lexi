@@ -62,5 +62,45 @@
 			<string>В этой колоде %lld карточки</string>
 		</dict>
 	</dict>
+	<key>decks.importCards.caption</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Будет добавлена %1$lld новая карточка в колоду «%2$@». Ваши текущие карточки и прогресс повторений не изменятся.</string>
+			<key>few</key>
+			<string>Будут добавлены %1$lld новые карточки в колоду «%2$@». Ваши текущие карточки и прогресс повторений не изменятся.</string>
+			<key>many</key>
+			<string>Будет добавлено %1$lld новых карточек в колоду «%2$@». Ваши текущие карточки и прогресс повторений не изменятся.</string>
+			<key>other</key>
+			<string>Будет добавлено %1$lld новой карточки в колоду «%2$@». Ваши текущие карточки и прогресс повторений не изменятся.</string>
+		</dict>
+	</dict>
+	<key>decks.importCards.add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Добавить %lld карточку</string>
+			<key>few</key>
+			<string>Добавить %lld карточки</string>
+			<key>many</key>
+			<string>Добавить %lld карточек</string>
+			<key>other</key>
+			<string>Добавить %lld карточки</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

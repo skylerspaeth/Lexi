@@ -20,6 +20,7 @@ struct DecksView: View {
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
     @State private var importState: ImportDeckState?
+    @State private var cardsImport: ImportCardsState?
     @State private var importErrorMessage: String?
 
     var body: some View {
@@ -97,7 +98,7 @@ struct DecksView: View {
                 save(name: name, emoji: emoji, voiceLanguage: voiceLanguage, voiceID: voiceID)
             }
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck, .lexiCards]) { result in
             handleImport(result)
         }
         .sheet(item: $importState) { state in
@@ -109,6 +110,15 @@ struct DecksView: View {
                     includeProgress: includeProgress,
                     includeAudio: includeAudio
                 )
+            }
+        }
+        .sheet(item: $cardsImport) { state in
+            ImportCardsSheet(entries: state.entries, decks: availableDecks, defaultDeck: activeDeck) { selected, deck in
+                do {
+                    try DeckImportService.importCards(selected, into: deck, in: modelContext)
+                } catch {
+                    importErrorMessage = error.localizedDescription
+                }
             }
         }
         .alert(
@@ -199,6 +209,12 @@ struct DecksView: View {
 
             do {
                 let data = try Data(contentsOf: url)
+                if url.pathExtension.lowercased() == "lexicards" {
+                    let cards = try DeckImportService.decodeCards(data)
+                    try DeckImportService.validateCards(cards)
+                    cardsImport = ImportCardsState(entries: cards.cards)
+                    return
+                }
                 let document = try DeckImportService.decode(data)
                 try DeckImportService.validate(document)
                 importState = ImportDeckState(document: document, archiveData: data)

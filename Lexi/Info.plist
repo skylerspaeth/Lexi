@@ -29,6 +29,23 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>net.skyspa.lexi.cards</string>
+			<key>UTTypeDescription</key>
+			<string>Lexi Cards</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>lexicards</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 </dict>
 </plist>

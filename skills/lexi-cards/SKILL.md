@@ -1,0 +1,118 @@
+---
+name: lexi-cards
+description: Turn screenshots, word lists or pasted text (dictionary entries, Duolingo phrases, Google Translate results) into a `.lexicards` file that the Lexi app can add to an existing deck. Use when the user wants to bulk-add words or phrases to a Lexi deck.
+---
+
+# Make a `.lexicards` file for Lexi
+
+Targets **card spec version 2** (`cardSpecVersion: 2`). Lexi can't import a `.lexicards` or `.lexideck` whose spec
+version is newer than the newest one that build of Lexi supports.
+
+## What the file is
+
+A `.lexicards` file is a zip with one entry, `manifest.json`. Importing it in Lexi (Decks → import button) shows every
+card with a checkbox (all on), lets the user pick the target deck, and **only adds new cards**: nothing already in the
+deck is changed, merged or removed. Because the app never checks for duplicates, **you must** (see below).
+
+```json
+{
+  "cardSpecVersion": 2,
+  "cards": [
+    { "frontText": "la pelota", "backText": "ball", "note": "feminine noun" },
+    { "frontText": "hola", "backText": "hello" }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `cardSpecVersion` | yes | Always `2` for this skill. An integer. |
+| `cards` | yes | At least one card. |
+| `frontText` | yes | What the learner sees first: the word or phrase in the language being learned, exactly as it should be recalled. |
+| `backText` | no | The meaning/translation shown after the reveal. Keep it short. |
+| `note` | no | Smaller extra detail on the back: gender, register, a short example sentence, a usage tip. |
+
+Plain text only (no HTML, markdown or images). No ids, dates or review data: Lexi creates those. Other keys are ignored.
+
+## Card style
+
+**The user's own rules and style, given in their prompt, always win** over everything in this section. These are the defaults.
+
+- `frontText` is always in the language being learned; `backText` is in the user's own language (the language they write to
+  you in), unless they explicitly ask for the other direction.
+- `backText` is the short meaning. Add a register or nuance in parentheses when it matters: `hi/hello (informal)`. When the front is
+  an inflected form rather than a dictionary form, say which: a Russian `-те` imperative is `(formal/plural imperative)`, as in
+  `introduce yourself (formal/plural imperative)`.
+- `note` (shown in Lexi as the card's **Context**) is one short line that helps the word stick. Choose whichever fits the card:
+  - **a sentence using it**: the most common choice;
+  - **a natural reply**, for questions and greetings;
+  - **a few forms**, for verbs and irregular words: just the forms that reveal the pattern, not a full table. The learner is
+    assumed to know the basic patterns. For a Russian verb give **я; ты; они** (`ты` gives the he/she/it, we and you forms,
+    `я` shows consonant changes, `они` catches mixed and irregular verbs). For a Spanish verb give the forms where the stem
+    changes (`yo puedo; tú puedes; nosotros podemos`). For a verb that is irregular in the present tense (быть, есть, дать), give every form that doesn't follow the pattern.
+- **Always mark stress** (an acute accent) on every word of two or more syllables, in `frontText` and in `note` (example
+  sentences, replies and forms included), whenever you are confident of where it falls. `ё` is always stressed and takes no extra
+  mark. If you are not sure, leave the word unmarked rather than guess. This applies only to languages that mark stress this way
+  (Russian, and similarly Ukrainian, Belarusian, Bulgarian). Other languages are spelled as usual: keep the accents that belong to a
+  word's spelling (Spanish `está`, French `été`), but don't add stress marks the language doesn't normally write.
+- Keep punctuation and capitalization as the language uses them (`¿de dónde eres?`).
+
+### Examples
+
+```json
+[
+  { "frontText": "писа́ть",        "backText": "to write",                  "note": "я пишу́ карандашо́м" },
+  { "frontText": "приве́т",        "backText": "hi/hello (informal)",       "note": "Приве́т, брата́н! Как ты?" },
+  { "frontText": "¿de dónde eres?", "backText": "where are you from?",       "note": "Soy de Estados Unidos." },
+  { "frontText": "жить",           "backText": "to live",                   "note": "я живу́; ты живёшь; они живу́т" },
+
+  { "frontText": "кни́га",         "backText": "book",                      "note": "Я чита́ю интере́сную кни́гу." },
+  { "frontText": "Как дела́?",     "backText": "how are you?",              "note": "Хорошо́, спаси́бо. А у тебя́?" },
+  { "frontText": "говори́ть",      "backText": "to speak, to talk",         "note": "я говорю́; ты говори́шь; они говоря́т" },
+  { "frontText": "poder",          "backText": "to be able to, can",        "note": "yo puedo; tú puedes; nosotros podemos" },
+  { "frontText": "la pelota",      "backText": "ball",                      "note": "Los niños juegan con la pelota." }
+]
+```
+
+## Steps
+
+1. **Read each input** (screenshot, list, text). Extract the word or phrase the user is learning as `frontText`, its meaning as
+   `backText`, and a `note` in the style above. Which language is the target? Ask if it isn't obvious. Rules:
+   - The word may be in the source in either direction. In a translator, the learner may have typed their own language and
+     got the target language back (English → Russian), or the reverse: the target-language side is always the `frontText`.
+   - **If no definition is on screen, come up with one**, if you are confident of it (this covers a screenshot that is only
+     the phrase the user typed into some scratch field, like a search box or a notes app). Never present it as if the
+     screenshot showed it: flag every meaning, and any context, that is yours in the report's Notes column (step 6).
+   - Ignore everything in a screenshot that isn't the word the user wants (keyboards, autocomplete suggestions, search results,
+     status bars, similar words in suggestion lists).
+   - One card per word or phrase. If a dictionary entry has several senses, use the primary one for `backText` and put
+     the next most useful in `note`; don't make one card per sense unless the user asks.
+   - Keep the original script and spelling (diacritics, articles, gender markers) as shown in the source.
+   - Every card gets a `backText`; never write a front-only card. Don't invent translations or example sentences you are not
+     confident of: if you can't give a meaning with confidence, ask the user, or leave that word out of the file and list it in your
+     report so they can decide.
+2. **Deduplicate before writing the file.** Ask the user for the words already in the deck (a pasted list, or a
+   `.lexideck` export whose `frontText` values you can read), then drop or flag:
+   - cards whose normalized `frontText` already exists in the deck (normalize: lowercase, trim, collapse whitespace, ignore
+     leading articles only if the user says so, and compare with diacritics both kept and stripped);
+   - repeats inside this batch (keep the one with the best `backText`/`note`).
+   Report what you skipped and why. If the user won't or can't provide the deck's contents, say that the file isn't checked against the deck.
+3. **Write `manifest.json`** with the cards that remain, then **pack** it (the zip must contain `manifest.json` at its root):
+
+   ```bash
+   mkdir -p out && cp manifest.json out/ && (cd out && zip -q ../words.lexicards manifest.json)
+   ```
+4. **Validate** if you have the Lexi repository's `scripts/validate-lexideck.sh`: `scripts/validate-lexideck.sh words.lexicards`
+   must print `RESULT: VALID` (it also reports the card count). Otherwise re-check the rules in the table by hand.
+5. **Hand the file to the user** and tell them how many cards it has, what you skipped as duplicates, which words you left out and why, and that they can untick any card in Lexi before adding.
+6. **Show what is in the file, as a table.** Always end with a table of every card in the file, in this fixed column order:
+   `#`, `Front`, `Meaning`, `Context`, `Notes (not added to file)`. The first four come from the packed file, never from memory. `Notes (not added to file)` is **not in
+   the file**: it is for the user, one entry per card in card order, empty when there is nothing to say. Use it to flag what is
+   yours and not the source's (a meaning you came up with, a stress mark you are unsure of, a guess at the target language). Build the table with this command, passing the notes as a JSON array, and paste its output as is:
+
+   ```bash
+   unzip -p words.lexicards manifest.json | jq -r --argjson notes '["", "meaning supplied by me", ""]' '
+     def cell: (. // "") | gsub("\\|"; "\\|") | gsub("\n"; " ");
+     "| # | Front | Meaning | Context | Notes (not added to file) |", "|---|---|---|---|---|",
+     (.cards | to_entries[] | "| \(.key + 1) | \(.value.frontText | cell) | \(.value.backText | cell) | \(.value.note | cell) | \($notes[.key] | cell) |")'
+   ```

@@ -68,6 +68,26 @@ t2 v2_nested_mismatch    1 "does not match the document"     "$C0.specVersion=1"
 # Version 1 files must keep validating exactly as before.
 t  v1_still_valid         0 "Spec version: 1"                 .
 
+# Card spec 2: a `.lexicards` file (same container, a `cards` manifest versioned by `cardSpecVersion`).
+jq -n '{cardSpecVersion:2, cards:[{frontText:"la pelota", backText:"ball", note:"n"}, {frontText:"hola", backText:"hello"}]}' >"$T/cbase.json"
+tc() { jq -c "$4" "$T/cbase.json" | mk "$1" "${@:5}"; expect "$1" "$2" "$3"; } # like `t`, on the cards base
+tc cards_ok            0 "Spec version: 2"                  .
+tc cards_count         0 "2 card(s) to add"                 .
+tc cards_front_only    0 "backText: missing or empty"       '.cards=[{frontText:"a"}]'
+tc cards_back_blank    0 "backText: missing or empty"       '.cards[0].backText=" "'
+tc cards_extra_keys    0 "RESULT: VALID"                    '.cards[0].extra=1'
+tc cards_empty_front   0 "frontText: empty"                 '.cards[0].frontText=" "'
+tc cards_no_cards      1 "at least one card"                '.cards=[]'
+tc cards_no_front      1 'missing required field "frontText"' 'del(.cards[0].frontText)'
+tc cards_back_null     0 "backText: missing or empty"       '.cards[0].backText=null'
+tc cards_back_not_str  1 "backText: expected string"        '.cards[0].backText=5'
+tc cards_note_not_str  1 "note: expected string"            '.cards[0].note=5'
+tc cards_future_spec   1 "no validator for spec version 99" '.cardSpecVersion=99'
+tc cards_not_int       1 "Spec version: unknown"           '.cardSpecVersion="2"'
+tc cards_not_array     1 "expected array"                   '.cards={}'
+# A deck file must not be mistaken for a cards file, nor the reverse.
+t  deck_still_deck     0 "Spec version: 1"                 .
+
 echo '{oops' | mk bad_json;              expect bad_json 1 "not valid JSON"
 echo '{}' | F=other.json mk no_manifest; expect no_manifest 1 "no manifest.json"
 echo hello >"$T/not_zip.lexideck";       expect not_zip 1 "not a readable ZIP"

@@ -10,7 +10,7 @@ import SwiftData
 
 enum DeckImportService {
     static func decode(_ data: Data) throws -> LexiDeckExportDocument {
-        try DeckArchive.readDocument(from: data)
+        try DeckArchive.readManifest(LexiDeckExportDocument.self, from: data)
     }
 
     static func validate(_ document: LexiDeckExportDocument) throws {
@@ -20,6 +20,38 @@ enum DeckImportService {
         guard !document.decks.isEmpty else {
             throw DeckImportError.noDecksInFile
         }
+        // The card spec moves separately from the deck spec: a supported deck can still hold cards
+        // written for a card spec this build doesn't know, which would import with data silently missing.
+        for card in document.decks.flatMap(\.cards)
+        where !(lexiOldestSupportedCardSpecVersion...lexiCardSpecVersion).contains(card.specVersion) {
+            throw DeckImportError.unsupportedSpecVersion(found: card.specVersion)
+        }
+    }
+
+    static func decodeCards(_ data: Data) throws -> LexiCardsDocument {
+        try DeckArchive.readManifest(LexiCardsDocument.self, from: data)
+    }
+
+    static func validateCards(_ document: LexiCardsDocument) throws {
+        guard (lexiOldestSupportedCardSpecVersion...lexiCardSpecVersion).contains(document.cardSpecVersion) else {
+            throw DeckImportError.unsupportedSpecVersion(found: document.cardSpecVersion)
+        }
+        guard !document.cards.isEmpty else {
+            throw DeckImportError.noCardsInFile
+        }
+    }
+
+    /// Adds `entries` to `deck` as brand-new cards. This only ever inserts: no existing card, review
+    /// history, scheduling state, asset or deck setting is read for matching, changed or removed, and
+    /// the active deck stays as it was. An entry with a blank front is skipped.
+    @discardableResult
+    static func importCards(_ entries: [NewCardEntry], into deck: Deck, in context: ModelContext) throws -> Int {
+        var added = 0
+        for entry in entries where !entry.frontText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            try LexiDataService.createCard(front: entry.frontText, back: entry.backText, note: entry.note ?? "", deck: deck, in: context)
+            added += 1
+        }
+        return added
     }
 
     @discardableResult

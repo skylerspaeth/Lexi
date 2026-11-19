@@ -203,6 +203,10 @@ nonisolated enum AppStrings {
     static let exportActionTitle: LocalizedStringKey = "action.export"
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
+    static let importCardsTitle: LocalizedStringKey = "decks.importCards.title"
+    static let importCardsDeckTitle: LocalizedStringKey = "decks.importCards.deck"
+    static let selectAllTitle: LocalizedStringKey = "action.selectAll"
+    static let deselectAllTitle: LocalizedStringKey = "action.deselectAll"
     static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
     static let statsAccessibility: LocalizedStringKey = "accessibility.stats"
     static let statsTitle: LocalizedStringKey = "stats.title"
@@ -279,6 +283,17 @@ nonisolated enum AppStrings {
         String(format: localized("media.voiceEditor.maxLength.footer"), formattedDuration)
     }
 
+    /// The sheet's additive promise, pluralised per language in `Localizable.stringsdict`.
+    static func importCardsCaption(count: Int, deckName: String) -> String {
+        String(format: NSLocalizedString("decks.importCards.caption", comment: ""), count, deckName)
+    }
+
+    static func importCardsAddTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("decks.importCards.add", comment: ""), count)
+    }
+
+    static var importCardsNoneSelected: String { localized("decks.importCards.none") }
+
     static func importErrorMessage(for error: DeckImportError) -> String {
         switch error {
         case .unsupportedSpecVersion:
@@ -287,6 +302,8 @@ nonisolated enum AppStrings {
             localized("decks.import.error.malformed")
         case .noDecksInFile:
             localized("decks.import.error.noDecks")
+        case .noCardsInFile:
+            localized("decks.import.error.noCards")
         }
     }
 

@@ -60,7 +60,7 @@ enum DeckArchive {
         return archive.data ?? Data()
     }
 
-    static func readDocument(from zipData: Data) throws -> LexiDeckExportDocument {
+    static func readManifest<Document: Decodable>(_ type: Document.Type, from zipData: Data) throws -> Document {
         do {
             let archive = try Archive(data: zipData, accessMode: .read)
             guard let entry = archive[manifestEntryPath] else {
@@ -70,7 +70,7 @@ enum DeckArchive {
             var manifestData = Data()
             _ = try archive.extract(entry) { chunk in manifestData.append(chunk) }
 
-            return try DeckExportCoding.decoder.decode(LexiDeckExportDocument.self, from: manifestData)
+            return try DeckExportCoding.decoder.decode(type, from: manifestData)
         } catch let error as DeckImportError {
             throw error
         } catch {

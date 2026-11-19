@@ -461,6 +461,12 @@ Provide options in export sheet to include:
 
 An exported audio clip records whether it was generated (`isGenerated`), and an exported deck records its voice language (`voiceLanguage`) and chosen voice (`voice`). Voice packs themselves are never exported (§12). On import, a voice language the app has no voice for is dropped, and a voice that doesn't speak the deck's language is dropped, so the deck has to choose again (unless the language's default voice will do).
 
+## `.lexicards`: adding a batch of new cards
+
+A `.lexicards` file (same zip container as `.lexideck`, a `manifest.json` of `{ "cardSpecVersion": 2, "cards": [{ "frontText", "backText"?, "note"? }] }`) seeds an existing deck with cards from any source, typically one an AI produced from screenshots using `skills/lexi-cards/SKILL.md`. Importing it (the Decks import button) lists every card with a checkbox (all on by default), a deck picker (default: the active deck) and a caption saying nothing existing changes. **Import is purely additive**: `DeckImportService.importCards` only inserts new cards and review states, never matches, updates, merges or deletes anything, never touches deck settings or the active deck, and the app does no duplicate detection on purpose (the skill dedupes against the deck before writing the file). Keep it that way, and keep the sheet's wording true to it.
+
+Two versions, layered: the **card spec** (`lexiCardSpecVersion`, stamped on every `ExportedCard` and asset, and the `.lexicards` manifest's `cardSpecVersion`) changes only when the shape of a card does, and the **deck/document spec** (`lexiExportSpecVersion`, a `.lexideck`'s top-level `specVersion`) changes for everything around it. A skill release targets exactly one card spec version, so a deck-only change must not bump the card spec. A newer card spec than the app knows is refused with the "update Lexi" error. That holds for a `.lexideck` too: `DeckImportService.validate` checks each card's `specVersion` as well as the document's. Media in `.lexicards` (an optional `assets` on the card, the same `ExportedCardAsset` as `.lexideck`) is a planned card-spec bump, not yet implemented.
+
 ---
 
 # 15. Future Community Deck Packs
@@ -1053,11 +1059,13 @@ The validator treats anything the app's Swift decoder would reject (required fie
 
 The rules live in `scripts/lexideck-validator/`: `common.jq` (shared helpers) and one `spec-v<N>.jq` per spec version. The script discovers supported versions from those filenames and prepends `common.jq` to the file matching the manifest's `specVersion`.
 
+`scripts/validate-lexideck.sh` also validates a `.lexicards` file: a manifest with `cards` is checked against `scripts/lexideck-validator/cards-v<N>.jq`, chosen by its `cardSpecVersion`, instead of `spec-v<N>.jq`. A new card spec version needs a new `cards-v<N>.jq` (never edit an old one), tests in the test script, and a new `skills/lexi-cards` release.
+
 ## Keep it in sync with the spec
 
 The validator must be updated **whenever `lexiExportSpecVersion` (in `Persistence/DeckExportModels.swift`) is bumped, or the export format otherwise changes.** Adding a new spec version means:
 
-1. Add `scripts/lexideck-validator/spec-v<N>.jq` defining `v<N>` (start from the previous version's file).
+1. Add `scripts/lexideck-validator/spec-v<N>.jq` defining `v<N>` (start from the previous version's file). The v1 and v2 files require every card's `specVersion` to equal the document's, which only holds while the deck and card specs move together; if the deck spec is bumped without the card spec, drop that rule and require instead that a card's `specVersion` is a card spec version the validator has rules for.
 2. Add test cases for it to `scripts/test-validate-lexideck.sh`, and run that script.
 3. Verify against a file exported by the updated app.
 

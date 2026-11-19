@@ -203,9 +203,9 @@ struct CardListView: View {
             )
         } label: {
             CardRowView(
-                card: card,
-                reviewState: reviewState(for: card),
-                isDebugModeEnabled: isDebugModeEnabled,
+                frontText: card.frontText,
+                backText: card.backText,
+                debugMetrics: isDebugModeEnabled ? ReviewDebugMetricsService.metrics(for: reviewState(for: card)) : nil,
                 highlightWords: searchWords
             )
         }
@@ -339,25 +339,26 @@ private struct AlphabetIndexView: View {
     }
 }
 
-private struct CardRowView: View {
-    let card: Card
-    let reviewState: ReviewState?
-    let isDebugModeEnabled: Bool
+/// A card as one list row: the front, the back under it, and (in debug mode) its scheduling numbers. Takes plain
+/// text, not a `Card`, so the same row shows cards that are not stored yet (the `.lexicards` import list).
+struct CardRowView: View {
+    let frontText: String
+    let backText: String?
+    var debugMetrics: ReviewDebugMetrics?
     var highlightWords: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HighlightedText(card.frontText, highlighting: highlightWords)
+            HighlightedText(frontText, highlighting: highlightWords)
                 .font(.body.weight(.semibold))
                 .lineLimit(2)
 
-            HighlightedText(card.backText ?? AppStrings.localized("practice.noAnswer.title"), highlighting: highlightWords)
+            HighlightedText(backText ?? AppStrings.localized("practice.noAnswer.title"), highlighting: highlightWords)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
-            if isDebugModeEnabled {
-                let metrics = ReviewDebugMetricsService.metrics(for: reviewState)
+            if let metrics = debugMetrics {
                 HStack(spacing: 10) {
                     Text(metrics.phase.rawValue.capitalized)
                     Text(metrics.retrievabilityText)

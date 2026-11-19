@@ -5,7 +5,8 @@
 #
 # Validates a `.lexideck` file (a ZIP archive containing `manifest.json`) against the
 # export spec version declared inside the manifest itself, and reports the result and
-# the spec version it was checked against.
+# the spec version it was checked against. Also validates a `.lexicards` file (the same
+# container, a manifest with `cards` and a `cardSpecVersion`) against the card spec.
 #
 # Requires only `jq` plus tools that ship with macOS (bash, unzip).
 #
@@ -16,7 +17,6 @@ set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 JQ_DIR="$HERE/lexideck-validator"
-SUPPORTED_SPEC_VERSIONS=$(cd "$JQ_DIR" && ls spec-v*.jq | sed 's/^spec-v//; s/\.jq$//' | sort -n | tr '\n' ' ')
 
 # ── Output helpers ───────────────────────────────────────────────────────────
 finish_invalid() {
@@ -67,26 +67,35 @@ fi
 ENTRIES=$(printf '%s\n' "$ENTRY_LIST" | jq -R -s -c 'split("\n") | map(select(length > 0))')
 unzip -p "$FILE" manifest.json >"$MANIFEST" 2>/dev/null
 
-# 2. Manifest must be JSON and declare an integer specVersion.
+# 2. Manifest must be JSON and declare an integer version: `cardSpecVersion` for a cards-only file
+#    (it has `cards`), `specVersion` for a deck file.
 if ! jq -e . "$MANIFEST" >/dev/null 2>"$WORK/jq.err"; then
   echo "Spec version: unknown"
   finish_invalid "manifest.json is not valid JSON: $(head -n 1 "$WORK/jq.err")"
 fi
-if ! jq -e 'type == "object" and (.specVersion | type == "number" and . == floor)' "$MANIFEST" >/dev/null 2>&1; then
-  echo "Spec version: unknown"
-  finish_invalid "manifest.json has no integer top-level \"specVersion\""
+if jq -e 'type == "object" and has("cards")' "$MANIFEST" >/dev/null 2>&1; then
+  KIND=cards KEY=cardSpecVersion PREFIX=cards-v
+else
+  KIND=deck KEY=specVersion PREFIX=spec-v
 fi
-SPEC_VERSION=$(jq -r '.specVersion | floor | tostring' "$MANIFEST")
+if ! jq -e --arg k "$KEY" 'type == "object" and (.[$k] | type == "number" and . == floor)' "$MANIFEST" >/dev/null 2>&1; then
+  echo "Spec version: unknown"
+  finish_invalid "manifest.json has no integer top-level \"$KEY\""
+fi
+SPEC_VERSION=$(jq -r --arg k "$KEY" '.[$k] | floor | tostring' "$MANIFEST")
 echo "Spec version: $SPEC_VERSION"
+SUPPORTED_SPEC_VERSIONS=$(cd "$JQ_DIR" && ls ${PREFIX}*.jq | sed "s/^$PREFIX//; s/\.jq\$//" | sort -n | tr '\n' ' ')
 
 # 3. Validate against the rules for exactly that spec version.
 FINDINGS="$WORK/findings.jsonl"
-SPEC_FILE="$JQ_DIR/spec-v$SPEC_VERSION.jq"
+SPEC_FILE="$JQ_DIR/$PREFIX$SPEC_VERSION.jq"
+ENTRY="v$SPEC_VERSION"
+[ "$KIND" = cards ] && ENTRY="cards_v$SPEC_VERSION"
 if [[ ! "$SPEC_VERSION" =~ ^[0-9]+$ || ! -f "$SPEC_FILE" ]]; then
   finish_invalid "this script has no validator for spec version $SPEC_VERSION (supported: ${SUPPORTED_SPEC_VERSIONS% }); if the app has added it, update the script"
 fi
 jq -c --argjson entries "$ENTRIES" "$(cat "$JQ_DIR/common.jq" "$SPEC_FILE")
-v$SPEC_VERSION" "$MANIFEST" >"$FINDINGS" 2>"$WORK/validator.err"
+$ENTRY" "$MANIFEST" >"$FINDINGS" 2>"$WORK/validator.err"
 STATUS=$?
 if [ $STATUS -ne 0 ]; then
   echo "error: internal validator failure for spec version $SPEC_VERSION:" >&2
@@ -97,10 +106,14 @@ fi
 ERRORS=$(jq -s '[.[] | select(.level == "error")] | length' "$FINDINGS")
 WARNINGS=$(jq -s '[.[] | select(.level == "warning")] | length' "$FINDINGS")
 
-echo "Contents: $(jq -r '
-  [.decks | arrays | .[] | objects] as $d
-  | "\([$d[] | .cards | arrays | .[] | objects] | length) card(s), \([$d[] | .cards | arrays | .[] | objects | .reviewEvents | arrays | .[]] | length) review event(s)"
-' "$MANIFEST")"
+if [ "$KIND" = cards ]; then
+  echo "Contents: $(jq -r '"\([.cards | arrays | .[] | objects] | length) card(s) to add"' "$MANIFEST")"
+else
+  echo "Contents: $(jq -r '
+    [.decks | arrays | .[] | objects] as $d
+    | "\([$d[] | .cards | arrays | .[] | objects] | length) card(s), \([$d[] | .cards | arrays | .[] | objects | .reviewEvents | arrays | .[]] | length) review event(s)"
+  ' "$MANIFEST")"
+fi
 
 TOTAL=$((ERRORS + WARNINGS))
 if [ "$TOTAL" -gt 0 ]; then

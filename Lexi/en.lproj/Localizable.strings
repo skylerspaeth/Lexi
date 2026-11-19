@@ -247,3 +247,9 @@
 
 "voiceModels.multiLanguage" = "Shared";
 "language.name.no" = "Norwegian (Bokmål)";
+"decks.importCards.title" = "Add Cards";
+"decks.importCards.deck" = "Add to Deck";
+"decks.importCards.none" = "No cards selected.";
+"decks.import.error.noCards" = "This file doesn't contain any cards.";
+"action.selectAll" = "Select All";
+"action.deselectAll" = "Deselect All";
