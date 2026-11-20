@@ -199,10 +199,23 @@ nonisolated enum AppStrings {
     static let includeProgressDataTitle: LocalizedStringKey = "decks.includeProgressData.title"
     static let includeProgressDataFooter: LocalizedStringKey = "decks.includeProgressData.footer"
     static let includeAudioTitle: LocalizedStringKey = "decks.includeAudio.title"
+    static let pullInProgressDataTitle: LocalizedStringKey = "decks.pullInProgressData.title"
+    static let pullInProgressDataFooter: LocalizedStringKey = "decks.pullInProgressData.footer"
+    static let pullInAudioTitle: LocalizedStringKey = "decks.pullInAudio.title"
     static let includeAudioFooter: LocalizedStringKey = "decks.includeAudio.footer"
     static let exportActionTitle: LocalizedStringKey = "action.export"
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
+    static let importCompleteToast: LocalizedStringKey = "toast.importComplete"
+    static let importCardsTitle: LocalizedStringKey = "decks.importCards.title"
+    static let importCardsDeckTitle: LocalizedStringKey = "decks.importCards.deck"
+    static let importCardsToAddTitle: LocalizedStringKey = "decks.importCards.toAdd"
+    static let importCardsSelectHeader: LocalizedStringKey = "decks.importCards.selectHeader"
+    static let importCardsGreyedFooter: LocalizedStringKey = "decks.importCards.greyedFooter"
+    static let importCardsAccessibility: LocalizedStringKey = "accessibility.importCards"
+    static let importCardsSkippedTitle: LocalizedStringKey = "decks.importCards.skipped"
+    static let importCardsUnchangedFooter: LocalizedStringKey = "decks.importCards.unchanged"
+    static let importCardsSameFront: LocalizedStringKey = "decks.importCards.sameFront"
     static let exportErrorTitle: LocalizedStringKey = "decks.export.error.title"
     static let statsAccessibility: LocalizedStringKey = "accessibility.stats"
     static let statsTitle: LocalizedStringKey = "stats.title"
@@ -287,6 +300,8 @@ nonisolated enum AppStrings {
             localized("decks.import.error.malformed")
         case .noDecksInFile:
             localized("decks.import.error.noDecks")
+        case .noCardsInFile:
+            localized("decks.import.error.noCards")
         }
     }
 

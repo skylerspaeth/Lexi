@@ -14,13 +14,12 @@ struct DecksView: View {
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppNavigation.self) private var navigation
     @State private var query = ""
     @State private var openedDeck: Deck?
     @State private var isAddingDeck = false
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
-    @State private var importState: ImportDeckState?
-    @State private var importErrorMessage: String?
 
     var body: some View {
         List {
@@ -92,33 +91,11 @@ struct DecksView: View {
                 .accessibilityLabel(AppStrings.addDeckAccessibility)
             }
         }
+        .deckImportFlow(isPicking: $isImporting)
         .sheet(isPresented: $isAddingDeck) {
             DeckEditorSheet { name, emoji, voiceLanguage, voiceID in
                 save(name: name, emoji: emoji, voiceLanguage: voiceLanguage, voiceID: voiceID)
             }
-        }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
-            handleImport(result)
-        }
-        .sheet(item: $importState) { state in
-            ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio in
-                confirmImport(
-                    state: state,
-                    name: name,
-                    emoji: emoji,
-                    includeProgress: includeProgress,
-                    includeAudio: includeAudio
-                )
-            }
-        }
-        .alert(
-            AppStrings.importErrorTitle,
-            isPresented: isShowingImportError,
-            presenting: importErrorMessage
-        ) { _ in
-            Button(AppStrings.cancelTitle, role: .cancel) {}
-        } message: { message in
-            Text(message)
         }
         .alert(
             AppStrings.deleteDeckConfirmationTitle,
@@ -185,63 +162,6 @@ struct DecksView: View {
         } catch {
         }
         deckPendingDeletion = nil
-    }
-
-    private func handleImport(_ result: Result<URL, Error>) {
-        switch result {
-        case .success(let url):
-            let didStartAccessing = url.startAccessingSecurityScopedResource()
-            defer {
-                if didStartAccessing {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-
-            do {
-                let data = try Data(contentsOf: url)
-                let document = try DeckImportService.decode(data)
-                try DeckImportService.validate(document)
-                importState = ImportDeckState(document: document, archiveData: data)
-            } catch let error as DeckImportError {
-                importErrorMessage = AppStrings.importErrorMessage(for: error)
-            } catch {
-                importErrorMessage = error.localizedDescription
-            }
-        case .failure(let error):
-            importErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func confirmImport(
-        state: ImportDeckState,
-        name: String,
-        emoji: String,
-        includeProgress: Bool,
-        includeAudio: Bool
-    ) {
-        do {
-            try DeckImportService.importDeck(
-                from: state.exportedDeck,
-                name: name,
-                emoji: emoji,
-                includeProgress: includeProgress,
-                includeAudio: includeAudio,
-                archiveData: state.archiveData,
-                in: modelContext
-            )
-        } catch {
-            importErrorMessage = error.localizedDescription
-        }
-    }
-
-    private var isShowingImportError: Binding<Bool> {
-        Binding {
-            importErrorMessage != nil
-        } set: { isShowing in
-            if !isShowing {
-                importErrorMessage = nil
-            }
-        }
     }
 }
 
@@ -327,6 +247,7 @@ private struct FilledWhenPressedButtonStyle: ButtonStyle {
 #Preview {
     NavigationStack {
         DecksView()
+            .environment(AppNavigation())
     }
     .modelContainer(LexiModelContainer.preview)
 }

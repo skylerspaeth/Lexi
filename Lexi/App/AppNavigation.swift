@@ -29,6 +29,9 @@ final class AppNavigation {
     /// A filter the Cards tab should apply the next time it looks, set by the
     /// Home stat tiles. An empty filter is a request to clear the filter.
     var pendingCardFilter: CardFilter?
+    /// The "Import Complete" popup. It lives here, and is drawn by `ContentView` over the whole app, so it is centered on the screen
+    /// rather than on whichever list or page the import happened in.
+    var isShowingImportToast = false
 
     func showCards(filter: CardFilter) {
         pendingCardFilter = filter

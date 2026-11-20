@@ -247,3 +247,17 @@
 
 "voiceModels.multiLanguage" = "Общая";
 "language.name.no" = "Норвежский (букмол)";
+"decks.importCards.title" = "Добавить карточки";
+"decks.importCards.deck" = "Добавить в колоду";
+"decks.import.error.noCards" = "В этом файле нет карточек.";
+"decks.importCards.sameFront" = "Карточка с таким текстом на лицевой стороне уже есть в вашей колоде";
+"decks.importCards.toAdd" = "Карточек к добавлению";
+"decks.importCards.unchanged" = "Ваши текущие карточки и прогресс повторений не изменятся.";
+"decks.importCards.skipped" = "Пропущено карточек";
+"decks.importCards.selectHeader" = "Выберите карточки для импорта";
+"decks.importCards.greyedFooter" = "Серые карточки уже есть в этой колоде.";
+"accessibility.importCards" = "Импорт карточек";
+"decks.pullInProgressData.title" = "Перенести данные о прогрессе";
+"decks.pullInAudio.title" = "Перенести аудиозаписи";
+"toast.importComplete" = "Импорт завершён";
+"decks.pullInProgressData.footer" = "Прогресс включает полную историю практики каждой карточки — все оценки, даты и время практики. Если перенести его, вы продолжите ровно с того места, где остановились в экспортированной колоде.";

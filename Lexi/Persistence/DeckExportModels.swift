@@ -13,6 +13,24 @@ import UniformTypeIdentifiers
 nonisolated let lexiExportSpecVersion = 2
 nonisolated let lexiOldestSupportedExportSpecVersion = 1
 
+/// The card spec versions the shape of a card (`ExportedCard` and its assets), separately from the deck/document spec
+/// above, so a file that holds only cards (`.lexicards`) changes only when cards do. Every card and asset stamps it.
+nonisolated let lexiCardSpecVersion = 2
+nonisolated let lexiOldestSupportedCardSpecVersion = 1
+
+/// A `.lexicards` manifest: new cards to add to an existing deck. Only `frontText` is required; the importer
+/// creates ids, timestamps and review state itself.
+nonisolated struct LexiCardsDocument: Codable {
+    var cardSpecVersion: Int
+    var cards: [NewCardEntry]
+}
+
+nonisolated struct NewCardEntry: Codable {
+    var frontText: String
+    var backText: String?
+    var note: String?
+}
+
 nonisolated struct LexiDeckExportDocument: Codable {
     var specVersion: Int
     var exportedAt: Date
@@ -93,7 +111,7 @@ nonisolated struct ExportedCard: Codable {
         assets: [ExportedCardAsset] = [],
         reviewEvents: [ExportedReviewEvent] = []
     ) {
-        self.specVersion = lexiExportSpecVersion
+        self.specVersion = lexiCardSpecVersion
         self.id = id
         self.frontText = frontText
         self.backText = backText
@@ -146,7 +164,7 @@ nonisolated struct ExportedCardAsset: Codable, Sendable {
         durationSeconds: Double? = nil,
         isGenerated: Bool? = nil
     ) {
-        self.specVersion = lexiExportSpecVersion
+        self.specVersion = lexiCardSpecVersion
         self.id = id
         self.kind = kind
         self.fileName = fileName
@@ -178,10 +196,15 @@ nonisolated enum DeckImportError: Error, Equatable {
     case unsupportedSpecVersion(found: Int)
     case malformedFile
     case noDecksInFile
+    case noCardsInFile
 }
 
 extension UTType {
     static var lexiDeck: UTType {
         UTType(exportedAs: "net.skyspa.lexi.deck")
+    }
+
+    static var lexiCards: UTType {
+        UTType(exportedAs: "net.skyspa.lexi.cards")
     }
 }

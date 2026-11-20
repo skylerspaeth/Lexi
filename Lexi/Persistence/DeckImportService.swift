@@ -10,7 +10,7 @@ import SwiftData
 
 enum DeckImportService {
     static func decode(_ data: Data) throws -> LexiDeckExportDocument {
-        try DeckArchive.readDocument(from: data)
+        try DeckArchive.readManifest(LexiDeckExportDocument.self, from: data)
     }
 
     static func validate(_ document: LexiDeckExportDocument) throws {
@@ -20,6 +20,82 @@ enum DeckImportService {
         guard !document.decks.isEmpty else {
             throw DeckImportError.noDecksInFile
         }
+        // The card spec moves separately from the deck spec: a supported deck can still hold cards
+        // written for a card spec this build doesn't know, which would import with data silently missing.
+        for card in document.decks.flatMap(\.cards)
+        where !(lexiOldestSupportedCardSpecVersion...lexiCardSpecVersion).contains(card.specVersion) {
+            throw DeckImportError.unsupportedSpecVersion(found: card.specVersion)
+        }
+    }
+
+    static func decodeCards(_ data: Data) throws -> LexiCardsDocument {
+        try DeckArchive.readManifest(LexiCardsDocument.self, from: data)
+    }
+
+    static func validateCards(_ document: LexiCardsDocument) throws {
+        guard (lexiOldestSupportedCardSpecVersion...lexiCardSpecVersion).contains(document.cardSpecVersion) else {
+            throw DeckImportError.unsupportedSpecVersion(found: document.cardSpecVersion)
+        }
+        guard !document.cards.isEmpty else {
+            throw DeckImportError.noCardsInFile
+        }
+    }
+
+    /// How an incoming card relates to what a deck already holds.
+    enum CardDuplicate {
+        case none
+        /// A card with the same front exists (ignoring case and Cyrillic stress marks), but its back or context differs.
+        case sameFront
+        /// A card with exactly the same front, back and context exists.
+        case identical
+        /// The front is blank, which a card can't have.
+        case blank
+
+        /// Whether the card can be added at all; the other two cases are skipped.
+        var canImport: Bool { self != .identical && self != .blank }
+    }
+
+    static func duplicates(of entries: [NewCardEntry], in deck: Deck) -> [CardDuplicate] {
+        let existing = LexiDataService.activeCards(in: deck.cards ?? [], for: deck)
+        let exact = Set(existing.map { exactKey(front: $0.frontText, back: $0.backText, note: $0.note) })
+        let fronts = Set(existing.map { frontKey($0.frontText) })
+        return entries.map { entry in
+            if entry.frontText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .blank }
+            if exact.contains(exactKey(front: entry.frontText, back: entry.backText, note: entry.note)) { return .identical }
+            return fronts.contains(frontKey(entry.frontText)) ? .sameFront : .none
+        }
+    }
+
+    /// What `LexiDataService.createCard` would store, so a card compares equal to its own earlier import.
+    private static func exactKey(front: String, back: String?, note: String?) -> String {
+        [front, back ?? "", note ?? ""].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\u{1F}")
+    }
+
+    /// Lowercased, with the combining acute accent that marks stress dropped after a Cyrillic letter ("аспира́нт" = "аспирант").
+    /// Not a general accent fold: Spanish "está" and "esta" stay different, and so do "е"/"ё" and "и"/"й".
+    private static func frontKey(_ text: String) -> String {
+        var key = String.UnicodeScalarView()
+        var previous: Unicode.Scalar?
+        for scalar in text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().unicodeScalars {
+            defer { previous = scalar }
+            if scalar == "\u{301}", let previous, (0x400...0x4FF).contains(previous.value) { continue }
+            key.append(scalar)
+        }
+        return String(key)
+    }
+
+    /// Adds `entries` to `deck` as brand-new cards. This only ever inserts: no existing card, review
+    /// history, scheduling state, asset or deck setting is changed or removed, and the active deck stays
+    /// as it was. An entry with a blank front, or one identical to a card the deck already has (so
+    /// importing the same file twice adds nothing the second time), is skipped.
+    @discardableResult
+    static func importCards(_ entries: [NewCardEntry], into deck: Deck, in context: ModelContext) throws -> Int {
+        var added = 0
+        for (entry, duplicate) in zip(entries, duplicates(of: entries, in: deck)) where duplicate.canImport {
+            try LexiDataService.createCard(front: entry.frontText, back: entry.backText, note: entry.note ?? "", deck: deck, in: context)
+            added += 1
+        }
+        return added
     }
 
     @discardableResult

@@ -13,6 +13,9 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query private var decks: [Deck]
     @State private var navigation = AppNavigation()
+    /// A file the system opened in Lexi (AirDrop, Files, Mail); each import flow shows its own sheet right where the user is.
+    @State private var openedDeckURL: URL?
+    @State private var openedCardsURL: URL?
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
@@ -34,6 +37,17 @@ struct ContentView: View {
                 tabLabel(AppStrings.cardsTitle, systemImage: "rectangle.stack")
             }
         }
+        .completionToast(isPresented: $navigation.isShowingImportToast, message: AppStrings.importCompleteToast)
+        .onOpenURL { url in
+            if url.pathExtension.lowercased() == "lexicards" {
+                openedCardsURL = url
+            } else {
+                openedDeckURL = url
+            }
+        }
+        .deckImportFlow(isPicking: .constant(false), openedURL: $openedDeckURL)
+        .cardsImportFlow(isPicking: .constant(false), openedURL: $openedCardsURL)
+        // Last of the modifiers that read it, so the import flows above can see it too.
         .environment(navigation)
         .task {
             try? AppBootstrapService.ensureDefaultData(in: modelContext)
