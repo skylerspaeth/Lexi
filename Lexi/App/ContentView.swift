@@ -37,7 +37,6 @@ struct ContentView: View {
                 tabLabel(AppStrings.cardsTitle, systemImage: "rectangle.stack")
             }
         }
-        .environment(navigation)
         .completionToast(isPresented: $navigation.isShowingImportToast, message: AppStrings.importCompleteToast)
         .onOpenURL { url in
             if url.pathExtension.lowercased() == "lexicards" {
@@ -48,6 +47,8 @@ struct ContentView: View {
         }
         .deckImportFlow(isPicking: .constant(false), openedURL: $openedDeckURL)
         .cardsImportFlow(isPicking: .constant(false), openedURL: $openedCardsURL)
+        // Last of the modifiers that read it, so the import flows above can see it too.
+        .environment(navigation)
         .task {
             try? AppBootstrapService.ensureDefaultData(in: modelContext)
         }
