@@ -14,14 +14,16 @@ struct DecksView: View {
     @Query private var settings: [AppSettings]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppNavigation.self) private var navigation
     @State private var query = ""
     @State private var openedDeck: Deck?
     @State private var isAddingDeck = false
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
     @State private var importState: ImportDeckState?
-    @State private var cardsImport: ImportCardsState?
+    @State private var openedCardsURL: URL?
     @State private var importErrorMessage: String?
+    @State private var didImportDeck = false
 
     var body: some View {
         List {
@@ -93,15 +95,32 @@ struct DecksView: View {
                 .accessibilityLabel(AppStrings.addDeckAccessibility)
             }
         }
+        .onChange(of: navigation.pendingImportURL, initial: true) { _, url in
+            guard let url else { return }
+            navigation.pendingImportURL = nil
+            if url.pathExtension.lowercased() == "lexicards" {
+                openedCardsURL = url
+            } else {
+                handleImport(.success(url))
+                discardInboxCopy(of: url)
+            }
+        }
+        .cardsImportFlow(isPicking: .constant(false), openedURL: $openedCardsURL)
         .sheet(isPresented: $isAddingDeck) {
             DeckEditorSheet { name, emoji, voiceLanguage, voiceID in
                 save(name: name, emoji: emoji, voiceLanguage: voiceLanguage, voiceID: voiceID)
             }
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck, .lexiCards]) { result in
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
             handleImport(result)
         }
-        .sheet(item: $importState) { state in
+        .sheet(item: $importState, onDismiss: {
+            // The toast waits for the sheet to be gone, so it isn't hidden behind it.
+            if didImportDeck {
+                didImportDeck = false
+                navigation.isShowingImportToast = true
+            }
+        }) { state in
             ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio in
                 confirmImport(
                     state: state,
@@ -110,15 +129,6 @@ struct DecksView: View {
                     includeProgress: includeProgress,
                     includeAudio: includeAudio
                 )
-            }
-        }
-        .sheet(item: $cardsImport) { state in
-            ImportCardsSheet(entries: state.entries, decks: availableDecks, defaultDeck: activeDeck) { selected, deck in
-                do {
-                    try DeckImportService.importCards(selected, into: deck, in: modelContext)
-                } catch {
-                    importErrorMessage = error.localizedDescription
-                }
             }
         }
         .alert(
@@ -209,12 +219,6 @@ struct DecksView: View {
 
             do {
                 let data = try Data(contentsOf: url)
-                if url.pathExtension.lowercased() == "lexicards" {
-                    let cards = try DeckImportService.decodeCards(data)
-                    try DeckImportService.validateCards(cards)
-                    cardsImport = ImportCardsState(entries: cards.cards)
-                    return
-                }
                 let document = try DeckImportService.decode(data)
                 try DeckImportService.validate(document)
                 importState = ImportDeckState(document: document, archiveData: data)
@@ -245,6 +249,7 @@ struct DecksView: View {
                 archiveData: state.archiveData,
                 in: modelContext
             )
+            didImportDeck = true
         } catch {
             importErrorMessage = error.localizedDescription
         }
@@ -343,6 +348,7 @@ private struct FilledWhenPressedButtonStyle: ButtonStyle {
 #Preview {
     NavigationStack {
         DecksView()
+            .environment(AppNavigation())
     }
     .modelContainer(LexiModelContainer.preview)
 }

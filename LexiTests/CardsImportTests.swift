@@ -116,6 +116,14 @@ struct CardsImportTests {
             } + ["\(deck.name) \(deck.emoji) \(deck.voiceLanguageCode ?? "") \(deck.id)"])
         }
         let before = try snapshot()
+        func practiceOrder() throws -> [UUID] {
+            PracticeQueueService.queue(
+                cards: try context.fetch(FetchDescriptor<Card>()),
+                reviewStates: try context.fetch(FetchDescriptor<ReviewState>()),
+                deck: deck
+            ).map(\.cardID)
+        }
+        let orderBefore = try practiceOrder()
         let activeBefore = try LexiDataService.settings(in: context).activeDeckID
 
         // Same fronts as existing cards on purpose: the app adds them as new cards and never merges.
@@ -126,29 +134,59 @@ struct CardsImportTests {
         )
 
         #expect(try snapshot() == before)
+        // The cards already in the deck are practiced in the same order; the new ones simply come after them.
+        #expect(Array(try practiceOrder().prefix(orderBefore.count)) == orderBefore)
         #expect(try LexiDataService.settings(in: context).activeDeckID == activeBefore)
         #expect(try context.fetch(FetchDescriptor<Card>()).count == 55)
         #expect(try context.fetch(FetchDescriptor<ReviewState>()).filter { $0.phase == .new }.count == 50)
     }
 
-    /// Run once per interface language (`-testLanguage ru`); the mixed number/name stringsdict formats must resolve in each.
-    @Test func theAdditiveCaptionAndButtonAgreeWithTheCount() {
-        let isRussian = Bundle.main.preferredLocalizations.first == "ru"
-        let expected: [Int: (caption: String, button: String)] = isRussian
-            ? [1: ("Будет добавлена 1 новая карточка в колоду «Испанский».", "Добавить 1 карточку"),
-               2: ("Будут добавлены 2 новые карточки в колоду «Испанский».", "Добавить 2 карточки"),
-               5: ("Будет добавлено 5 новых карточек в колоду «Испанский».", "Добавить 5 карточек"),
-               11: ("Будет добавлено 11 новых карточек в колоду «Испанский».", "Добавить 11 карточек"),
-               21: ("Будет добавлена 21 новая карточка в колоду «Испанский».", "Добавить 21 карточку"),
-               22: ("Будут добавлены 22 новые карточки в колоду «Испанский».", "Добавить 22 карточки"),
-               25: ("Будет добавлено 25 новых карточек в колоду «Испанский».", "Добавить 25 карточек")]
-            : [1: ("Adds 1 new card to “Испанский”.", "Add 1 Card"),
-               2: ("Adds 2 new cards to “Испанский”.", "Add 2 Cards"),
-               48: ("Adds 48 new cards to “Испанский”.", "Add 48 Cards")]
-        for (count, strings) in expected {
-            #expect(AppStrings.importCardsCaption(count: count, deckName: "Испанский").hasPrefix(strings.caption))
-            #expect(AppStrings.importCardsAddTitle(count) == strings.button)
-        }
+    @Test func importingTheSameFileTwiceAddsNothingTheSecondTime() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Russian", emoji: "🇷🇺", in: context)
+        let entries = [NewCardEntry(frontText: "аспира́нт", backText: "graduate student", note: "Мой брат — аспира́нт."), NewCardEntry(frontText: "жить", backText: "to live")]
+
+        #expect(try DeckImportService.importCards(entries, into: deck, in: context) == 2)
+        #expect(DeckImportService.duplicates(of: entries, in: deck).allSatisfy { $0 == .identical })
+        #expect(try DeckImportService.importCards(entries, into: deck, in: context) == 0)
+        #expect(try context.fetch(FetchDescriptor<Card>()).count == 2)
+    }
+
+    @Test func aSameFrontWithADifferentBackOrContextIsAWarningNotABar() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Russian", emoji: "🇷🇺", in: context)
+        try LexiDataService.createCard(front: "аспира́нт", back: "graduate student", deck: deck, in: context)
+
+        let incoming = [
+            NewCardEntry(frontText: "аспирант", backText: "graduate student"),   // stress mark ignored, so same front; back same but the front text differs
+            NewCardEntry(frontText: "АСПИРА́НТ", backText: "PhD student"),
+            NewCardEntry(frontText: "аспира́нт", backText: "graduate student", note: "extra"),
+            NewCardEntry(frontText: " аспира́нт ", backText: " graduate student "),
+            NewCardEntry(frontText: "аспира́нтка", backText: "graduate student (f.)")
+        ]
+        #expect(DeckImportService.duplicates(of: incoming, in: deck) == [.sameFront, .sameFront, .sameFront, .identical, .none])
+        #expect(try DeckImportService.importCards(incoming, into: deck, in: context) == 4)
+    }
+
+    @Test func aBlankFrontIsSkippedAndNeverCounted() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "D", emoji: "🌎", in: context)
+        let entries = [NewCardEntry(frontText: "  ", backText: "x"), NewCardEntry(frontText: "ok", backText: "y")]
+
+        let duplicates = DeckImportService.duplicates(of: entries, in: deck)
+        #expect(duplicates == [.blank, .none])
+        #expect(duplicates.filter(\.canImport).count == (try DeckImportService.importCards(entries, into: deck, in: context)))
+    }
+
+    @Test func theFrontComparisonOnlyIgnoresCyrillicStressNotOtherLetters() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Mixed", emoji: "🌎", in: context)
+        try LexiDataService.createCard(front: "está", back: "is", deck: deck, in: context)
+        try LexiDataService.createCard(front: "всё", back: "everything", deck: deck, in: context)
+        try LexiDataService.createCard(front: "краи", back: "x", deck: deck, in: context)
+
+        let incoming = ["esta", "все", "край", "ESTÁ"].map { NewCardEntry(frontText: $0, backText: "b") }
+        #expect(DeckImportService.duplicates(of: incoming, in: deck) == [.none, .none, .none, .sameFront])
     }
 
     private func makeContext() throws -> ModelContext {

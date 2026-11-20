@@ -50,6 +50,7 @@ struct CardListView: View {
     @Binding var filter: CardFilter
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
+    @State private var isImportingCards = false
 
     init(deck: Deck, filter: Binding<CardFilter>) {
         self.deck = deck
@@ -74,7 +75,17 @@ struct CardListView: View {
             prompt: AppStrings.searchCardsPrompt
         )
         .navigationTitle(AppStrings.cardsTitle)
+        .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isImportingCards = true
+                } label: {
+                    Image(systemName: "square.and.arrow.down")
+                }
+                .accessibilityLabel(AppStrings.importCardsAccessibility)
+            }
+
             ToolbarItem(placement: .topBarTrailing) {
                 filterMenu
             }
@@ -209,7 +220,7 @@ struct CardListView: View {
                 highlightWords: searchWords
             )
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 delete(card)
             } label: {
@@ -344,6 +355,8 @@ private struct AlphabetIndexView: View {
 struct CardRowView: View {
     let frontText: String
     let backText: String?
+    /// The card's context line, shown under the back when there is one.
+    var noteText: String?
     var debugMetrics: ReviewDebugMetrics?
     var highlightWords: [String] = []
 
@@ -357,6 +370,13 @@ struct CardRowView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+
+            if let noteText, !noteText.isEmpty {
+                HighlightedText(noteText, highlighting: highlightWords)
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
+            }
 
             if let metrics = debugMetrics {
                 HStack(spacing: 10) {
@@ -566,5 +586,6 @@ private struct DebugMetricsSection: View {
     NavigationStack {
         CardListView(deck: Deck(name: "Spanish", emoji: "🇪🇸"), filter: .constant(CardFilter()))
     }
+    .environment(AppNavigation())
     .modelContainer(LexiModelContainer.preview)
 }

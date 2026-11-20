@@ -13,8 +13,6 @@ struct DeckCardsView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query private var cards: [Card]
-    @Query private var assets: [CardAsset]
     @State private var exportState: ExportDeckState?
     @State private var name: String
     @State private var emoji: String
@@ -24,8 +22,6 @@ struct DeckCardsView: View {
 
     init(deck: Deck) {
         self.deck = deck
-        let deckID = deck.id
-        _assets = Query(filter: #Predicate<CardAsset> { $0.deckID == deckID && $0.deletedAt == nil })
         _name = State(initialValue: deck.name)
         _emoji = State(initialValue: deck.emoji)
     }
@@ -54,8 +50,7 @@ struct DeckCardsView: View {
             )
 
             Section(AppStrings.cardsTitle) {
-                LabeledContent(AppStrings.cardsWithMediaTitle, value: "\(cardsWithMediaCount)")
-                LabeledContent(AppStrings.totalCardsTitle, value: "\(activeCards.count)")
+                DeckCardCountRows(deck: deck)
 
                 NavigationLink(AppStrings.viewAllCardsTitle) {
                     CardListView(deck: deck, filter: $cardFilter)
@@ -99,17 +94,6 @@ struct DeckCardsView: View {
         }
     }
 
-    private var activeCards: [Card] {
-        LexiDataService.activeCards(in: cards, for: deck)
-            .sorted { $0.createdAt < $1.createdAt }
-    }
-
-    private var cardsWithMediaCount: Int {
-        // `assets` is already scoped to this deck's live assets (see init).
-        let cardIDsWithMedia = Set(assets.map(\.cardID))
-        return activeCards.filter { cardIDsWithMedia.contains($0.id) }.count
-    }
-
     private func rename(name: String, emoji: String) {
         try? LexiDataService.renameDeck(deck, name: name, emoji: emoji, in: modelContext)
     }
@@ -117,6 +101,27 @@ struct DeckCardsView: View {
     private func deleteDeck() {
         try? LexiDataService.deleteDeck(deck, in: modelContext)
         dismiss()
+    }
+}
+
+/// The deck's card counts. These queries live here, not in `DeckCardsView`, so the page that pushes the card list holds none of
+/// its own.
+private struct DeckCardCountRows: View {
+    let deck: Deck
+    @Query private var cards: [Card]
+    @Query private var assets: [CardAsset]
+
+    init(deck: Deck) {
+        self.deck = deck
+        let deckID = deck.id
+        _cards = Query(filter: #Predicate<Card> { $0.deckID == deckID && $0.deletedAt == nil })
+        _assets = Query(filter: #Predicate<CardAsset> { $0.deckID == deckID && $0.deletedAt == nil })
+    }
+
+    var body: some View {
+        let cardIDsWithMedia = Set(assets.map(\.cardID))
+        LabeledContent(AppStrings.cardsWithMediaTitle, value: "\(cards.filter { cardIDsWithMedia.contains($0.id) }.count)")
+        LabeledContent(AppStrings.totalCardsTitle, value: "\(cards.count)")
     }
 }
 

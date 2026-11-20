@@ -35,6 +35,8 @@ struct ContentView: View {
             }
         }
         .environment(navigation)
+        .completionToast(isPresented: $navigation.isShowingImportToast, message: AppStrings.importCompleteToast)
+        .onOpenURL { navigation.openImport($0) }
         .task {
             try? AppBootstrapService.ensureDefaultData(in: modelContext)
         }

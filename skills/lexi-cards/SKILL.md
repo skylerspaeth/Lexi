@@ -12,7 +12,8 @@ version is newer than the newest one that build of Lexi supports.
 
 A `.lexicards` file is a zip with one entry, `manifest.json`. Importing it in Lexi (Decks → import button) shows every
 card with a checkbox (all on), lets the user pick the target deck, and **only adds new cards**: nothing already in the
-deck is changed, merged or removed. Because the app never checks for duplicates, **you must** (see below).
+deck is changed, merged or removed. Lexi greys out cards the deck already has word for word and flags ones with the same front,
+but it can't judge meaning, so **you still deduplicate** (see below).
 
 ```json
 {

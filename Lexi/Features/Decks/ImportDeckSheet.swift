@@ -62,17 +62,15 @@ struct ImportDeckSheet: View {
                 }
 
                 Section {
-                    Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                    Toggle(AppStrings.pullInProgressDataTitle, isOn: $includeProgress)
                         .disabled(!canImportProgress)
                 } footer: {
-                    Text(AppStrings.includeProgressDataFooter)
+                    Text(AppStrings.pullInProgressDataFooter)
                 }
 
                 Section {
-                    Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
+                    Toggle(AppStrings.pullInAudioTitle, isOn: $includeAudio)
                         .disabled(!canImportAudio)
-                } footer: {
-                    Text(AppStrings.includeAudioFooter)
                 }
             }
             .scrollDismissesKeyboard(.immediately)
