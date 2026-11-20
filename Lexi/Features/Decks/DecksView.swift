@@ -20,10 +20,6 @@ struct DecksView: View {
     @State private var isAddingDeck = false
     @State private var deckPendingDeletion: Deck?
     @State private var isImporting = false
-    @State private var importState: ImportDeckState?
-    @State private var openedCardsURL: URL?
-    @State private var importErrorMessage: String?
-    @State private var didImportDeck = false
 
     var body: some View {
         List {
@@ -95,50 +91,11 @@ struct DecksView: View {
                 .accessibilityLabel(AppStrings.addDeckAccessibility)
             }
         }
-        .onChange(of: navigation.pendingImportURL, initial: true) { _, url in
-            guard let url else { return }
-            navigation.pendingImportURL = nil
-            if url.pathExtension.lowercased() == "lexicards" {
-                openedCardsURL = url
-            } else {
-                handleImport(.success(url))
-                discardInboxCopy(of: url)
-            }
-        }
-        .cardsImportFlow(isPicking: .constant(false), openedURL: $openedCardsURL)
+        .deckImportFlow(isPicking: $isImporting)
         .sheet(isPresented: $isAddingDeck) {
             DeckEditorSheet { name, emoji, voiceLanguage, voiceID in
                 save(name: name, emoji: emoji, voiceLanguage: voiceLanguage, voiceID: voiceID)
             }
-        }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.lexiDeck]) { result in
-            handleImport(result)
-        }
-        .sheet(item: $importState, onDismiss: {
-            // The toast waits for the sheet to be gone, so it isn't hidden behind it.
-            if didImportDeck {
-                didImportDeck = false
-                navigation.isShowingImportToast = true
-            }
-        }) { state in
-            ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio in
-                confirmImport(
-                    state: state,
-                    name: name,
-                    emoji: emoji,
-                    includeProgress: includeProgress,
-                    includeAudio: includeAudio
-                )
-            }
-        }
-        .alert(
-            AppStrings.importErrorTitle,
-            isPresented: isShowingImportError,
-            presenting: importErrorMessage
-        ) { _ in
-            Button(AppStrings.cancelTitle, role: .cancel) {}
-        } message: { message in
-            Text(message)
         }
         .alert(
             AppStrings.deleteDeckConfirmationTitle,
@@ -205,64 +162,6 @@ struct DecksView: View {
         } catch {
         }
         deckPendingDeletion = nil
-    }
-
-    private func handleImport(_ result: Result<URL, Error>) {
-        switch result {
-        case .success(let url):
-            let didStartAccessing = url.startAccessingSecurityScopedResource()
-            defer {
-                if didStartAccessing {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-
-            do {
-                let data = try Data(contentsOf: url)
-                let document = try DeckImportService.decode(data)
-                try DeckImportService.validate(document)
-                importState = ImportDeckState(document: document, archiveData: data)
-            } catch let error as DeckImportError {
-                importErrorMessage = AppStrings.importErrorMessage(for: error)
-            } catch {
-                importErrorMessage = error.localizedDescription
-            }
-        case .failure(let error):
-            importErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func confirmImport(
-        state: ImportDeckState,
-        name: String,
-        emoji: String,
-        includeProgress: Bool,
-        includeAudio: Bool
-    ) {
-        do {
-            try DeckImportService.importDeck(
-                from: state.exportedDeck,
-                name: name,
-                emoji: emoji,
-                includeProgress: includeProgress,
-                includeAudio: includeAudio,
-                archiveData: state.archiveData,
-                in: modelContext
-            )
-            didImportDeck = true
-        } catch {
-            importErrorMessage = error.localizedDescription
-        }
-    }
-
-    private var isShowingImportError: Binding<Bool> {
-        Binding {
-            importErrorMessage != nil
-        } set: { isShowing in
-            if !isShowing {
-                importErrorMessage = nil
-            }
-        }
     }
 }
 

@@ -29,17 +29,9 @@ final class AppNavigation {
     /// A filter the Cards tab should apply the next time it looks, set by the
     /// Home stat tiles. An empty filter is a request to clear the filter.
     var pendingCardFilter: CardFilter?
-    /// A `.lexideck` or `.lexicards` the system opened in Lexi (AirDrop, Files, Mail). All Decks takes it
-    /// from here and shows its import sheet.
-    var pendingImportURL: URL?
     /// The "Import Complete" popup. It lives here, and is drawn by `ContentView` over the whole app, so it is centered on the screen
     /// rather than on whichever list or page the import happened in.
     var isShowingImportToast = false
-
-    func openImport(_ url: URL) {
-        pendingImportURL = url
-        showAllDecks()
-    }
 
     func showCards(filter: CardFilter) {
         pendingCardFilter = filter
