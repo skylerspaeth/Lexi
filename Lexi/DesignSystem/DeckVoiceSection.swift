@@ -65,27 +65,32 @@ struct DeckVoiceSection: View {
                 ForEach(VoicePack.voices(forLanguage: languageCode)) { pack in
                     row(for: pack, isSelected: pack.id == selected?.id)
                 }
-                if let speed {
-                    VStack(alignment: .leading) {
-                        HStack {
-                            Text(AppStrings.deckVoiceSpeedTitle)
-                            Spacer()
-                            Text(speed.wrappedValue.formatted(.number.precision(.fractionLength(2))) + "×")
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        DefaultMarkedSlider(
-                            value: speed,
-                            range: GenerateAudioSheet.speedRange,
-                            defaultValue: Double(SherpaEngine.Settings().speed)
-                        )
-                    }
-                }
             }
         } header: {
             Text(AppStrings.deckVoiceSectionTitle)
         } footer: {
             Text(AppStrings.deckVoiceFooter)
+        }
+
+        if languageCode != nil, let speed {
+            Section {
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text(AppStrings.deckVoiceSpeedTitle)
+                        Spacer()
+                        Text(speed.wrappedValue.formatted(.number.precision(.fractionLength(2))) + "×")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    DefaultMarkedSlider(
+                        value: speed,
+                        range: GenerateAudioSheet.speedRange,
+                        defaultValue: Double(SherpaEngine.Settings().speed)
+                    )
+                }
+            } footer: {
+                Text(AppStrings.deckVoiceSpeedFooter)
+            }
         }
     }
 

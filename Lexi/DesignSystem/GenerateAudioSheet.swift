@@ -165,16 +165,6 @@ struct GenerateAudioSheet: View {
                 defaultValue: Double(Self.defaultSettings.speed),
                 display: { $0.formatted(.number.precision(.fractionLength(2))) + "×" }
             )
-            slider(
-                AppStrings.generatePauseTitle,
-                value: $settings.pause,
-                in: 0...2,
-                defaultValue: Self.defaultSettings.pause,
-                display: {
-                    Measurement(value: $0, unit: UnitDuration.seconds)
-                        .formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2))))
-                }
-            )
         } footer: {
             Text(AppStrings.generatePauseFooter)
         }

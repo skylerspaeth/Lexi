@@ -37,6 +37,14 @@ struct DeckCardsView: View {
                 )
             }
 
+            Section(AppStrings.cardsTitle) {
+                DeckCardCountRows(deck: deck)
+
+                NavigationLink(AppStrings.viewAllCardsTitle) {
+                    CardListView(deck: deck, filter: $cardFilter)
+                }
+            }
+
             DeckVoiceSection(
                 languageCode: Binding(
                     get: { deck.voiceLanguageCode },
@@ -52,14 +60,6 @@ struct DeckCardsView: View {
                 ),
                 player: voiceSamples
             )
-
-            Section(AppStrings.cardsTitle) {
-                DeckCardCountRows(deck: deck)
-
-                NavigationLink(AppStrings.viewAllCardsTitle) {
-                    CardListView(deck: deck, filter: $cardFilter)
-                }
-            }
 
             Section(AppStrings.deckManagementTitle) {
                 Button(AppStrings.deleteDeckTitle, role: .destructive) {
