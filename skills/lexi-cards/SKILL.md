@@ -10,7 +10,11 @@ version is newer than the newest one that build of Lexi supports.
 
 ## What the file is
 
-A `.lexicards` file is a zip with one entry, `manifest.json`. Importing it in Lexi (Decks → import button) shows every
+Lexi is an iPhone spaced-repetition app for learning languages: the user collects words and phrases they meet in real
+life as flashcards (front = the word or phrase, back = its meaning) and reviews them on a schedule. Cards should be short,
+single-purpose and easy to recall.
+
+A `.lexicards` file is a zip with one entry, `manifest.json`. Importing it in Lexi (the import button on the Cards tab, or by opening the file in Lexi from Files or AirDrop) shows every
 card with a checkbox (all on), lets the user pick the target deck, and **only adds new cards**: nothing already in the
 deck is changed, merged or removed. Lexi greys out cards the deck already has word for word and flags ones with the same front,
 but it can't judge meaning, so **you still deduplicate** (see below).

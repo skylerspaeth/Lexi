@@ -97,7 +97,7 @@ struct DeckArchiveTests {
         )
         #expect(exportedFlags["привет"] == true)
         #expect(exportedFlags["пока"] == false)
-        #expect(bundle.document.specVersion == 2)
+        #expect(bundle.document.specVersion == 3)
 
         let zipData = try await DeckArchive.makeZipData(for: bundle)
         let destinationContext = try makeContext()

@@ -122,7 +122,8 @@ enum DeckImportService {
             emoji: LexiDataService.sanitizedEmoji(emoji),
             labelSlots: exportedDeck.labelSlots,
             voiceLanguageCode: voiceLanguage,
-            voiceID: voice
+            voiceID: voice,
+            voiceSpeed: voiceLanguage == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
         )
         context.insert(deck)
 

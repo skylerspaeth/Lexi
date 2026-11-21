@@ -73,6 +73,16 @@ enum LexiDataService {
         try context.save()
     }
 
+    /// Sets the speed the deck's generated audio starts at. Nil, or the
+    /// default, clears it.
+    static func setVoiceSpeed(_ speed: Double?, for deck: Deck, in context: ModelContext) throws {
+        let speed = speed.flatMap { $0 == Double(SherpaEngine.Settings().speed) ? nil : $0 }
+        guard deck.voiceSpeed != speed else { return }
+        deck.voiceSpeed = speed
+        deck.updatedAt = Date()
+        try context.save()
+    }
+
     static func deleteDeck(_ deck: Deck, in context: ModelContext) throws {
         guard deck.deletedAt == nil else { return }
 

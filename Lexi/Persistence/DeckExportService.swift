@@ -92,7 +92,8 @@ enum DeckExportService {
             updatedAt: deck.updatedAt,
             cards: exportedCards,
             voiceLanguage: deck.voiceLanguageCode,
-            voice: deck.voiceID
+            voice: deck.voiceID,
+            voiceSpeed: deck.voiceSpeed
         )
 
         let document = LexiDeckExportDocument(includesProgress: includeProgress, decks: [exportedDeck])

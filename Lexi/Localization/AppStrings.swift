@@ -245,6 +245,7 @@ nonisolated enum AppStrings {
     static let deckVoiceSectionTitle: LocalizedStringKey = "decks.voice.title"
     static let deckVoiceLanguageTitle: LocalizedStringKey = "decks.voice.language"
     static let deckVoiceNoneTitle: LocalizedStringKey = "decks.voice.none"
+    static let deckVoiceSpeedTitle: LocalizedStringKey = "decks.voice.speed"
     static let deckVoiceFooter: LocalizedStringKey = "decks.voice.footer"
     static let generateSpeedTitle: LocalizedStringKey = "generate.speed.title"
     static let generatePauseTitle: LocalizedStringKey = "generate.pause.title"

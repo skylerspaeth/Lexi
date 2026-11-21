@@ -46,6 +46,10 @@ struct DeckCardsView: View {
                     get: { deck.voiceID },
                     set: { try? LexiDataService.setVoice(languageCode: deck.voiceLanguageCode, voiceID: $0, for: deck, in: modelContext) }
                 ),
+                speed: Binding(
+                    get: { deck.voiceSpeed ?? Double(SherpaEngine.Settings().speed) },
+                    set: { try? LexiDataService.setVoiceSpeed($0, for: deck, in: modelContext) }
+                ),
                 player: voiceSamples
             )
 

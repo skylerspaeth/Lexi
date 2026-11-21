@@ -8,9 +8,10 @@
 import Foundation
 import UniformTypeIdentifiers
 
+/// Version 3 added `ExportedDeck.voiceSpeed`; the card spec did not change, so cards keep their own version.
 /// Version 2 added `ExportedCardAsset.isGenerated`, `ExportedDeck.voiceLanguage` and `ExportedDeck.voice`. The importer still accepts
 /// every version back to 1 (`lexiOldestSupportedExportSpecVersion`).
-nonisolated let lexiExportSpecVersion = 2
+nonisolated let lexiExportSpecVersion = 3
 nonisolated let lexiOldestSupportedExportSpecVersion = 1
 
 /// The card spec versions the shape of a card (`ExportedCard` and its assets), separately from the deck/document spec
@@ -60,6 +61,9 @@ nonisolated struct ExportedDeck: Codable {
     /// Which of that language's voices the deck uses (a voice ID like
     /// "vits-piper-ru_RU-denis-medium"), if it chose one (spec version 2).
     var voice: String?
+    /// The speed generated audio starts at (1 is natural), if the deck sets
+    /// one (spec version 3).
+    var voiceSpeed: Double?
 
     init(
         id: UUID,
@@ -70,7 +74,8 @@ nonisolated struct ExportedDeck: Codable {
         updatedAt: Date,
         cards: [ExportedCard],
         voiceLanguage: String? = nil,
-        voice: String? = nil
+        voice: String? = nil,
+        voiceSpeed: Double? = nil
     ) {
         self.specVersion = lexiExportSpecVersion
         self.id = id
@@ -82,6 +87,7 @@ nonisolated struct ExportedDeck: Codable {
         self.cards = cards
         self.voiceLanguage = voiceLanguage
         self.voice = voice
+        self.voiceSpeed = voiceSpeed
     }
 }
 

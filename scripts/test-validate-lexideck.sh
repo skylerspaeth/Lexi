@@ -65,6 +65,16 @@ t2 v2_deck_voice          0 "RESULT: VALID"                   ".decks[0].voice=\
 t2 v2_deck_voice_null     0 "RESULT: VALID"                   ".decks[0].voice=null"
 t2 v2_voice_id_not_string 1 "voice: expected string"          ".decks[0].voice=5"
 t2 v2_nested_mismatch    1 "does not match the document"     "$C0.specVersion=1"
+# Spec version 3: the deck spec moved alone, so cards keep their card spec version (2) and may carry `voiceSpeed` on the deck.
+jq '.specVersion=3 | .decks[0].specVersion=3' "$T/base2.json" >"$T/base3.json"
+t3() { jq -c "$4" "$T/base3.json" | mk "$1" "${@:5}"; expect "$1" "$2" "$3"; } # like `t`, on the v3 base
+t3 v3_ok                  0 "Spec version: 3"                 .
+t3 v3_speed               0 "RESULT: VALID"                   ".decks[0].voiceSpeed=0.75"
+t3 v3_speed_null          0 "RESULT: VALID"                   ".decks[0].voiceSpeed=null"
+t3 v3_speed_not_number    1 "voiceSpeed: expected number"     ".decks[0].voiceSpeed=\"fast\""
+t3 v3_card_spec_1         0 "RESULT: VALID"                   "$C0.specVersion=1"
+t3 v3_card_spec_unknown   1 "not a known card spec version"   "$C0.specVersion=9"
+t3 v3_deck_mismatch       1 "does not match the document"     ".decks[0].specVersion=2"
 # Version 1 files must keep validating exactly as before.
 t  v1_still_valid         0 "Spec version: 1"                 .
 

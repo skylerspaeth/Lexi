@@ -32,6 +32,9 @@ final class Deck {
     /// none chosen yet, which is the same as having the language's only voice
     /// when it has just one.
     var voiceID: String?
+    /// The speed generated audio starts at in the Generate sheet (1 is the
+    /// voice's natural pace). Nil means the default.
+    var voiceSpeed: Double?
 
     init(
         id: UUID = UUID(),
@@ -43,7 +46,8 @@ final class Deck {
         deletedAt: Date? = nil,
         lastActiveAt: Date? = nil,
         voiceLanguageCode: String? = nil,
-        voiceID: String? = nil
+        voiceID: String? = nil,
+        voiceSpeed: Double? = nil
     ) {
         self.id = id
         self.name = name
@@ -55,6 +59,7 @@ final class Deck {
         self.lastActiveAt = lastActiveAt
         self.voiceLanguageCode = voiceLanguageCode
         self.voiceID = voiceID
+        self.voiceSpeed = voiceSpeed
     }
 
     /// The voice generated audio is spoken in, if the deck has a voice

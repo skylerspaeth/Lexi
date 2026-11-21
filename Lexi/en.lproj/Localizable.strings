@@ -198,6 +198,7 @@
 "decks.voice.title" = "Voice for Generated Audio";
 "decks.voice.language" = "Language";
 "decks.voice.none" = "None";
+"decks.voice.speed" = "Default Speed";
 "decks.voice.footer" = "Optional. Choose the language Lexi speaks when you generate pronunciation audio for this deck's cards. Its voice model is downloaded while a deck uses it and removed once no deck does. You can set or change it later in the deck's settings.";
 "generate.voice.download.footer" = "A deck's voice is downloaded automatically (about %@), then works offline. You can generate audio once it has finished.";
 "generate.voice.retry" = "Download Voice";

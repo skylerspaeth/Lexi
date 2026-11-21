@@ -43,6 +43,7 @@ final class CardAudioEditor {
     var isShowingGenerator = false
     private(set) var generatorOptions: [SpeechTextOption] = []
     private(set) var generatorVoice: VoicePack?
+    private(set) var generatorSpeed = 1.0
     /// Shown instead of the sheet when the card's deck has no voice language.
     var isShowingVoiceRequiredAlert = false
     var alert: Alert?
@@ -101,7 +102,7 @@ final class CardAudioEditor {
 
     /// Opens the generate sheet, speaking in the deck's voice. A deck with
     /// none gets an alert pointing at deck settings instead.
-    func showGenerator(offering options: [SpeechTextOption], voice: VoicePack?) {
+    func showGenerator(offering options: [SpeechTextOption], voice: VoicePack?, speed: Double = 1) {
         guard stage == .idle else { return }
         dismissKeyboard()
         playback.stop()
@@ -112,6 +113,7 @@ final class CardAudioEditor {
         }
         generatorOptions = options
         generatorVoice = voice
+        generatorSpeed = speed
         isShowingGenerator = true
     }
 
