@@ -1,6 +1,6 @@
 ---
 name: lexi-cards
-description: Turn screenshots, word lists or pasted text (dictionary entries, Duolingo phrases, Google Translate results) into a `.lexicards` file that the Lexi app can add to an existing deck. Use when the user wants to bulk-add words or phrases to a Lexi deck.
+description: Turn screenshots, word lists or pasted text (dictionary entries, Duolingo phrases, Google Translate results, handwritten notes, etc.) into a `.lexicards` file that the Lexi app can add to an existing deck. Use when the user wants to bulk-add words or phrases to a Lexi deck.
 ---
 
 # Make a `.lexicards` file for Lexi
