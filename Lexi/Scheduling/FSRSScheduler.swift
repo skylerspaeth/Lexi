@@ -59,7 +59,7 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
         )
         let shift = dayShift(at: input.reviewedAt)
         let shiftedNow = input.reviewedAt.addingTimeInterval(shift)
-        let item = try engine.next(
+        let schedule = { (grade: Rating) throws in try engine.next(
             card: .init(
                 due: currentState.dueAt ?? input.reviewedAt,
                 stability: currentState.stability ?? 0,
@@ -78,9 +78,20 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
                 }
             ),
             now: shiftedNow,
-            grade: Self.fsrsRating(from: rating)
-        )
-        let nextCard = item.card
+            grade: grade
+        ) }
+        let item = try schedule(Self.fsrsRating(from: rating))
+        var nextCard = item.card
+        // Like Anki, never offer the same interval on Good and Easy. When a card graduates
+        // out of (re)learning, the engine only enforces that spacing for cards already in
+        // review, so both can land on "1d".
+        if rating == .easy, currentState.phase != .review, nextCard.state == .review {
+            let good = try schedule(.good).card
+            if good.state == .review, nextCard.scheduledDays <= good.scheduledDays {
+                nextCard.scheduledDays = good.scheduledDays + 1
+                nextCard.due = good.due.addingTimeInterval(86_400)
+            }
+        }
         let nextState = ReviewStateSnapshot(
             phase: Self.reviewPhase(from: nextCard.state),
             // The engine adds the interval to the shifted review time. Intervals

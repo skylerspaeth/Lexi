@@ -71,17 +71,8 @@ enum DeckImportService {
         [front, back ?? "", note ?? ""].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\u{1F}")
     }
 
-    /// Lowercased, with the combining acute accent that marks stress dropped after a Cyrillic letter ("аспира́нт" = "аспирант").
-    /// Not a general accent fold: Spanish "está" and "esta" stay different, and so do "е"/"ё" and "и"/"й".
     private static func frontKey(_ text: String) -> String {
-        var key = String.UnicodeScalarView()
-        var previous: Unicode.Scalar?
-        for scalar in text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().unicodeScalars {
-            defer { previous = scalar }
-            if scalar == "\u{301}", let previous, (0x400...0x4FF).contains(previous.value) { continue }
-            key.append(scalar)
-        }
-        return String(key)
+        text.trimmingCharacters(in: .whitespacesAndNewlines).searchKey
     }
 
     /// Adds `entries` to `deck` as brand-new cards. This only ever inserts: no existing card, review

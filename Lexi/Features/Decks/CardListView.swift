@@ -242,7 +242,7 @@ struct CardListView: View {
 
     private var searchWords: [String] {
         searchText
-            .lowercased()
+            .searchKey
             .split(whereSeparator: { $0.isWhitespace })
             .map(String.init)
     }
@@ -266,7 +266,7 @@ struct CardListView: View {
         let candidates = filterMatchedCards
         guard !searchWords.isEmpty else { return candidates }
         return candidates.filter { card in
-            let haystacks = [card.frontText, card.backText ?? "", card.note].map { $0.lowercased() }
+            let haystacks = [card.frontText, card.backText ?? "", card.note].map(\.searchKey)
             return searchWords.contains { word in
                 haystacks.contains { $0.contains(word) }
             }

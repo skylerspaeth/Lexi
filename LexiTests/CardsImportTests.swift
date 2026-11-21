@@ -12,6 +12,12 @@ import ZIPFoundation
 @MainActor
 struct CardsImportTests {
 
+    @Test func searchKeyIgnoresStressMarks() {
+        #expect("наско́лько".searchKey.contains("наско"))
+        #expect("Аспира́нт".searchKey == "аспирант")
+        #expect("está".searchKey != "esta")
+    }
+
     @Test func aCardsFileDecodesAndValidates() throws {
         let zip = try cardsZip(#"{"cardSpecVersion": 2, "cards": [{"frontText": "la pelota", "backText": "ball"}, {"frontText": "hola"}]}"#)
         let document = try DeckImportService.decodeCards(zip)

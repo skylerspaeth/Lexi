@@ -235,6 +235,22 @@ struct SchedulingTests {
         #expect(try interval(review(nil, .easy, at: noon), from: noon) == 8 * day)
     }
 
+    @Test func goodAndEasyNeverOfferTheSameIntervalWhenGraduating() throws {
+        // A card that has just been Again'd, or Good'd to the last step: Good and Easy both graduate it,
+        // and used to both come out as "1d".
+        for history: [ReviewRating] in [[.again], [.good], [.again, .good], [.hard, .good], [.good, .hard]] {
+            let steps = try play(history)
+            let last = steps[steps.count - 1]
+            let good = try review(last.state, .good, at: last.state.dueAt!)
+            let easy = try review(last.state, .easy, at: last.state.dueAt!)
+            let goodDays = interval(good, from: last.state.dueAt!) / day
+            let easyDays = interval(easy, from: last.state.dueAt!) / day
+            if good.phase == .review {
+                #expect(easyDays > goodDays, "\(history)")
+            }
+        }
+    }
+
     @Test func lapseSendsAReviewCardToRelearning() throws {
         let before = matureCard()
         let after = try review(before, .again, at: noon)
