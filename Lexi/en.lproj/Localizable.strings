@@ -54,7 +54,8 @@
 
 "cards.delete.title" = "Delete Card";
 "cards.empty.title" = "No Cards";
-"cards.viewAll.title" = "View All Cards";
+"cards.view.title" = "View Cards";
+"cards.switchAndView.title" = "Switch to Deck and View Cards";
 "cards.total.title" = "Total Cards";
 "cards.withMedia.title" = "Cards with Audio/Images";
 "decks.management.title" = "Management";
