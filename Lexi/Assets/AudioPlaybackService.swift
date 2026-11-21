@@ -27,50 +27,59 @@ final class AudioPlaybackService: NSObject {
     /// that draw it poll it from a `TimelineView` while `isPlaying`.
     var currentTime: TimeInterval { player?.currentTime ?? 0 }
     private var previewStopTask: Task<Void, Never>?
+    private var startTask: Task<Void, Never>?
 
     /// Plays `data` in full.
     func play(_ data: Data, id: UUID) {
-        stop()
-
-        do {
-            try AudioSessionCoordinator.activateForPlayback()
-            let player = try AVAudioPlayer(data: data)
-            player.delegate = self
-            player.prepareToPlay()
-            player.play()
-            self.player = player
-            playingID = id
-            isPlaying = true
-        } catch {
-            stop()
-        }
+        start(data, id: id, range: nil)
     }
 
     /// Plays only `range` of `data`, then stops — used by the trim sheet to
     /// preview the current selection. `range` is clamped to the clip's
     /// actual duration.
     func playPreview(_ data: Data, range: ClosedRange<TimeInterval>, id: UUID) {
-        stop()
+        start(data, id: id, range: range)
+    }
 
-        do {
-            try AudioSessionCoordinator.activateForPlayback()
-            let player = try AVAudioPlayer(data: data)
-            player.delegate = self
-            player.prepareToPlay()
-            let start = min(max(0, range.lowerBound), player.duration)
-            let end = min(range.upperBound, player.duration)
-            player.currentTime = start
-            player.play()
-            self.player = player
-            playingID = id
-            isPlaying = true
-            schedulePreviewStop(after: end - start)
-        } catch {
-            stop()
+    /// Activating the audio session can block for a while (iOS pauses other
+    /// audio and waits for the headphones), so it happens off the main thread
+    /// and the UI shows the clip as playing meanwhile. A `stop()` or a newer
+    /// clip during the wait cancels this one.
+    private func start(_ data: Data, id: UUID, range: ClosedRange<TimeInterval>?) {
+        stop()
+        playingID = id
+        isPlaying = true
+        startTask = Task { [weak self] in
+            do {
+                try await Task.detached { try AudioSessionCoordinator.activateForPlayback() }.value
+                guard let self else { return }
+                guard !Task.isCancelled else {
+                    // The activation outlived its clip: undo it, unless a newer clip is starting.
+                    if startTask == nil { AudioSessionCoordinator.deactivate() }
+                    return
+                }
+                let player = try AVAudioPlayer(data: data)
+                player.delegate = self
+                player.prepareToPlay()
+                var previewDuration: TimeInterval?
+                if let range {
+                    let start = min(max(0, range.lowerBound), player.duration)
+                    player.currentTime = start
+                    previewDuration = min(range.upperBound, player.duration) - start
+                }
+                player.play()
+                self.player = player
+                startTask = nil
+                if let previewDuration { schedulePreviewStop(after: previewDuration) }
+            } catch {
+                if !Task.isCancelled { self?.stop() }
+            }
         }
     }
 
     func stop() {
+        startTask?.cancel()
+        startTask = nil
         previewStopTask?.cancel()
         previewStopTask = nil
         player?.stop()

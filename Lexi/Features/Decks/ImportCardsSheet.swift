@@ -53,14 +53,14 @@ struct ImportCardsSheet: View {
     }
 
     private var searchWords: [String] {
-        searchText.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        searchText.searchKey.split(whereSeparator: { $0.isWhitespace }).map(String.init)
     }
 
     private var shownIndices: [Int] {
         guard !searchWords.isEmpty else { return Array(entries.indices) }
         return entries.indices.filter { index in
             let entry = entries[index]
-            let haystacks = [entry.frontText, entry.backText ?? "", entry.note ?? ""].map { $0.lowercased() }
+            let haystacks = [entry.frontText, entry.backText ?? "", entry.note ?? ""].map(\.searchKey)
             return searchWords.contains { word in haystacks.contains { $0.contains(word) } }
         }
     }

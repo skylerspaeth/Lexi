@@ -198,7 +198,9 @@
 "decks.voice.title" = "Voice for Generated Audio";
 "decks.voice.language" = "Language";
 "decks.voice.none" = "None";
-"decks.voice.footer" = "Optional. Choose the language Lexi speaks when you generate pronunciation audio for this deck's cards. Its voice model is downloaded while a deck uses it and removed once no deck does. You can set or change it later in the deck's settings.";
+"decks.voice.speed" = "Default Speed";
+"decks.voice.speed.footer" = "The speed used unless you adjust it when generating. This doesn't affect the model samples above.";
+"decks.voice.footer" = "The language and voice Lexi uses when you generate pronunciation audio for this deck's cards.";
 "generate.voice.download.footer" = "A deck's voice is downloaded automatically (about %@), then works offline. You can generate audio once it has finished.";
 "generate.voice.retry" = "Download Voice";
 "voiceModels.title" = "Installed Voice Models";
@@ -220,7 +222,6 @@
 "decks.voice.gender.female" = "Female";
 "generate.voice.unpacking" = "Preparing voice…";
 "generate.speed.title" = "Speed";
-"generate.pause.title" = "Pause Between Sentences";
 "generate.pause.footer" = "An ellipsis (…) pauses twice as long as between sentences.";
 "generate.action" = "Generate";
 "generate.again" = "Generate Again";

@@ -37,6 +37,14 @@ struct DeckCardsView: View {
                 )
             }
 
+            Section(AppStrings.cardsTitle) {
+                DeckCardCountRows(deck: deck)
+
+                NavigationLink(AppStrings.viewAllCardsTitle) {
+                    CardListView(deck: deck, filter: $cardFilter)
+                }
+            }
+
             DeckVoiceSection(
                 languageCode: Binding(
                     get: { deck.voiceLanguageCode },
@@ -46,16 +54,12 @@ struct DeckCardsView: View {
                     get: { deck.voiceID },
                     set: { try? LexiDataService.setVoice(languageCode: deck.voiceLanguageCode, voiceID: $0, for: deck, in: modelContext) }
                 ),
+                speed: Binding(
+                    get: { deck.voiceSpeed ?? Double(SherpaEngine.Settings().speed) },
+                    set: { try? LexiDataService.setVoiceSpeed($0, for: deck, in: modelContext) }
+                ),
                 player: voiceSamples
             )
-
-            Section(AppStrings.cardsTitle) {
-                DeckCardCountRows(deck: deck)
-
-                NavigationLink(AppStrings.viewAllCardsTitle) {
-                    CardListView(deck: deck, filter: $cardFilter)
-                }
-            }
 
             Section(AppStrings.deckManagementTitle) {
                 Button(AppStrings.deleteDeckTitle, role: .destructive) {

@@ -57,11 +57,13 @@ struct GenerateAudioSheet: View {
     @State private var didFailToSynthesize = false
 
     private static let defaultSettings = SherpaEngine.Settings()
+    static let speedRange = 0.5...1.5
 
-    init(options: [SpeechTextOption], voice: VoicePack, onSave: @escaping (CardAudioDraft) -> Void) {
+    init(options: [SpeechTextOption], voice: VoicePack, speed: Double = 1, onSave: @escaping (CardAudioDraft) -> Void) {
         self.options = options
         self.voice = voice
         self.onSave = onSave
+        _settings = State(initialValue: SherpaEngine.Settings(speed: Float(speed)))
 
         // The word or phrase itself (the card's front) is what to say unless
         // it hasn't been written yet.
@@ -159,19 +161,9 @@ struct GenerateAudioSheet: View {
             slider(
                 AppStrings.generateSpeedTitle,
                 value: Binding(get: { Double(settings.speed) }, set: { settings.speed = Float($0) }),
-                in: 0.5...1.5,
+                in: Self.speedRange,
                 defaultValue: Double(Self.defaultSettings.speed),
                 display: { $0.formatted(.number.precision(.fractionLength(2))) + "×" }
-            )
-            slider(
-                AppStrings.generatePauseTitle,
-                value: $settings.pause,
-                in: 0...2,
-                defaultValue: Self.defaultSettings.pause,
-                display: {
-                    Measurement(value: $0, unit: UnitDuration.seconds)
-                        .formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2))))
-                }
             )
         } footer: {
             Text(AppStrings.generatePauseFooter)

@@ -35,6 +35,8 @@ struct CardMediaSection: View {
     /// The card's deck's voice language, if it has one; generating audio
     /// needs it.
     var voice: VoicePack?
+    /// The deck's preferred starting speed for generated audio.
+    var voiceSpeed = 1.0
     /// Loads the saved clip's bytes on demand, only when the user actually
     /// plays or trims it.
     var loadExistingAudioData: () -> Data?
@@ -94,7 +96,7 @@ struct CardMediaSection: View {
                     editor.isShowingFileImporter = true
                 }
                 Button(AppStrings.audioGenerateTitle, systemImage: "sparkles") {
-                    editor.showGenerator(offering: speechOptions, voice: voice)
+                    editor.showGenerator(offering: speechOptions, voice: voice, speed: voiceSpeed)
                 }
             } label: {
                 MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
@@ -355,7 +357,7 @@ private struct CardAudioEditorPresentations: ViewModifier {
             }
             .sheet(isPresented: $editor.isShowingGenerator) {
                 if let voice = editor.generatorVoice {
-                    GenerateAudioSheet(options: editor.generatorOptions, voice: voice) { editor.commit($0) }
+                    GenerateAudioSheet(options: editor.generatorOptions, voice: voice, speed: editor.generatorSpeed) { editor.commit($0) }
                 }
             }
             .alert(

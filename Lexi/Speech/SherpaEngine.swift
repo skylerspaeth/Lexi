@@ -39,10 +39,11 @@ actor SherpaEngine {
     struct Settings: Equatable, Sendable {
         /// 1 is the voice's natural pace; below 1 is slower.
         var speed: Float = 1.0
-        /// Seconds of silence after an ordinary sentence. An ellipsis gets
-        /// twice this.
-        var pause: Double = 0.1
     }
+
+    /// Seconds of silence after an ordinary sentence. An ellipsis gets twice
+    /// this, and more dots in the text lengthen it further.
+    static let sentencePause = 0.1
 
     /// Both of the model's randomness settings are held at zero: by ear, any
     /// other value made the voices sound worse.
@@ -82,7 +83,7 @@ actor SherpaEngine {
             samples.append(contentsOf: Self.trimmingSilence(of: spoken, sampleRate: sampleRate))
 
             if index < segments.count - 1 {
-                let silence = Int((Double(sampleRate) * settings.pause * segment.pauseUnits).rounded())
+                let silence = Int((Double(sampleRate) * Self.sentencePause * segment.pauseUnits).rounded())
                 samples.append(contentsOf: repeatElement(0, count: max(0, silence)))
             }
         }

@@ -23,9 +23,17 @@ enum AudioSessionCoordinator {
     /// practice tied playback to the ringer/mute switch instead of the
     /// volume control — exactly the wrong result — so plain `.default` mode
     /// is what's used here.
-    static func activateForPlayback() throws {
+    ///
+    /// No ducking or mixing options, on purpose: like a music app, the session
+    /// is a primary one that pauses other audio. With `.duckOthers` /
+    /// `.interruptSpokenAudioAndMixWithOthers`, AirPods that were playing from
+    /// another device (a Mac) were never handed over, and the clip came out of
+    /// the phone's speaker instead. Other audio resumes on `deactivate()`.
+    /// `nonisolated`: activating can block while iOS pauses other audio and waits
+    /// for the headphones, so callers run it off the main thread.
+    nonisolated static func activateForPlayback() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .default, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try session.setCategory(.playback, mode: .default, options: [])
         try session.setActive(true)
     }
 
