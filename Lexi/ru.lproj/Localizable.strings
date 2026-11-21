@@ -54,7 +54,8 @@
 
 "cards.delete.title" = "Удалить карточку";
 "cards.empty.title" = "Нет карточек";
-"cards.viewAll.title" = "Все карточки";
+"cards.view.title" = "Показать карточки";
+"cards.switchAndView.title" = "Перейти к колоде и показать карточки";
 "cards.total.title" = "Всего карточек";
 "cards.withMedia.title" = "Карточки с аудио/изображениями";
 "decks.management.title" = "Управление";

@@ -17,7 +17,6 @@ struct DeckCardsView: View {
     @State private var name: String
     @State private var emoji: String
     @State private var isShowingDeleteConfirmation = false
-    @State private var cardFilter = CardFilter()
     @State private var voiceSamples = VoiceSamplePlayer()
 
     init(deck: Deck) {
@@ -40,9 +39,7 @@ struct DeckCardsView: View {
             Section(AppStrings.cardsTitle) {
                 DeckCardCountRows(deck: deck)
 
-                NavigationLink(AppStrings.viewAllCardsTitle) {
-                    CardListView(deck: deck, filter: $cardFilter)
-                }
+                ViewCardsButton(deck: deck)
             }
 
             DeckVoiceSection(
@@ -108,8 +105,7 @@ struct DeckCardsView: View {
     }
 }
 
-/// The deck's card counts. These queries live here, not in `DeckCardsView`, so the page that pushes the card list holds none of
-/// its own.
+/// The deck's card counts. These queries live here, not in `DeckCardsView`, so the page itself holds none.
 private struct DeckCardCountRows: View {
     let deck: Deck
     @Query private var cards: [Card]
@@ -129,9 +125,34 @@ private struct DeckCardCountRows: View {
     }
 }
 
+/// Opens the Cards tab on this deck, making it the active deck first if it isn't. The Cards tab is the one place cards are browsed,
+/// so this is a jump there, not a second card list. It has its own queries to know whether the deck is active, for the same reason
+/// as `DeckCardCountRows`.
+private struct ViewCardsButton: View {
+    let deck: Deck
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppNavigation.self) private var navigation
+    @Query private var decks: [Deck]
+    @Query private var settings: [AppSettings]
+
+    private var isActive: Bool {
+        LexiDataService.activeDeck(from: decks, settings: settings)?.id == deck.id
+    }
+
+    var body: some View {
+        Button(isActive ? AppStrings.viewCardsTitle : AppStrings.switchAndViewCardsTitle) {
+            if !isActive {
+                try? LexiDataService.setActiveDeck(deck, in: modelContext)
+            }
+            navigation.showCards(filter: CardFilter())
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         DeckCardsView(deck: Deck(name: "Spanish", emoji: "🇪🇸"))
     }
+    .environment(AppNavigation())
     .modelContainer(LexiModelContainer.preview)
 }

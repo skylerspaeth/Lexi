@@ -46,6 +46,10 @@ struct CardListView: View {
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
     @Query private var settings: [AppSettings]
+    /// This deck's assets, narrowed in `init` (fetching every deck's was about 3.5 times slower, and loaded their audio too). Because
+    /// that query is built in `init`, this view must not be created inside a `NavigationLink` destination: the stack re-runs the
+    /// closure, the query never settles, and opening a card froze the app in a render loop (it did from Deck Settings). The Cards
+    /// tab holds it as the stack's root, which is fine.
     @Query private var assets: [CardAsset]
     @Binding var filter: CardFilter
     @State private var searchText = ""

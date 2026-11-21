@@ -70,13 +70,14 @@ struct CardFieldSections: View {
         field
             .allowsHitTesting(isEditable)
             .contentShape(Rectangle())
-            .contextMenu {
-                if !isEditable && !text.isEmpty {
-                    Button(AppStrings.copyTitle, systemImage: "doc.on.doc") {
-                        UIPasteboard.general.string = text
-                    }
+            // Only while read-only: a context menu with no items, which is what `contextMenu(menuItems:)` gives while editing,
+            // still swallows a long press on an unfocused field, so the field never took focus or showed the system edit menu
+            // (Paste, Select). The optional form is what lets it go away without swapping the field for another view.
+            .contextMenu(isEditable || text.isEmpty ? nil : ContextMenu {
+                Button(AppStrings.copyTitle, systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = text
                 }
-            }
+            })
     }
 
     private enum Field {

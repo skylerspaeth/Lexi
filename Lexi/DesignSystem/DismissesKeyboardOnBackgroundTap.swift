@@ -57,9 +57,18 @@ private struct DismissesKeyboardOnBackgroundTap: UIViewRepresentable {
         /// still resigns first responder here first — the keyboard briefly
         /// closes before the tapped field reopens it, which is visible as
         /// the whole sheet dipping down and popping back up. Only fire for
-        /// taps that land on something that can't take focus itself.
+        /// taps that land on something that isn't, or isn't inside, a text
+        /// input. The touched view is often an inner subview of the field,
+        /// which can't take focus itself, so the whole chain is checked:
+        /// otherwise tapping a field's caret or text dismissed the keyboard
+        /// and the edit menu (Paste, Select, Copy) never showed.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            !(touch.view?.canBecomeFirstResponder ?? false)
+            var view = touch.view
+            while let current = view {
+                if current.canBecomeFirstResponder || current is UITextInput { return false }
+                view = current.superview
+            }
+            return true
         }
     }
 }
