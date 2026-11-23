@@ -61,6 +61,9 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
   (Russian, and similarly Ukrainian, Belarusian, Bulgarian). Other languages are spelled as usual: keep the accents that belong to a
   word's spelling (Spanish `está`, French `été`), but don't add stress marks the language doesn't normally write.
 - Keep punctuation and capitalization as the language uses them (`¿de dónde eres?`).
+- **Language-specific rules** are in the "Language-specific rules" section at the end of this file. Once you know the target
+  language, follow its section, if there is one: it adds to and, where they differ, overrides this general style. Languages
+  without a section use the general style alone.
 
 ### Examples
 
@@ -92,6 +95,8 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
      status bars, similar words in suggestion lists).
    - One card per word or phrase. If a dictionary entry has several senses, use the primary one for `backText` and put
      the next most useful in `note`; don't make one card per sense unless the user asks.
+   - Check the target language's section under "Language-specific rules" for what to do with this kind of word (Russian, for instance, turns a verb
+     into a pair card).
    - Keep the original script and spelling (diacritics, articles, gender markers) as shown in the source.
    - Every card gets a `backText`; never write a front-only card. Don't invent translations or example sentences you are not
      confident of: if you can't give a meaning with confidence, ask the user, or leave that word out of the file and list it in your
@@ -121,3 +126,78 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
      "| # | Front | Meaning | Context | Notes (not added to file) |", "|---|---|---|---|---|",
      (.cards | to_entries[] | "| \(.key + 1) | \(.value.frontText | cell) | \(.value.backText | cell) | \(.value.note | cell) | \($notes[.key] | cell) |")'
    ```
+
+## Language-specific rules
+
+Extra instructions for particular languages. The skill works for any language: a language with no section here simply uses the
+general style above. Add a section only when a language needs additional rules of its own.
+
+### Russian
+
+Rules for cards whose `frontText` is Russian. They override the general card style in `SKILL.md` where they differ. The user's
+own instructions still win over this file.
+
+Mark stress on every word, as `SKILL.md` says, including in the example sentences.
+
+### Verbs that come in a pair
+
+Many Russian verbs are one of two kinds of pair: **verbs of motion** (unidirectional / multidirectional) and **aspect pairs**
+(imperfective / perfective). If the verb the user gives belongs to a pair, **make one card for the whole pair, even if the user
+only gave one of the two.** Supply the other verb yourself when you are confident of it. Put the pair in one card with this
+layout, two lines in `frontText` and two lines in `note` (separate lines with `\n` in the JSON), the same verb order in both:
+
+- `frontText`: one verb per line, each followed by its label in parentheses.
+- `backText`: the shared meaning (plus the motion explanation below, for verbs of motion).
+- `note`: one short example sentence per verb, in the same order as `frontText`. Use these sentences in place of the usual
+  `я; ты; они` forms.
+
+Do not make two separate cards for the two halves of a pair. If the batch contains both halves as separate entries, merge them
+into the one card. When deduplicating against the deck, a pair is already there if **either** verb is.
+
+#### Verbs of motion
+
+The pair is **unidirectional first, multidirectional second**, labelled `(однонапр.)` and `(разнонапр.)`. The `backText` is the
+meaning followed by a parenthesis that names both verbs and what the two kinds mean:
+`(<unidirectional>: one trip in one direction, often right now; <multidirectional>: habitual or round trips)`.
+The first example sentence uses the unidirectional verb (something happening now), the second the multidirectional one
+(something habitual).
+
+```json
+{
+  "frontText": "везти́ (однонапр.)\nвози́ть (разнонапр.)",
+  "backText": "To carry/take someone/thing by transport (везти: one trip in one direction, often right now; возить: habitual or round trips)",
+  "note": "Сейча́с я везу́ ма́му в магази́н.\nПапа вози́т меня́ в шко́лу ка́ждый день."
+}
+```
+
+```json
+{
+  "frontText": "нести́ (однонапр.)\nноси́ть (разнонапр.)",
+  "backText": "To carry someone/thing on foot or by hand (нести: one trip in one direction, often right now; носить: habitual or round trips)",
+  "note": "Сейча́с я несу́ су́мки домо́й.\nЯ всегда́ ношу́ с собо́й кни́гу."
+}
+```
+
+#### Aspect pairs
+
+The pair is **imperfective first, perfective second**, labelled `(несов.)` and `(сов.)`. The `backText` is just the shared meaning
+(plus a clarification in parentheses if useful), with no explanation of the aspects. The first example sentence uses the
+imperfective verb, the second the perfective one.
+
+```json
+{
+  "frontText": "заставля́ть (несов.)\nзаста́вить (сов.)",
+  "backText": "To make/force someone to do something",
+  "note": "Ма́ма заставля́ет меня́ чита́ть.\nОн заста́вил меня́ ждать."
+}
+```
+
+```json
+{
+  "frontText": "устра́ивать (несов.)\nустро́ить (сов.)",
+  "backText": "To organize/arrange a fun event (celebration, picnic, party)",
+  "note": "Мы устра́иваем вече́ринку ка́ждый год.\nОна устро́ила сюрпри́з для ма́мы."
+}
+```
+
+A verb with no partner (one that exists in a single aspect only) is an ordinary card in the general style.
