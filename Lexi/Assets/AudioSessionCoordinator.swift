@@ -29,30 +29,43 @@ enum AudioSessionCoordinator {
     /// `.interruptSpokenAudioAndMixWithOthers`, AirPods that were playing from
     /// another device (a Mac) were never handed over, and the clip came out of
     /// the phone's speaker instead. Other audio resumes on `deactivate()`.
-    /// `nonisolated`: activating can block while iOS pauses other audio and waits
-    /// for the headphones, so callers run it off the main thread.
-    nonisolated static func activateForPlayback() throws {
+    /// Activating can block while iOS pauses other audio and waits for the
+    /// headphones, so it uses the asynchronous activation API, which returns
+    /// to the caller immediately instead of stalling the main thread.
+    static func activateForPlayback() async throws {
+        await pendingDeactivation?.value
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .default, options: [])
-        try session.setActive(true)
+        _ = try await session.activate(options: [])
     }
 
     /// Configures the session for recording a new clip.
-    static func activateForRecording() throws {
+    static func activateForRecording() async throws {
+        await pendingDeactivation?.value
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(
             .playAndRecord,
             mode: .default,
             options: [.defaultToSpeaker, .allowBluetoothHFP]
         )
-        try session.setActive(true)
+        _ = try await session.activate(options: [])
     }
+
+    /// The deactivation still in flight, if any. The system performs it on a concurrent queue, so
+    /// nothing orders it before a later activation by itself: activation waits for it here instead,
+    /// or a stop followed straight away by a new clip could deactivate the session the new clip
+    /// just activated.
+    private static var pendingDeactivation: Task<Void, Never>?
 
     /// Releases the session so other apps' audio (paused or ducked while
     /// ours was active) can resume at full volume. Safe to call even if the
-    /// session was never activated.
+    /// session was never activated. Returns immediately; the deactivation runs in the background.
     static func deactivate() {
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let previous = pendingDeactivation
+        pendingDeactivation = Task {
+            await previous?.value
+            _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+        }
     }
 
     static var recordPermission: AVAudioApplication.recordPermission {
