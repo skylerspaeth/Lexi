@@ -39,14 +39,17 @@ enum AudioSessionCoordinator {
         _ = try await session.activate(options: [])
     }
 
-    /// Configures the session for recording a new clip.
+    /// Configures the session for recording a new clip. `.bluetoothHighQualityRecording` records
+    /// from AirPods at full bandwidth, as Voice Memos does; with only `.allowBluetoothHFP` the
+    /// first second was muffled while the headset switched to its call-quality profile. HFP stays
+    /// as the fallback for headsets that don't support the high-quality mode.
     static func activateForRecording() async throws {
         await pendingDeactivation?.value
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(
             .playAndRecord,
             mode: .default,
-            options: [.defaultToSpeaker, .allowBluetoothHFP]
+            options: [.defaultToSpeaker, .allowBluetoothHFP, .bluetoothHighQualityRecording]
         )
         _ = try await session.activate(options: [])
     }
