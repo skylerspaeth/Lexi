@@ -246,7 +246,6 @@ struct HomeView: View {
                                         && hypot(point.x - badgeCenter.x, point.y - badgeCenter.y) > 22
                                 }?.kind
                             case .ended:
-                                NSLog("BADGEDBG ended")
                                 pressedStatKind = nil
                             case .cancelled:
                                 // The system cancels the touch when the tile
@@ -257,11 +256,9 @@ struct HomeView: View {
                                 // nor a drop that changes nothing, so a
                                 // timeout stops the badge staying hidden
                                 // after the tile is put back where it was.
-                                NSLog("BADGEDBG cancelled")
                                 statBadgeRestoreTask?.cancel()
                                 statBadgeRestoreTask = Task {
                                     try? await Task.sleep(for: .seconds(3))
-                                    NSLog("BADGEDBG timer fired cancelled=\(Task.isCancelled)")
                                     guard !Task.isCancelled else { return }
                                     pressedStatKind = nil
                                 }
