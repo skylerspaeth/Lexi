@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 import UIKit
 
 /// The front / translation / context fields of a card, shared by the Add Card
@@ -6,7 +7,7 @@ import UIKit
 /// be placed directly inside a `Form` or `List`.
 ///
 /// When `isEditable` is false the fields stop taking input, and pressing and
-/// holding one lifts its row and offers the system Copy menu.
+/// holding one lifts its row and offers Copy and Translate (the system translation popover).
 struct CardFieldSections: View {
     @Binding var frontText: String
     @Binding var backText: String
@@ -17,6 +18,7 @@ struct CardFieldSections: View {
     var onCommit: () -> Void = {}
 
     @FocusState private var focusedField: Field?
+    @State private var translatingField: Field?
 
     var body: some View {
         Section(AppStrings.addWordFrontSectionTitle) {
@@ -28,7 +30,7 @@ struct CardFieldSections: View {
                     .textInputAutocapitalization(.never)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .back },
-                text: frontText
+                text: frontText, id: .front
             )
         }
         .task {
@@ -45,7 +47,7 @@ struct CardFieldSections: View {
                     .textInputAutocapitalization(.sentences)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .note },
-                text: backText
+                text: backText, id: .back
             )
 
             lockedWhenReadOnly(
@@ -55,7 +57,7 @@ struct CardFieldSections: View {
                     .textInputAutocapitalization(.sentences)
                     .submitLabel(.done)
                     .onSubmit(onCommit),
-                text: noteText
+                text: noteText, id: .note
             )
         }
         .onChange(of: isEditable) { _, isEditable in
@@ -65,8 +67,8 @@ struct CardFieldSections: View {
 
     /// The same `TextField` is used in both modes so switching between them
     /// doesn't swap views (which flickers). Read-only just stops it taking
-    /// touches, and hands the row a Copy context menu instead.
-    private func lockedWhenReadOnly(_ field: some View, text: String) -> some View {
+    /// touches, and hands the row a Copy and Translate context menu instead.
+    private func lockedWhenReadOnly(_ field: some View, text: String, id: Field) -> some View {
         field
             .allowsHitTesting(isEditable)
             .contentShape(Rectangle())
@@ -77,7 +79,14 @@ struct CardFieldSections: View {
                 Button(AppStrings.copyTitle, systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = text
                 }
+                Button(AppStrings.translateTitle, systemImage: "translate") {
+                    translatingField = id
+                }
             })
+            .translationPresentation(
+                isPresented: Binding(get: { translatingField == id }, set: { if !$0 { translatingField = nil } }),
+                text: text
+            )
     }
 
     private enum Field {

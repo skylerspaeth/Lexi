@@ -159,6 +159,7 @@ nonisolated enum AppStrings {
     static let saveTitle: LocalizedStringKey = "action.save"
     static let cancelTitle: LocalizedStringKey = "action.cancel"
     static let copyTitle: LocalizedStringKey = "action.copy"
+    static let translateTitle: LocalizedStringKey = "action.translate"
     static let editTitle: LocalizedStringKey = "action.edit"
     static let doneTitle: LocalizedStringKey = "action.done"
     static let deleteTitle: LocalizedStringKey = "action.delete"
