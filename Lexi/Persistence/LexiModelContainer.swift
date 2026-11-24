@@ -20,7 +20,9 @@ enum LexiModelContainer {
     static func make(isStoredInMemoryOnly: Bool = false) throws -> ModelContainer {
         let configuration = ModelConfiguration(
             schema: schema,
-            isStoredInMemoryOnly: isStoredInMemoryOnly
+            isStoredInMemoryOnly: isStoredInMemoryOnly,
+            // A throwaway in-memory store (tests, previews) must never mirror to CloudKit.
+            cloudKitDatabase: isStoredInMemoryOnly ? .none : .automatic
         )
 
         return try ModelContainer(for: schema, configurations: [configuration])
