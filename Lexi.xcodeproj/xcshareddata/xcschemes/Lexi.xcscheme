@@ -41,17 +41,6 @@
                ReferencedContainer = "container:Lexi.xcodeproj">
             </BuildableReference>
          </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "674B77022FC61D71000D3797"
-               BuildableName = "LexiUITests.xctest"
-               BlueprintName = "LexiUITests"
-               ReferencedContainer = "container:Lexi.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

@@ -33,11 +33,13 @@ final class AppNavigation {
     /// rather than on whichever list or page the import happened in.
     var isShowingImportToast = false
 
-    /// Goes to the Cards tab with `filter` applied. Any deck screens pushed on a
-    /// tab are popped, so the list isn't left hidden behind them.
+    /// Goes to the Cards tab with `filter` applied. Deck screens pushed on the
+    /// Cards tab itself are popped, so the list isn't left hidden behind them.
+    /// Screens pushed on another tab stay, so coming back to that tab finds
+    /// the user where they left it.
     func showCards(filter: CardFilter) {
-        allDecksDestinationTab = nil
-        deckSettingsDestinationTab = nil
+        if allDecksDestinationTab == .cards { allDecksDestinationTab = nil }
+        if deckSettingsDestinationTab == .cards { deckSettingsDestinationTab = nil }
         pendingCardFilter = filter
         selectedTab = .cards
     }

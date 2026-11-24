@@ -41,8 +41,8 @@ final class AudioPlaybackService: NSObject {
         start(data, id: id, range: range)
     }
 
-    /// Activating the audio session can block for a while (iOS pauses other
-    /// audio and waits for the headphones), so it happens off the main thread
+    /// Activating the audio session can take a while (iOS pauses other
+    /// audio and waits for the headphones), so it is awaited asynchronously
     /// and the UI shows the clip as playing meanwhile. A `stop()` or a newer
     /// clip during the wait cancels this one.
     private func start(_ data: Data, id: UUID, range: ClosedRange<TimeInterval>?) {
@@ -51,16 +51,18 @@ final class AudioPlaybackService: NSObject {
         isPlaying = true
         startTask = Task { [weak self] in
             do {
-                try await Task.detached { try AudioSessionCoordinator.activateForPlayback() }.value
+                try await AudioSessionCoordinator.activateForPlayback()
                 guard let self else { return }
                 guard !Task.isCancelled else {
                     // The activation outlived its clip: undo it, unless a newer clip is starting.
                     if startTask == nil { AudioSessionCoordinator.deactivate() }
                     return
                 }
-                let player = try AVAudioPlayer(data: data)
-                player.delegate = self
-                player.prepareToPlay()
+                let player = try await Self.preparedPlayer(for: data, delegate: self)
+                guard !Task.isCancelled else {
+                    if startTask == nil { AudioSessionCoordinator.deactivate() }
+                    return
+                }
                 var previewDuration: TimeInterval?
                 if let range {
                     let start = min(max(0, range.lowerBound), player.duration)
@@ -75,6 +77,17 @@ final class AudioPlaybackService: NSObject {
                 if !Task.isCancelled { self?.stop() }
             }
         }
+    }
+
+    /// Creates the player and prepares it. Preparing makes AVFoundation activate the audio session
+    /// synchronously on the calling thread (about 0.02-0.03 s, measured in the simulator), so it
+    /// runs off the main thread. The player is handed back and only used on the main actor after.
+    @concurrent
+    private static func preparedPlayer(for data: Data, delegate: AudioPlaybackService) async throws -> sending AVAudioPlayer {
+        let player = try AVAudioPlayer(data: data)
+        player.delegate = delegate
+        player.prepareToPlay()
+        return player
     }
 
     func stop() {

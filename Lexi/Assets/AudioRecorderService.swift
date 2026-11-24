@@ -59,21 +59,10 @@ final class AudioRecorderService: NSObject {
             throw Failure.permissionDenied
         }
 
-        try AudioSessionCoordinator.activateForRecording()
+        try await AudioSessionCoordinator.activateForRecording()
 
         let url = Self.stagingDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44_100.0,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
-            AVEncoderBitRateKey: 64_000
-        ]
-
-        let recorder = try AVAudioRecorder(url: url, settings: settings)
-        recorder.delegate = self
-        recorder.isMeteringEnabled = true
-        recorder.record(forDuration: AudioClipLimits.maxDuration)
+        let recorder = try await Self.startRecorder(url: url, maxDuration: AudioClipLimits.maxDuration, delegate: self)
 
         self.recorder = recorder
         currentFileURL = url
@@ -84,6 +73,26 @@ final class AudioRecorderService: NSObject {
         startMetering()
 
         return url
+    }
+
+    /// Creates the recorder and starts it. Starting makes AVFoundation activate the audio session
+    /// synchronously, which blocked the main thread for about 0.17 s (measured in the simulator),
+    /// so it runs off the main thread. The recorder is handed back and only used on the main
+    /// actor from then on, so it is never touched from two threads at once.
+    @concurrent
+    private static func startRecorder(url: URL, maxDuration: TimeInterval, delegate: AudioRecorderService) async throws -> sending AVAudioRecorder {
+        let settings: [String: Any] = [
+            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+            AVSampleRateKey: 44_100.0,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
+            AVEncoderBitRateKey: 64_000
+        ]
+        let recorder = try AVAudioRecorder(url: url, settings: settings)
+        recorder.delegate = delegate
+        recorder.isMeteringEnabled = true
+        recorder.record(forDuration: maxDuration)
+        return recorder
     }
 
     /// Stops early, before the max-duration auto-stop. Whatever was

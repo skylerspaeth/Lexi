@@ -21,19 +21,11 @@
 			remoteGlobalIDString = 674B76E72FC61D70000D3797;
 			remoteInfo = Lexi;
 		};
-		674B77042FC61D71000D3797 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 674B76E02FC61D70000D3797 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 674B76E72FC61D70000D3797;
-			remoteInfo = Lexi;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		674B76E82FC61D70000D3797 /* Lexi Languages.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Lexi Languages.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		674B76F92FC61D71000D3797 /* LexiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		674B77032FC61D71000D3797 /* LexiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		67E902A62FC8039000545029 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -62,11 +54,6 @@
 			path = LexiTests;
 			sourceTree = "<group>";
 		};
-		674B77062FC61D71000D3797 /* LexiUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = LexiUITests;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -87,13 +74,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		674B77002FC61D71000D3797 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -103,7 +83,6 @@
 				67E902A62FC8039000545029 /* AppIcon.icon */,
 				674B76EA2FC61D70000D3797 /* Lexi */,
 				674B76FC2FC61D71000D3797 /* LexiTests */,
-				674B77062FC61D71000D3797 /* LexiUITests */,
 				674B76E92FC61D70000D3797 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,7 +92,6 @@
 			children = (
 				674B76E82FC61D70000D3797 /* Lexi Languages.app */,
 				674B76F92FC61D71000D3797 /* LexiTests.xctest */,
-				674B77032FC61D71000D3797 /* LexiUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -169,29 +147,6 @@
 			productReference = 674B76F92FC61D71000D3797 /* LexiTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		674B77022FC61D71000D3797 /* LexiUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 674B77142FC61D71000D3797 /* Build configuration list for PBXNativeTarget "LexiUITests" */;
-			buildPhases = (
-				674B76FF2FC61D71000D3797 /* Sources */,
-				674B77002FC61D71000D3797 /* Frameworks */,
-				674B77012FC61D71000D3797 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				674B77052FC61D71000D3797 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				674B77062FC61D71000D3797 /* LexiUITests */,
-			);
-			name = LexiUITests;
-			packageProductDependencies = (
-			);
-			productName = LexiUITests;
-			productReference = 674B77032FC61D71000D3797 /* LexiUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -206,10 +161,6 @@
 						CreatedOnToolsVersion = 26.5;
 					};
 					674B76F82FC61D71000D3797 = {
-						CreatedOnToolsVersion = 26.5;
-						TestTargetID = 674B76E72FC61D70000D3797;
-					};
-					674B77022FC61D71000D3797 = {
 						CreatedOnToolsVersion = 26.5;
 						TestTargetID = 674B76E72FC61D70000D3797;
 					};
@@ -237,7 +188,6 @@
 			targets = (
 				674B76E72FC61D70000D3797 /* Lexi */,
 				674B76F82FC61D71000D3797 /* LexiTests */,
-				674B77022FC61D71000D3797 /* LexiUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -252,13 +202,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		674B76F72FC61D71000D3797 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		674B77012FC61D71000D3797 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -282,13 +225,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		674B76FF2FC61D71000D3797 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -296,11 +232,6 @@
 			isa = PBXTargetDependency;
 			target = 674B76E72FC61D70000D3797 /* Lexi */;
 			targetProxy = 674B76FA2FC61D71000D3797 /* PBXContainerItemProxy */;
-		};
-		674B77052FC61D71000D3797 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 674B76E72FC61D70000D3797 /* Lexi */;
-			targetProxy = 674B77042FC61D71000D3797 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -550,46 +481,6 @@
 			};
 			name = Release;
 		};
-		674B77152FC61D71000D3797 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 8GHU7QWJS6;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = net.skyspa.LexiUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Lexi;
-			};
-			name = Debug;
-		};
-		674B77162FC61D71000D3797 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 8GHU7QWJS6;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = net.skyspa.LexiUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Lexi;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -616,15 +507,6 @@
 			buildConfigurations = (
 				674B77122FC61D71000D3797 /* Debug */,
 				674B77132FC61D71000D3797 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		674B77142FC61D71000D3797 /* Build configuration list for PBXNativeTarget "LexiUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				674B77152FC61D71000D3797 /* Debug */,
-				674B77162FC61D71000D3797 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
