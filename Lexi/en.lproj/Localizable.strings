@@ -109,6 +109,7 @@
 "action.save" = "Save";
 "action.cancel" = "Cancel";
 "action.copy" = "Copy";
+"action.translate" = "Translate";
 "action.edit" = "Edit";
 "action.done" = "Done";
 "action.delete" = "Delete";

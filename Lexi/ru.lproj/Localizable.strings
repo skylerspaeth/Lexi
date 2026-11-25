@@ -109,6 +109,7 @@
 "action.save" = "Сохранить";
 "action.cancel" = "Отмена";
 "action.copy" = "Копировать";
+"action.translate" = "Перевести";
 "action.edit" = "Изменить";
 "action.done" = "Готово";
 "action.delete" = "Удалить";

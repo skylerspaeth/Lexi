@@ -69,14 +69,16 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
 
 ```json
 [
-  { "frontText": "писа́ть",        "backText": "to write",                  "note": "я пишу́ карандашо́м" },
+  { "frontText": "писа́ть (несов.)\nнаписа́ть (сов.)", "backText": "to write", "note": "Я пишу́ карандашо́м.\nОн написа́л письмо́ ру́чкой." },
+  { "frontText": "де́лать (несов.)\nсде́лать (сов.)", "backText": "to do, to make", "note": "Что ты де́лаешь ве́чером?\nЯ сде́лал дома́шнее зада́ние." },
+  { "frontText": "чита́ть (несов.)\nпрочита́ть (сов.)", "backText": "to read", "note": "Я чита́ю ка́ждый ве́чер.\nОна́ прочита́ла кни́гу за день." },
   { "frontText": "приве́т",        "backText": "hi/hello (informal)",       "note": "Приве́т, брата́н! Как ты?" },
   { "frontText": "¿de dónde eres?", "backText": "where are you from?",       "note": "Soy de Estados Unidos." },
   { "frontText": "жить",           "backText": "to live",                   "note": "я живу́; ты живёшь; они живу́т" },
 
   { "frontText": "кни́га",         "backText": "book",                      "note": "Я чита́ю интере́сную кни́гу." },
   { "frontText": "Как дела́?",     "backText": "how are you?",              "note": "Хорошо́, спаси́бо. А у тебя́?" },
-  { "frontText": "говори́ть",      "backText": "to speak, to talk",         "note": "я говорю́; ты говори́шь; они говоря́т" },
+  { "frontText": "говори́ть (несов.)\nсказа́ть (сов.)", "backText": "to speak, to say/tell", "note": "Он говори́т бы́стро.\nОна сказа́ла мне пра́вду." },
   { "frontText": "poder",          "backText": "to be able to, can",        "note": "yo puedo; tú puedes; nosotros podemos" },
   { "frontText": "la pelota",      "backText": "ball",                      "note": "Los niños juegan con la pelota." }
 ]
@@ -200,4 +202,4 @@ imperfective verb, the second the perfective one.
 }
 ```
 
-A verb with no partner (one that exists in a single aspect only) is an ordinary card in the general style.
+A verb with no partner (one that exists in a single aspect only), or with no universally agreed-on partner, is an ordinary card in the general style: use the verb the user asked for directly, with the usual `note`.
