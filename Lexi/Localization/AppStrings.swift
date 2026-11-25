@@ -231,6 +231,8 @@ nonisolated enum AppStrings {
     static let rearrangeStatsAccessibility: LocalizedStringKey = "accessibility.rearrangeStats"
     static let cancelEditStatsAccessibility: LocalizedStringKey = "accessibility.cancelEditStats"
     static let saveEditStatsAccessibility: LocalizedStringKey = "accessibility.saveEditStats"
+    static let moveStatEarlierAccessibility: LocalizedStringKey = "home.stats.moveEarlier"
+    static let moveStatLaterAccessibility: LocalizedStringKey = "home.stats.moveLater"
     static let removeStatAccessibility: LocalizedStringKey = "accessibility.removeStat"
     static let addStatTitle: LocalizedStringKey = "home.addStat.title"
     static let addStatEmptyTitle: LocalizedStringKey = "home.addStat.empty"

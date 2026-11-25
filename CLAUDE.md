@@ -925,7 +925,9 @@ Prioritize:
 - localization
 - offline reliability
 
-The app should use the modern **iOS 27 (and up)-first** design language, and its deployment target is iOS 27. Backwards compatibility with iOS 26 and earlier is *not* important at all: use the native iOS 27 APIs directly (for example `reorderContainer`/`reorderable()` for drag-to-reorder) rather than keeping custom fallbacks for older versions.
+The deployment target is **iOS 26** (decided 2026-11-24), so Lexi also runs on devices that stay on version 26, including an iPad and an Apple silicon Mac on macOS 26 (as "Designed for iPad"). iOS 25 and earlier don't matter. Use a newer API behind `#available` only where it gives a real benefit and the branch stays in one place (as in `AudioSessionCoordinator`); otherwise write one implementation that works on both. Don't let version checks spread into views.
+
+The home screen's drag-to-reorder is the app's own (`HomeStatGrid`), on both versions: iOS 27's `reorderContainer`/`reorderable()` was glitchy, and system drag and drop can't control the lifted preview or report when a drag ends. Its long press is a UIKit recognizer because SwiftUI's blocked scrolling.
 
 Use modern SwiftUI capabilities where they improve the application.
 

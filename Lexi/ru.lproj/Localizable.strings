@@ -41,6 +41,8 @@
 "accessibility.cancelEditStats" = "Отмена";
 "accessibility.saveEditStats" = "Сохранить";
 "accessibility.removeStat" = "Удалить";
+"home.stats.moveEarlier" = "Переместить раньше";
+"home.stats.moveLater" = "Переместить позже";
 "home.addStat.title" = "Добавить показатель";
 "home.addStat.empty" = "Все показатели уже на главном экране.";
 "accessibility.addStat" = "Добавить показатель";

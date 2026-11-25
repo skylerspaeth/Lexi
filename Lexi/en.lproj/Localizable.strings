@@ -41,6 +41,8 @@
 "accessibility.cancelEditStats" = "Cancel";
 "accessibility.saveEditStats" = "Save";
 "accessibility.removeStat" = "Remove";
+"home.stats.moveEarlier" = "Move Earlier";
+"home.stats.moveLater" = "Move Later";
 "home.addStat.title" = "Add Stat";
 "home.addStat.empty" = "All stats are already on your home screen.";
 "accessibility.addStat" = "Add Stat";
