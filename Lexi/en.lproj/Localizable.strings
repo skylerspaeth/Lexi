@@ -135,6 +135,7 @@
 "settings.cardFontSize.secondary.title" = "Secondary Text";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
+"settings.icloudSync.footer" = "Signing out of iCloud, or turning iCloud off for Lexi, removes your synced decks from this device until you sign back in.";
 
 "debug.fsrs.phase.title" = "Phase";
 "debug.fsrs.due.title" = "Due";
@@ -236,12 +237,15 @@
 "reviewRating.good.title" = "Good";
 "reviewRating.easy.title" = "Easy";
 
-"syncStatus.unavailable.title" = "Not configured";
-"syncStatus.disabled.title" = "Off";
-"syncStatus.waiting.title" = "Waiting";
+"syncStatus.unavailable.title" = "Sync unavailable";
+"syncStatus.waiting.title" = "Waiting for connection";
 "syncStatus.syncing.title" = "Syncing";
 "syncStatus.synced.title" = "Up to date";
-"syncStatus.issue.title" = "Issue";
+"syncStatus.issue.title" = "Sync error";
+"syncStatus.unavailable.detail" = "Sign in to iCloud in the Settings app to sync your decks across your devices. Lexi works fully without it.";
+"syncStatus.waiting.detail" = "Your changes are saved on this device and sync when you're back online.";
+"syncStatus.storageFull.detail" = "Your iCloud storage is full. Free up space or upgrade your plan to keep syncing. Your changes are saved on this device.";
+"syncStatus.issue.detail" = "Your changes are saved on this device. Lexi will try again automatically.";
 
 "language.name.zh" = "Chinese (Mandarin)";
 

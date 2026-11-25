@@ -189,6 +189,15 @@ Possible statuses include:
 
 Do not create an unnecessary authentication or account-management UI around this.
 
+## How sync is implemented
+
+- **SwiftData's own CloudKit mirroring** to the private database of `LexiModelContainer.cloudKitContainerID` (`iCloud.Lexi`, which can never change once the app ships). Not CKSyncEngine (decided 2026-11-23): the mirroring is the supported way to pair SwiftData with CloudKit, and a custom engine would be a much larger piece of code to own.
+- **The CloudKit production schema only ever grows.** Fields can't be removed, renamed or retyped once it is deployed, and a build that saves a field production lacks stops syncing. `CloudKitSchemaTests` enforces the rules CloudKit sets for models (every attribute optional or defaulted, relationships optional with inverses, nothing unique, no `.deny`) and keeps a frozen list of every stored field (`frozenFields`): a new field fails until it is added there, which is the prompt to follow the README's "CloudKit schema" steps. Never edit a listed field.
+- **Status** (Settings): `SyncMonitor` collects Core Data's CloudKit events (`NSPersistentCloudKitContainer.eventChangedNotification`, the only status source SwiftData leaves us), the iCloud account and the network into a `SyncState`, whose `status` is what Settings shows. There is no switch; signed out is a status.
+- **After other devices' changes merge in** (every finished import, and when the app returns to the foreground), `SyncReconciler` repairs what the mirroring can't: it keeps one `AppSettings` and one `ReviewState` per card (the oldest, by `createdAt` and `id`, so every device chooses the same), tombstones anything live under a deleted deck or card, keeps only the newest recording per card, and rebuilds a card's `ReviewState` by replaying its events (`ReviewReplayService`) when they hold more reviews than the state does. It changes only what needs it, never hard-deletes user content, and a second pass changes nothing. A parent that hasn't arrived yet is never treated as deleted.
+- **A device that starts empty** waits for the first import (at most 10 s, and not at all when signed out or offline) before creating its starting deck, so one iCloud account doesn't end up with two. If it slips through, the extra empty deck is the user's to delete; nothing is deleted by guesswork.
+- **Limits we accept** (the framework has no hook for them): the same record edited on two devices at once is resolved by CloudKit keeping one whole record, not field by field (reviews are unaffected, since they are append-only and replayed); and when the user signs out of iCloud or turns it off for Lexi, Apple removes the synced copy from the device until they sign back in (Settings says so). Unsynced changes at that moment are lost.
+
 ---
 
 # 6. Privacy
@@ -647,6 +656,8 @@ The application should be able to deterministically replay the merged review his
 
 This is preferable to whole-object last-write-wins for review progress.
 
+This is `SyncReconciler` with `ReviewReplayService` (see §5, "How sync is implemented").
+
 ---
 
 # 22. Review Ratings
@@ -832,6 +843,8 @@ For simple conflicts:
 
 This is preferable to replacing an entire object because another field may have been edited independently on another device.
 
+SwiftData's CloudKit mirroring keeps one whole record when two devices edit it at once and gives no hook to merge them, and the losing edit can't be recovered afterwards, so Lexi does not have field-level timestamps. Review progress, which is what matters most, doesn't depend on this (see §21).
+
 ## Deletes
 
 Use tombstones rather than immediately hard-deleting synchronizable objects.
@@ -847,6 +860,8 @@ A deletion should therefore remain representable long enough for it to synchroni
 This also allows recovery from certain destructive conflicts.
 
 Delete-vs-edit conflicts should be recoverable or surfaced when necessary rather than silently destroying user data.
+
+A deletion wins over what was added to the deleted thing elsewhere: a card added to a deck another device deleted is tombstoned with it (`SyncReconciler`), not hard-deleted, so it stays recoverable once §28 exists.
 
 ---
 

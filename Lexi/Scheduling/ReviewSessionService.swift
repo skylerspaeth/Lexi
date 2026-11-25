@@ -57,8 +57,7 @@ enum ReviewSessionService {
         let states = try context.fetch(FetchDescriptor<ReviewState>())
         return states
             .filter { $0.deckID == deckID && $0.cardID == cardID && $0.deletedAt == nil }
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .first
+            .min(by: ReviewState.isCanonical)
     }
 
     @MainActor

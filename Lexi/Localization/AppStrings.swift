@@ -182,6 +182,7 @@ nonisolated enum AppStrings {
     static let secondaryCardFontSizeTitle: LocalizedStringKey = "settings.cardFontSize.secondary.title"
     static let iCloudSyncTitle: LocalizedStringKey = "settings.icloudSync.title"
     static let syncStatusTitle: LocalizedStringKey = "settings.syncStatus.title"
+    static let iCloudSyncFooter: LocalizedStringKey = "settings.icloudSync.footer"
     static let fsrsPhaseTitle: LocalizedStringKey = "debug.fsrs.phase.title"
     static let fsrsDueTitle: LocalizedStringKey = "debug.fsrs.due.title"
     static let fsrsScheduledDaysTitle: LocalizedStringKey = "debug.fsrs.scheduledDays.title"

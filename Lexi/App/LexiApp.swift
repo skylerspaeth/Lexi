@@ -26,6 +26,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct LexiApp: App {
     @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
+    /// Made before the container, so it hears the container being set up.
+    private let syncMonitor = SyncMonitor()
+
     var sharedModelContainer: ModelContainer = {
         do {
             return try LexiModelContainer.make()
@@ -37,6 +40,7 @@ struct LexiApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(syncMonitor)
         }
         .modelContainer(sharedModelContainer)
     }

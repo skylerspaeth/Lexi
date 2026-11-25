@@ -555,22 +555,19 @@ struct SchedulingTests {
         }
         #expect(events.last?.resultingState == state.snapshot)
 
-        // Replaying the ratings from nothing rebuilds the same state, event by event.
+        // Replaying the first n events, handed over in any order, rebuilds the state after the nth.
         let replayScheduler = FSRSSchedulerService()
-        var replayed = ReviewStateSnapshot()
-        for event in events {
-            replayed = try replayScheduler.scheduleReview(
-                input: ReviewSchedulingInput(
-                    deckID: deck.id,
-                    cardID: card.id,
-                    currentState: replayed,
-                    reviewedAt: event.reviewedAt
-                ),
-                rating: event.rating
-            ).nextState
-            #expect(replayed == event.resultingState)
+        for count in 1...events.count {
+            let replayed = try ReviewReplayService.projection(
+                of: Array(events.prefix(count).reversed()),
+                deckID: deck.id,
+                cardID: card.id,
+                using: replayScheduler
+            )
+            #expect(replayed == events[count - 1].resultingState)
         }
-        #expect(replayed == state.snapshot)
+        #expect(try ReviewReplayService.projection(of: events, deckID: deck.id, cardID: card.id, using: replayScheduler) == state.snapshot)
+        #expect(try ReviewReplayService.projection(of: [], deckID: deck.id, cardID: card.id, using: replayScheduler) == nil)
     }
 
     // MARK: - Practice queue

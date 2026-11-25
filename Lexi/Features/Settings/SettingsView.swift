@@ -11,8 +11,8 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(SyncMonitor.self) private var syncMonitor
     @Query private var settings: [AppSettings]
-    private let syncStatus = SyncStatusProvider().status
 
     var body: some View {
         Form {
@@ -77,11 +77,17 @@ struct SettingsView: View {
                 Text(AppStrings.debugModeFooter)
             }
 
-            Section(AppStrings.iCloudSyncTitle) {
-                Toggle(AppStrings.iCloudSyncTitle, isOn: .constant(false))
-                    .disabled(true)
-
-                LabeledContent(AppStrings.syncStatusTitle, value: syncStatus.title)
+            Section {
+                LabeledContent(AppStrings.syncStatusTitle, value: syncMonitor.status.title)
+            } header: {
+                Text(AppStrings.iCloudSyncTitle)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let detail = syncMonitor.status.detail {
+                        Text(detail)
+                    }
+                    Text(AppStrings.iCloudSyncFooter)
+                }
             }
         }
         .navigationTitle(AppStrings.settingsTitle)
@@ -180,4 +186,5 @@ private struct CardFontSizeSlider: View {
         SettingsView()
     }
     .modelContainer(LexiModelContainer.preview)
+    .environment(SyncMonitor())
 }

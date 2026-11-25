@@ -42,3 +42,24 @@ Test session results, code coverage, and logs:
 
 ** TEST SUCCEEDED **
 ```
+
+## CloudKit schema
+
+Lexi's data mirrors to the private database of the `iCloud.Lexi` container. CloudKit has two environments, and **the production schema can only grow**: record types and fields can't be removed, renamed or retyped once deployed, and an app that saves a field production doesn't have stops syncing. `CloudKitSchemaTests` freezes the stored fields, so any model change fails it until `frozenFields` is updated on purpose.
+
+Before the first release, and before any release that adds a field:
+
+1. Run a Debug build from Xcode on a device signed in to iCloud. The development schema is created as records are first saved, and an optional field only appears once a record holding a value has been saved. So use every feature once: set a deck's voice language, voice and speed, switch decks, record or generate audio on a card, review a card, change a setting, add a stat tile.
+2. In the [CloudKit Console](https://icloud.developer.apple.com), open `iCloud.Lexi`, Development, Schema, Record Types, and check that each `CD_` type has every field of its model (the list in `CloudKitSchemaTests.frozenFields`). Before the very first deployment, choose Reset Development Environment first (it clears fields left over from earlier experiments, like `isICloudSyncEnabled`), then repeat step 1.
+3. Choose Deploy Schema Changes to deploy it to Production, **before** the build that needs it goes out.
+
+### Testing sync by hand
+
+Unit tests cover the merge rules, but CloudKit itself needs real devices (or a device and a simulator) signed in to the same iCloud account, running a Debug build:
+
+- Create decks, cards and a recording on one; they appear on the other.
+- Turn on airplane mode on both, edit different cards (and a review of the *same* card) on each, then reconnect: both reviews count, nothing is lost.
+- Delete a deck on one while adding a card to it on the other: the card goes with the deck.
+- Install on a second device with existing iCloud data: one starting deck, one set of settings, and the active deck is the one from the first device.
+- Airplane mode shows "Waiting for connection" in Settings; signing out of iCloud shows "Sync unavailable" and the app keeps working.
+- The console shows each import and export (subsystem `net.skyspa.Lexi`, category `sync`).
