@@ -62,10 +62,12 @@ final class VoicePackStore {
 
         guard let downloader else { return }
         downloader.onProgress = { [weak self] id, fraction in
-            Task { @MainActor in self?.downloadProgressed(id, fraction) }
+            guard let self else { return }
+            Task { @MainActor in self.downloadProgressed(id, fraction) }
         }
         downloader.onFinish = { [weak self] id, result in
-            Task { @MainActor in self?.downloadFinished(id, result) }
+            guard let self else { return }
+            Task { @MainActor in self.downloadFinished(id, result) }
         }
         Task { await resumeInterruptedWork(from: downloader) }
     }
@@ -89,7 +91,7 @@ final class VoicePackStore {
 
     /// Passes on the system's completion handler for the background downloads
     /// it woke the app for.
-    func setBackgroundCompletion(_ completion: @escaping () -> Void) {
+    func setBackgroundCompletion(_ completion: @escaping @MainActor @Sendable () -> Void) {
         downloader?.setBackgroundCompletion(completion)
     }
 

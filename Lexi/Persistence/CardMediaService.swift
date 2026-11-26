@@ -34,7 +34,7 @@ enum CardMediaService {
     static func activeAudio(among assets: [CardAsset]) -> CardAsset? {
         assets
             .filter { $0.kind == .audio && $0.deletedAt == nil && $0.data != nil }
-            .max(by: isOlder)
+            .max(by: { isOlder($0, $1) })
     }
 
     /// The order clips are ranked in: newest `createdAt` wins, `id` as a tiebreak.

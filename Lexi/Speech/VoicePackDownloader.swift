@@ -26,14 +26,23 @@ nonisolated final class VoicePackDownloader: NSObject, URLSessionDownloadDelegat
     var onFinish: (@Sendable (String, Result<URL, Error>) -> Void)?
 
     private let lock = NSLock()
-    private var backgroundCompletion: (() -> Void)?
+    private var backgroundCompletion: (@MainActor @Sendable () -> Void)?
+    private var createdSession: URLSession?
 
-    private lazy var session: URLSession = {
-        let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
-        configuration.sessionSendsLaunchEvents = true
-        configuration.waitsForConnectivity = true
-        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-    }()
+    /// Made on first use, since it needs the downloader as its delegate, and
+    /// only ever once: the lock covers callers on different threads, which a
+    /// `lazy var` would not.
+    private var session: URLSession {
+        lock.withLock {
+            if let createdSession { return createdSession }
+            let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
+            configuration.sessionSendsLaunchEvents = true
+            configuration.waitsForConnectivity = true
+            let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+            createdSession = session
+            return session
+        }
+    }
 
     init(stagingDirectory: URL = VoicePackDownloader.defaultStagingDirectory) {
         self.stagingDirectory = stagingDirectory
@@ -69,7 +78,7 @@ nonisolated final class VoicePackDownloader: NSObject, URLSessionDownloadDelegat
 
     /// Keeps the system's completion handler until the session has delivered
     /// every event it woke the app for.
-    func setBackgroundCompletion(_ completion: @escaping () -> Void) {
+    func setBackgroundCompletion(_ completion: @escaping @MainActor @Sendable () -> Void) {
         lock.withLock { backgroundCompletion = completion }
         _ = session
     }
@@ -120,7 +129,7 @@ nonisolated final class VoicePackDownloader: NSObject, URLSessionDownloadDelegat
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        let completion = lock.withLock { () -> (() -> Void)? in
+        let completion = lock.withLock { () -> (@MainActor @Sendable () -> Void)? in
             defer { backgroundCompletion = nil }
             return backgroundCompletion
         }
