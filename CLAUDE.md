@@ -749,6 +749,8 @@ The practice UI should remain focused and uncluttered.
 
 The user should not need to navigate through multiple screens to grade a card.
 
+The card on screen stays current (`PracticeView.followChange`): edits to its text or audio, from the edit sheet or another device, show in place, on either side. When a review of it syncs in from another device: if only its front has been seen and it is no longer due, it slides away for the next one; once the answer has been revealed (or the card is being edited) it stays, so nothing is swapped under a finger, and only the button times are recalculated. The edit sheet holds on to the card it opened, so it never switches cards under the user's edits. A rating is always scheduled from the latest data on the device at the moment of rating; a review that syncs in afterwards is merged by replay (§21), which can change the result.
+
 ---
 
 # 25. Card Presentation
