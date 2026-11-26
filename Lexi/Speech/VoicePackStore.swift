@@ -169,6 +169,7 @@ final class VoicePackStore {
             if case .downloading = states[id] {
                 downloader?.cancel(packID: id)
                 states[id] = .notInstalled
+                inFlight.remove(id)
             }
         }
         removeUnneededPacks()
@@ -208,12 +209,14 @@ final class VoicePackStore {
         switch result {
         case .success(let archive):
             unpack(archive, pack: pack)
+        case .failure(let interrupted as VoicePackDownloader.Interrupted):
+            inFlight.insert(id)
+            if case .downloading = states[id] {} else { states[id] = .downloading(0) }
+            downloader?.restart(pack, resumeData: interrupted.resumeData)
+            // Stops it again if no deck needs the pack any more.
+            settle()
         case .failure(let error):
-            if (error as? URLError)?.code == .cancelled {
-                states[id] = .notInstalled
-            } else {
-                states[id] = .failed(error.localizedDescription)
-            }
+            states[id] = .failed(error.localizedDescription)
             inFlight.remove(id)
             settle()
         }
