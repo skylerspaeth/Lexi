@@ -2,9 +2,13 @@
 
 Stability, safety and shipping hygiene come first. Roughly in priority order.
 
-- Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented"); what is left needs a real iCloud account:
+- **Top priority, do before more audio is created: stop storing generated audio (and the bundled sample clips) as Apple Lossless.** A deck of under 100 cards was already 7 MB, nearly all of it generated clips. A generated clip is 44.1 kHz mono Apple Lossless (`AudioClipProcessor.trimLosslessly`, `trim(lossless: isGenerated)` in `CardAudioEditor.swift`), about 100–150 KB for 2 s, against about 16 KB for a recording (AAC, 64 kbps mono, `AudioRecorderService`). The speech is already a neural-TTS render played through a phone speaker or earbuds, so AAC at 96 kbps mono (about 24 KB per 2 s clip, roughly 5× smaller) is not audibly different. Do it now, so that no more lossless clips exist to migrate later:
+  - Drop the `lossless` branch and use the AAC path for generated clips (96 kbps mono) and for the sample clips (`scripts/generate-voice-samples.py`, then re-run it).
+  - Update CLAUDE.md §12 "Quality is maximal": it says generated clips and samples are Apple Lossless. The rule's own test ("up to the point where a difference can no longer be heard") is met by AAC at this bitrate; the measurements recorded there compared step counts and int8 against fp32, not lossless against lossy. Listen to a few clips first to confirm.
+  - Decide what to do with lossless clips that already exist (including any in synced decks): leave them, or re-encode them once. A re-encode rewrites synced `CardAsset.data`, so it needs care with CloudKit and `SyncReconciler`'s "newest recording per card" rule.
+  - Export/import needs no spec bump (assets are already `.m4a`), but check that an exported deck's size drops.
+- Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented") and testing across devices went well. What is left before release:
   - Work through README's "CloudKit schema" steps (check every field in the development schema, reset it, deploy to production) before submitting. Production only grows, so this has to be right the first time.
-  - Test with two devices (README's "Testing sync by hand"). Confirm that events arrive for the SwiftData container (the `sync` log category) and that `@Query` refreshes while the app is in the foreground; there are reports of imports only showing after a relaunch.
   - Check whether the console's `com.apple.coredata.cloudkit.activity.export` errors (`BGSystemTaskSchedulerErrorDomain Code=3`) are only the simulator; they should be gone on a device.
   - `SyncReconciler` runs on the main thread and reads every review event. Time it on a large store (tens of thousands of events); if it hitches, move it to a `@ModelActor`.
   - Update the App Store privacy answers: private iCloud data, no tracking.
@@ -20,6 +24,7 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
   - Once, after recording with AirPods in while a song played, the playhead did not show when playing the new clip back. Not reproduced. The playhead reads the player's position, and the player only exists after the (slower, with AirPods and other audio playing) session activation.
   - Not a bug: a clip interrupted by Siri or a call does not resume where it left off; `AVAudioPlayer` does not do that on its own.
 - Generated audio: increasing the speech speed much above 1x starts to cut off the endings of the clip. Not investigated yet. Related existing machinery to check first: the Supertonic abrupt-ending seed search (`SherpaEngine.bestTake`, CLAUDE.md §12), which judges a take by how loud it is where it stops and was tuned at 1.0x, and the -46 dB silence trim around each sentence.
+- Shuffle cards in the practice queue.
 
 # After publishing
 
