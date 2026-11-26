@@ -47,6 +47,8 @@ Test session results, code coverage, and logs:
 
 Lexi's data mirrors to the private database of the `iCloud.Lexi` container. CloudKit has two environments, and **the production schema can only grow**: record types and fields can't be removed, renamed or retyped once deployed, and an app that saves a field production doesn't have stops syncing. `CloudKitSchemaTests` freezes the stored fields, so any model change fails it until `frozenFields` is updated on purpose.
 
+Debug builds are a separate app, **Lexi Dev** (orange icon), which installs beside the TestFlight or App Store **Lexi**. Lexi Dev uses the Development environment and Lexi uses Production, so their data is separate. To try real data in Lexi Dev, export a deck from Lexi and import it.
+
 Before the first release, and before any release that adds a field:
 
 1. Run a Debug build from Xcode on a device signed in to iCloud. The development schema is created as records are first saved, and an optional field only appears once a record holding a value has been saved. So use every feature once: set a deck's voice language, voice and speed, switch decks, record or generate audio on a card, review a card, change a setting, add a stat tile.
