@@ -386,10 +386,6 @@ struct PracticeView: View {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.secondaryCardFontSize ?? CardTypography.secondaryDefaultSize
     }
 
-    private var dayStartHour: Int {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
-    }
-
     private var currentItem: PracticeQueueItem? {
         queue.first
     }
@@ -447,15 +443,9 @@ struct PracticeView: View {
         }
     }
 
-    private func freshQueue() throws -> [PracticeQueueItem] {
-        try PracticeQueueService.queue(
-            for: activeDeck, in: modelContext, shuffleSeed: shuffleSeed, dayStartHour: dayStartHour
-        )
-    }
-
     private func loadQueue() {
         do {
-            queue = try freshQueue()
+            queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext, shuffleSeed: shuffleSeed)
             nextCardDate = queue.isEmpty
                 ? try PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
                 : nil
@@ -539,7 +529,9 @@ struct PracticeView: View {
             currentState: item.reviewState?.snapshot,
             reviewedAt: reviewedAt
         )
-        let scheduler = FSRSSchedulerService(dayStartHour: dayStartHour)
+        let scheduler = FSRSSchedulerService(
+            dayStartHour: settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+        )
 
         ratingIntervals = ReviewRating.allCases.reduce(into: [:]) { intervals, rating in
             guard let dueAt = try? scheduler.previewDueDate(input: input, rating: rating),
@@ -565,7 +557,8 @@ struct PracticeView: View {
             withTransaction(transaction) {
                 // Re-query rather than drop the card: an Again card whose
                 // step has already elapsed must come back in this session.
-                queue = (try? freshQueue()) ?? queue.filter { $0.cardID != item.cardID }
+                queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext, shuffleSeed: shuffleSeed))
+                    ?? queue.filter { $0.cardID != item.cardID }
                 nextCardDate = queue.isEmpty
                     ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
                     : nil

@@ -618,7 +618,7 @@ struct SchedulingTests {
         #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start.addingTimeInterval(9 * day)) == nil)
     }
 
-    @Test func overdueCardsComeOldestDueFirstThenNewCards() throws {
+    @Test func overdueReviewCardsComeBeforeNewCards() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
         let newCard = try LexiDataService.createCard(front: "nuevo", back: nil, deck: deck, in: context)
@@ -637,8 +637,9 @@ struct SchedulingTests {
         try graduate(notDue, at: now.addingTimeInterval(-1 * day))                   // due tomorrow
 
         let queue = try PracticeQueueService.queue(for: deck, in: context, now: now)
-        #expect(queue.map(\.cardID) == [weekLate.id, hourLate.id, newCard.id])
+        #expect(Set(queue.prefix(2).map(\.cardID)) == [weekLate.id, hourLate.id])
         #expect(queue.map(\.kind) == [.due, .due, .new])
+        #expect(queue.last?.cardID == newCard.id)
         #expect(!queue.map(\.cardID).contains(notDue.id))
     }
 
@@ -668,11 +669,12 @@ struct SchedulingTests {
         let second = try ids(seed: 2)
         for order in [first, second] {
             #expect(Array(order.prefix(2)) == [older.id, newer.id])
-            #expect(Set(order[2..<12]) == Set(cards[..<10].map(\.id)))
-            #expect(Set(order[12..<22]) == Set(cards[10..<20].map(\.id)))
+            #expect(Set(order[2..<22]) == Set(cards[..<20].map(\.id)))
             #expect(Set(order[22...]) == Set(cards[22...].map(\.id)))
         }
-        for group in [2..<12, 12..<22, 22..<60] {
+        // Reviews due on different days mix.
+        #expect(Set(first[2..<12]) != Set(cards[..<10].map(\.id)))
+        for group in [2..<22, 22..<60] {
             #expect(Array(first[group]) != Array(second[group]))
         }
         #expect(try ids(seed: 1) == first)

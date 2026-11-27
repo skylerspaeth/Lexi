@@ -35,8 +35,7 @@ enum PracticeQueueService {
         in context: ModelContext,
         now: Date = Date(),
         limit: Int? = nil,
-        shuffleSeed: Int = 0,
-        dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
+        shuffleSeed: Int = 0
     ) throws -> [PracticeQueueItem] {
         let cards = try context.fetch(FetchDescriptor<Card>())
         let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
@@ -46,8 +45,7 @@ enum PracticeQueueService {
             deck: deck,
             now: now,
             limit: limit,
-            shuffleSeed: shuffleSeed,
-            dayStartHour: dayStartHour
+            shuffleSeed: shuffleSeed
         )
     }
 
@@ -68,8 +66,7 @@ enum PracticeQueueService {
         deck: Deck?,
         now: Date = Date(),
         limit: Int? = nil,
-        shuffleSeed: Int = 0,
-        dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
+        shuffleSeed: Int = 0
     ) -> [PracticeQueueItem] {
         guard let deck else { return [] }
 
@@ -89,13 +86,10 @@ enum PracticeQueueService {
 
             return PracticeQueueItem(deckID: deck.id, cardID: card.id, card: card, reviewState: state, kind: kind)
         }
-        let ordered = items
-            .map { (item: $0, position: position(of: $0, shuffleSeed: shuffleSeed, dayStartHour: dayStartHour)) }
-            .sorted { $0.position < $1.position }
-            .map(\.item)
+        .sorted { position(of: $0, shuffleSeed: shuffleSeed) < position(of: $1, shuffleSeed: shuffleSeed) }
 
-        guard let limit else { return ordered }
-        return Array(ordered.prefix(limit))
+        guard let limit else { return items }
+        return Array(items.prefix(limit))
     }
 
     /// When the next card that isn't available now becomes available, if any.
@@ -244,25 +238,18 @@ enum PracticeQueueService {
     }
 
     /// Where a card sorts in the queue: cards on a (re)learning step first,
-    /// since their timing matters, then review cards, then new ones. Learning
-    /// and review cards go longest waiting first, but only roughly (by ten
-    /// minutes and by day), and cards that tie are shuffled, as all new cards
-    /// are, so they don't come in the same order time after time. The shuffle
-    /// depends only on `shuffleSeed`, so the order holds while the queue is
-    /// rebuilt after every rating.
-    private static func position(
-        of item: PracticeQueueItem,
-        shuffleSeed: Int,
-        dayStartHour: Int
-    ) -> (Int, Date, Int) {
+    /// since their timing matters, then review cards, then new ones. Review and
+    /// new cards are shuffled, so they don't come in the same order time after
+    /// time. Learning cards go longest waiting first, but only roughly (by ten
+    /// minutes), and are shuffled among those that tie. The shuffle depends
+    /// only on `shuffleSeed`, so the order holds while the queue is rebuilt
+    /// after every rating.
+    private static func position(of item: PracticeQueueItem, shuffleSeed: Int) -> (Int, Date, Int) {
         let shuffled = scramble(item.cardID, with: shuffleSeed)
         guard item.kind == .due, let state = item.reviewState, let showableAt = showableAt(state) else {
             return (2, .distantPast, shuffled)
         }
-        if state.phase == .review {
-            let dayStart = TimeInterval(dayStartHour * 3_600)
-            return (1, Calendar.current.startOfDay(for: showableAt.addingTimeInterval(-dayStart)), shuffled)
-        }
+        if state.phase == .review { return (1, .distantPast, shuffled) }
         let tenMinutes = (showableAt.timeIntervalSinceReferenceDate / 600).rounded(.down)
         return (0, Date(timeIntervalSinceReferenceDate: tenMinutes * 600), shuffled)
     }
