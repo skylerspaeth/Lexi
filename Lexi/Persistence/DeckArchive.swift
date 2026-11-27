@@ -60,6 +60,17 @@ enum DeckArchive {
         return archive.data ?? Data()
     }
 
+    /// The bytes of a file picked for import, without loading them into memory:
+    /// a large deck would get the app killed. They are mapped from a private
+    /// copy, since the original can change or vanish while the import sheet is
+    /// up. The mapping outlives the copy's name, so it is removed right away.
+    static func contents(of url: URL) throws -> Data {
+        let copy = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.copyItem(at: url, to: copy)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        return try Data(contentsOf: copy, options: .alwaysMapped)
+    }
+
     static func readManifest<Document: Decodable>(_ type: Document.Type, from zipData: Data) throws -> Document {
         do {
             let archive = try Archive(data: zipData, accessMode: .read)
@@ -78,24 +89,26 @@ enum DeckArchive {
         }
     }
 
-    /// Reads one asset entry by its exact archive path. Returns `nil` if the
-    /// entry doesn't exist, can't be read, or declares a size over
-    /// `maxAssetEntrySize` — never partially reads an oversized entry.
-    static func readAssetData(named path: String, from zipData: Data) -> Data? {
+    /// Reads asset entries by their exact archive path: `nil` if there is no
+    /// such entry, it can't be read, or it declares a size over
+    /// `maxAssetEntrySize`. The archive is indexed once, since searching it
+    /// for each clip made a large deck's import take minutes.
+    static func assetReader(for zipData: Data) -> (String) -> Data? {
+        guard let (archive, entries) = index(zipData) else { return { _ in nil } }
+        return { path in
+            guard let entry = entries[path], entry.uncompressedSize <= maxAssetEntrySize else { return nil }
+            var data = Data()
+            guard (try? archive.extract(entry) { chunk in data.append(chunk) }) != nil else { return nil }
+            return data
+        }
+    }
+
+    private static func index(_ zipData: Data) -> (archive: Archive, entries: [String: Entry])? {
         // `pathEncoding:` (rather than omitting the argument) picks the
         // current throwing initializer over the deprecated failable
         // `preferredEncoding:`-labeled one, which `try?` would otherwise
         // resolve to just as happily.
-        guard let archive = try? Archive(data: zipData, accessMode: .read, pathEncoding: nil),
-              let entry = archive[path],
-              entry.uncompressedSize <= maxAssetEntrySize else {
-            return nil
-        }
-
-        var data = Data()
-        guard (try? archive.extract(entry) { chunk in data.append(chunk) }) != nil else {
-            return nil
-        }
-        return data
+        guard let archive = try? Archive(data: zipData, accessMode: .read, pathEncoding: nil) else { return nil }
+        return (archive, Dictionary(archive.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first }))
     }
 }

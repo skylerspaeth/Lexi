@@ -11,9 +11,10 @@ struct ImportDeckState: Identifiable {
     let id = UUID()
     var document: LexiDeckExportDocument
     var exportedDeck: ExportedDeck
-    /// The whole archive's bytes, retained so audio entries can be read at
-    /// confirm time — the security-scoped URL `.fileImporter` handed us has
-    /// closed by then, and only the manifest was ever decoded up front.
+    /// The whole archive's bytes (`DeckArchive.contents`, so mapped rather
+    /// than loaded), retained so audio entries can be read at confirm time —
+    /// the security-scoped URL `.fileImporter` handed us has closed by then,
+    /// and only the manifest was ever decoded up front.
     var archiveData: Data
 
     init(document: LexiDeckExportDocument, archiveData: Data) {

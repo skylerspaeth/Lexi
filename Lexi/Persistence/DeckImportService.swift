@@ -117,6 +117,7 @@ enum DeckImportService {
             voiceSpeed: voiceLanguage == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
         )
         context.insert(deck)
+        let readAsset = includeAudio ? archiveData.map(DeckArchive.assetReader) : nil
 
         for exportedCard in exportedDeck.cards {
             let frontText = exportedCard.frontText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -134,9 +135,9 @@ enum DeckImportService {
             )
             context.insert(card)
 
-            if includeAudio, let archiveData,
+            if let readAsset,
                let exportedAsset = exportedCard.assets.first(where: { $0.kind == .audio }) {
-                importAudioAsset(exportedAsset, cardID: card.id, deckID: deck.id, archiveData: archiveData, in: context)
+                importAudioAsset(exportedAsset, cardID: card.id, deckID: deck.id, readAsset: readAsset, in: context)
             }
 
             // `ReviewState` is a derived projection (§20) — rather than trust a
@@ -185,11 +186,11 @@ enum DeckImportService {
         _ exportedAsset: ExportedCardAsset,
         cardID: UUID,
         deckID: UUID,
-        archiveData: Data,
+        readAsset: (String) -> Data?,
         in context: ModelContext
     ) {
         guard isSafeAssetPath(exportedAsset.fileName),
-              let data = DeckArchive.readAssetData(named: exportedAsset.fileName, from: archiveData),
+              let data = readAsset(exportedAsset.fileName),
               !data.isEmpty else {
             return
         }

@@ -62,7 +62,7 @@ private struct DeckImportFlow: ViewModifier {
         }
 
         do {
-            let data = try Data(contentsOf: url)
+            let data = try DeckArchive.contents(of: url)
             let document = try DeckImportService.decode(data)
             try DeckImportService.validate(document)
             state = ImportDeckState(document: document, archiveData: data)

@@ -315,7 +315,7 @@ struct DeckArchiveTests {
         #expect(try CardMediaService.activeAudio(for: card.id, in: context) == nil)
     }
 
-    @Test func readAssetDataRejectsAnEntryOverTheSizeCap() async throws {
+    @Test func theAssetReaderRejectsAnEntryOverTheSizeCap() async throws {
         let oversized = Data(count: 9 * 1_024 * 1_024)
         let bundle = DeckExportBundle(
             document: LexiDeckExportDocument(includesProgress: false, decks: []),
@@ -323,7 +323,7 @@ struct DeckArchiveTests {
         )
         let zipData = try await DeckArchive.makeZipData(for: bundle)
 
-        #expect(DeckArchive.readAssetData(named: "assets/big.m4a", from: zipData) == nil)
+        #expect(DeckArchive.assetReader(for: zipData)("assets/big.m4a") == nil)
     }
 
     @Test func unzipRecreatesNestedFolders() async throws {
@@ -354,7 +354,7 @@ struct DeckArchiveTests {
     }
 
     /// A minimal, validly-formed archive with no asset entries — enough for
-    /// `DeckArchive.readAssetData` to open successfully and correctly find
+    /// `DeckArchive.assetReader` to open successfully and correctly find
     /// nothing at whatever path a test's manifest claims.
     private func archiveWithNoAssetFiles() async throws -> Data {
         let bundle = DeckExportBundle(
