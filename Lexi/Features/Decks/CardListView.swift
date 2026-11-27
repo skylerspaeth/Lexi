@@ -241,32 +241,23 @@ struct CardListView: View {
     }
 
     private var alphabeticalList: some View {
-        ScrollViewReader { proxy in
-            ZStack(alignment: .trailing) {
-                List(selection: listSelection) {
-                    ForEach(alphabeticalSections) { section in
-                        Section(section.letter) {
-                            ForEach(section.cards) { card in
-                                cardRow(for: card)
-                            }
-                        }
-                        .id(section.letter)
-                    }
-
-                    if filteredCards.isEmpty {
-                        ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
-                    }
-
-                    totalCountRow
-                }
-
-                if !alphabeticalSections.isEmpty {
-                    AlphabetIndexView(letters: alphabeticalSections.map(\.letter)) { letter in
-                        proxy.scrollTo(letter, anchor: .top)
+        List(selection: listSelection) {
+            ForEach(alphabeticalSections) { section in
+                Section(section.letter) {
+                    ForEach(section.cards) { card in
+                        cardRow(for: card)
                     }
                 }
+                .sectionIndexLabel(section.letter)
             }
+
+            if filteredCards.isEmpty {
+                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+            }
+
+            totalCountRow
         }
+        .listSectionIndexVisibility(.visible)
     }
 
     @ViewBuilder
@@ -389,36 +380,6 @@ struct CardListView: View {
 
     private func delete(_ card: Card) {
         try? LexiDataService.deleteCard(card, in: modelContext)
-    }
-}
-
-private struct AlphabetIndexView: View {
-    let letters: [String]
-    let onSelect: (String) -> Void
-
-    var body: some View {
-        GeometryReader { geometry in
-            let rowHeight = geometry.size.height / CGFloat(max(letters.count, 1))
-
-            VStack(spacing: 0) {
-                ForEach(letters, id: \.self) { letter in
-                    Text(letter)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        let index = min(max(Int(value.location.y / rowHeight), 0), letters.count - 1)
-                        onSelect(letters[index])
-                    }
-            )
-        }
-        .frame(width: 20)
-        .padding(.vertical, 8)
     }
 }
 

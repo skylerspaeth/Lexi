@@ -9,7 +9,9 @@ import SwiftUI
 import UIKit
 
 /// A slider with a small tick behind its track showing where the default
-/// value sits, so people can see how far they've moved from it.
+/// value sits, so people can see how far they've moved from it. The system's
+/// `SliderTick` can't do this: given `ticks:` a slider only stops on the
+/// listed values, and given a `step` it marks every one.
 struct DefaultMarkedSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
