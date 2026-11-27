@@ -63,17 +63,17 @@ struct LexiTests {
         #expect(settings?.activeDeckID != japanese.id)
     }
 
-    @Test func settingAutoPlaysAudioPersistsAndDefaultsOff() throws {
+    @Test func settingAutoPlaysAudioPersistsAndDefaultsOn() throws {
         let context = try makeContext()
         try LexiDataService.ensureDefaultData(in: context)
 
         let before = try context.fetch(FetchDescriptor<AppSettings>()).first
-        #expect(before?.autoPlaysAudio == false)
+        #expect(before?.autoPlaysAudio == true)
 
-        try LexiDataService.setAutoPlaysAudio(true, in: context)
+        try LexiDataService.setAutoPlaysAudio(false, in: context)
 
         let after = try context.fetch(FetchDescriptor<AppSettings>()).first
-        #expect(after?.autoPlaysAudio == true)
+        #expect(after?.autoPlaysAudio == false)
     }
 
     @Test func creatingCardStoresTextsRelationshipAndReviewState() throws {

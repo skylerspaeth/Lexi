@@ -111,7 +111,7 @@ struct SettingsView: View {
 
     private var autoPlaysAudioBinding: Binding<Bool> {
         Binding {
-            currentSettings?.autoPlaysAudio ?? false
+            currentSettings?.autoPlaysAudio ?? true
         } set: { isEnabled in
             try? LexiDataService.setAutoPlaysAudio(isEnabled, in: modelContext)
         }

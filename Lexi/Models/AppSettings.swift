@@ -15,9 +15,8 @@ final class AppSettings {
     var isDebugModeEnabled: Bool = false
     var showsFrontTextOnCardBack: Bool = false
     /// Plays a card's recording automatically when it's first shown during
-    /// practice. Off by default — auto-play sounds even with the phone
-    /// silenced (§12/§30 of the audio plan), so it's opt-in.
-    var autoPlaysAudio: Bool = false
+    /// practice. On by default, and it sounds even with the phone silenced.
+    var autoPlaysAudio: Bool = true
     /// The hour (0-23, local time) a new day starts at when the scheduler counts
     /// the days between reviews, like Anki's "next day starts at". Changing it
     /// rewrites nothing: reviews are stored as exact instants.
@@ -43,7 +42,7 @@ final class AppSettings {
         activeDeckID: UUID? = nil,
         isDebugModeEnabled: Bool = false,
         showsFrontTextOnCardBack: Bool = false,
-        autoPlaysAudio: Bool = false,
+        autoPlaysAudio: Bool = true,
         dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour,
         primaryCardFontSize: Double = CardTypography.primaryDefaultSize,
         secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,

@@ -373,7 +373,7 @@ struct PracticeView: View {
     }
 
     private var autoPlaysAudio: Bool {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.autoPlaysAudio ?? false
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.autoPlaysAudio ?? true
     }
 
     private var primaryFontSize: Double {

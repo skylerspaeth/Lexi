@@ -38,6 +38,7 @@ Features and refactors. Nice to have, not blocking a release.
   - If it is, then a couple more options should pop up, like the voice generation ones, and an option for a new feature:
     - For languages that support it (like Russian and I assume other Cyrillic-alphabet languages), there should be a feature which substitutes a capitalized letter for the lowercase character with an accent mark on it in the card field new/edit screens
     - If this switch is on, the keyboard should probably default to lowercase while entering text in this fields
+- Show voice model download progress on the home screen, as a banner or a small icon, only while a download is in progress.
 - Look into replacing custom code with native SwiftUI (each is a candidate to prototype in the simulator first; the API names are from memory and unverified):
   - `AlphabetIndexView` and the `ScrollViewReader`/`ZStack` around it in `CardListView.swift`: a hand-built A–Z scrubber. `List` has a native section index (`listSectionIndexVisibility` and a section index label), and the sections already exist.
   - `DefaultMarkedSlider.swift`: a `Capsule` overlaid on a `Slider`, positioned by measuring a throwaway `UISlider`. A native slider tick at the default value should replace the `GeometryReader` and the UIKit measurement.
