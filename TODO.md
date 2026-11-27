@@ -36,7 +36,6 @@ Features and refactors. Nice to have, not blocking a release.
   - If it is, then a couple more options should pop up, like the voice generation ones, and an option for a new feature:
     - For languages that support it (like Russian and I assume other Cyrillic-alphabet languages), there should be a feature which substitutes a capitalized letter for the lowercase character with an accent mark on it in the card field new/edit screens
     - If this switch is on, the keyboard should probably default to lowercase while entering text in this fields
-- Show voice model download progress on the home screen, as a banner or a small icon, only while a download is in progress.
 - Look into replacing custom code with native SwiftUI (prototype in the simulator first; the API names are from memory and unverified):
   - `DismissesKeyboardOnBackgroundTap.swift`: a window-level tap recognizer. `@FocusState` with `.scrollDismissesKeyboard` may cover most of it, but test tapping from one text field straight to another (the keyboard must not dip), which is what it was written for.
 - Ask a Norwegian speaker whether the Norwegian voice (Piper `talesyntese`, trained on Bokmål) reads Nynorsk text (e.g. "eg", "ikkje", "kva") correctly. If it does, drop the "(Bokmål)" qualifier from the language name (`variantLanguages` in `VoicePack.swift`).

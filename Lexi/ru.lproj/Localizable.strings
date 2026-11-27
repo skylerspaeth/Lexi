@@ -257,6 +257,7 @@
 "voiceModels.usedBy" = "Используется в колодах";
 
 "voiceModels.multiLanguage" = "Общая";
+"home.voiceDownload.title" = "Загрузка голосовой модели %@";
 "language.name.no" = "Норвежский (букмол)";
 "decks.importCards.title" = "Добавить карточки";
 "decks.importCards.deck" = "Добавить в колоду";

@@ -257,6 +257,7 @@
 "voiceModels.usedBy" = "Used By";
 
 "voiceModels.multiLanguage" = "Shared";
+"home.voiceDownload.title" = "Downloading %@ voice model";
 "language.name.no" = "Norwegian (Bokmål)";
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";

@@ -15,6 +15,11 @@ nonisolated enum AppStrings {
         String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
     }
 
+    /// "Downloading <model> voice model"; model names are never translated.
+    static func homeVoiceDownloadTitle(_ modelName: String) -> String {
+        String(format: localized("home.voiceDownload.title"), modelName)
+    }
+
     /// "Delete x cards?", pluralised per language.
     static func deleteCardsConfirmationTitle(_ count: Int) -> String {
         String(format: NSLocalizedString("cards.delete.selected.title", comment: ""), count)

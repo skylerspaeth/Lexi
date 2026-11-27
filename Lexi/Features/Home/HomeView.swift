@@ -106,6 +106,10 @@ struct HomeView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                VoiceDownloadBanners()
+                    .disabled(isEditingStats)
+                    .opacity(isEditingStats ? 0.4 : 1)
+
                 deckSummary
 
                 Button {
@@ -350,6 +354,53 @@ struct HomeView: View {
             range: range,
             now: now
         )
+    }
+}
+
+/// A banner for each voice model on its way to the device, leading to Voice
+/// Models. Nothing at all while none is. A view of its own, so a download's
+/// progress doesn't re-evaluate the rest of Home.
+private struct VoiceDownloadBanners: View {
+    private let packStore = VoicePackStore.shared
+
+    var body: some View {
+        ForEach(packStore.presentPacks) { pack in
+            switch packStore.state(of: pack) {
+            case .downloading(let fraction): banner(for: pack, fraction: fraction)
+            case .installing: banner(for: pack, fraction: nil)
+            case .notInstalled, .installed, .failed: EmptyView()
+            }
+        }
+    }
+
+    /// `fraction` is nil once the download is being unpacked.
+    private func banner(for pack: VoicePack, fraction: Double?) -> some View {
+        NavigationLink {
+            VoiceModelsView()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    if fraction == nil {
+                        Text(AppStrings.generateUnpackingTitle)
+                    } else {
+                        Text(AppStrings.homeVoiceDownloadTitle(pack.modelName))
+                    }
+                    Spacer()
+                    if let fraction {
+                        Text(fraction, format: .percent.precision(.fractionLength(0)))
+                            .monospacedDigit()
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+                ProgressView(value: fraction ?? 1)
+            }
+            .padding(18)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+            .contentShape(.rect(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }
 
