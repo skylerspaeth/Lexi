@@ -20,6 +20,10 @@ nonisolated enum AppStrings {
         String(format: localized("home.voiceDownload.title"), modelName)
     }
 
+    static func deleteDeckConfirmationMessage(deckName: String) -> String {
+        String(format: localized("decks.delete.confirmation.message"), deckName)
+    }
+
     /// "Delete x cards?", pluralised per language.
     static func deleteCardsConfirmationTitle(_ count: Int) -> String {
         String(format: NSLocalizedString("cards.delete.selected.title", comment: ""), count)
@@ -116,7 +120,6 @@ nonisolated enum AppStrings {
     static let addDeckTitle: LocalizedStringKey = "decks.add.title"
     static let deleteDeckTitle: LocalizedStringKey = "decks.delete.title"
     static let deleteDeckConfirmationTitle: LocalizedStringKey = "decks.delete.confirmation.title"
-    static let deleteDeckConfirmationMessage: LocalizedStringKey = "decks.delete.confirmation.message"
     static let deckNameTitle: LocalizedStringKey = "decks.name.title"
     static let deckEmojiTitle: LocalizedStringKey = "decks.emoji.title"
     static let deckNameAndIconSectionTitle: LocalizedStringKey = "decks.nameAndIcon.title"

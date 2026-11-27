@@ -91,7 +91,7 @@ struct DeckCardsView: View {
 
             Button(AppStrings.cancelTitle, role: .cancel) {}
         } message: {
-            Text(AppStrings.deleteDeckConfirmationMessage)
+            Text(AppStrings.deleteDeckConfirmationMessage(deckName: deck.name))
         }
     }
 
