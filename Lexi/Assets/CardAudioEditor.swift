@@ -316,7 +316,7 @@ final class CardAudioEditor {
         Task {
             defer { isProcessing = false }
             do {
-                let result = try await AudioClipProcessor.trim(sourceURL: url, range: range, lossless: isGenerated)
+                let result = try await AudioClipProcessor.trim(sourceURL: url, range: range, isGenerated: isGenerated)
                 try? FileManager.default.removeItem(at: url)
                 clearWorking(deleteFile: false)
                 commit(.replaced(StagedAudioClip(
