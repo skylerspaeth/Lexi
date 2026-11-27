@@ -15,6 +15,11 @@ nonisolated enum AppStrings {
         String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
     }
 
+    /// "Delete x cards?", pluralised per language.
+    static func deleteCardsConfirmationTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("cards.delete.selected.title", comment: ""), count)
+    }
+
     /// "Showing x of y cards in this deck.", for when a filter narrows the
     /// list. Pluralised on the deck's total in `Localizable.stringsdict`.
     static func filteredCardCountFooter(showing: Int, total: Int) -> String {
@@ -113,6 +118,8 @@ nonisolated enum AppStrings {
     static let importAsSectionTitle: LocalizedStringKey = "decks.importAs.title"
     static let editDeckTitle: LocalizedStringKey = "decks.edit.title"
     static let deleteCardTitle: LocalizedStringKey = "cards.delete.title"
+    static let selectCardsTitle: LocalizedStringKey = "cards.select.title"
+    static let deleteCardsConfirmationMessage: LocalizedStringKey = "cards.delete.selected.message"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
     static let viewCardsTitle: LocalizedStringKey = "cards.view.title"
     static let switchAndViewCardsTitle: LocalizedStringKey = "cards.switchAndView.title"

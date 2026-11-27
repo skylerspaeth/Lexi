@@ -55,6 +55,8 @@
 "decks.includeAudio.footer" = "Audio recordings can make the exported file significantly larger.";
 
 "cards.delete.title" = "Delete Card";
+"cards.select.title" = "Select Cards";
+"cards.delete.selected.message" = "This can't be undone.";
 "cards.empty.title" = "No Cards";
 "cards.view.title" = "View Cards";
 "cards.switchAndView.title" = "Switch to Deck and View Cards";

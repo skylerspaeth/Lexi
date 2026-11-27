@@ -260,21 +260,28 @@ enum LexiDataService {
     }
 
     static func deleteCard(_ card: Card, in context: ModelContext) throws {
-        guard card.deletedAt == nil else { return }
+        try deleteCards([card], in: context)
+    }
+
+    /// Deletes several cards at once, saving once. Cards already deleted are left as they are.
+    static func deleteCards(_ cards: [Card], in context: ModelContext) throws {
+        let cards = cards.filter { $0.deletedAt == nil }
+        guard !cards.isEmpty else { return }
 
         let deletedAt = Date()
-        softDelete(card, deletedAt: deletedAt)
-
+        let cardIDs = Set(cards.map(\.id))
         let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
-        for state in reviewStates where state.cardID == card.id {
+        for state in reviewStates where cardIDs.contains(state.cardID) {
             softDelete(state, deletedAt: deletedAt)
         }
 
-        for asset in try CardMediaService.liveAssets(forCardID: card.id, in: context) {
-            CardMediaService.tombstone(asset, at: deletedAt)
+        for card in cards {
+            softDelete(card, deletedAt: deletedAt)
+            for asset in try CardMediaService.liveAssets(forCardID: card.id, in: context) {
+                CardMediaService.tombstone(asset, at: deletedAt)
+            }
+            card.deck?.updatedAt = deletedAt
         }
-
-        card.deck?.updatedAt = deletedAt
         try context.save()
     }
 

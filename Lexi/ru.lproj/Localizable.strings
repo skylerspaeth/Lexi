@@ -55,6 +55,8 @@
 "decks.includeAudio.footer" = "Аудиозаписи могут значительно увеличить размер экспортируемого файла.";
 
 "cards.delete.title" = "Удалить карточку";
+"cards.select.title" = "Выбрать карточки";
+"cards.delete.selected.message" = "Это действие нельзя отменить.";
 "cards.empty.title" = "Нет карточек";
 "cards.view.title" = "Показать карточки";
 "cards.switchAndView.title" = "Перейти к колоде и показать карточки";
