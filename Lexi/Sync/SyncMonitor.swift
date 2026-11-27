@@ -32,13 +32,17 @@ final class SyncMonitor {
     init(containerID: String = LexiModelContainer.cloudKitContainerID) {
         container = CKContainer(identifier: containerID)
 
+        // Hops to the main thread itself: with `queue: .main` Core Data would
+        // wait for it, which deadlocks while the main thread waits on Core
+        // Data (as when initializing the CloudKit schema). The main queue
+        // keeps the events in order.
         NotificationCenter.default.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
+            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
         ) { [weak self] notification in
             guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                     as? NSPersistentCloudKitContainer.Event else { return }
             let summary = SyncEvent(event)
-            MainActor.assumeIsolated { self?.apply(summary) }
+            DispatchQueue.main.async { self?.apply(summary) }
         }
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshAccount() }

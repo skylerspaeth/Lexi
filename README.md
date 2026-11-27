@@ -51,9 +51,10 @@ Debug builds are a separate app, **Lexi Dev** (orange icon), which installs besi
 
 Before the first release, and before any release that adds a field:
 
-1. Run a Debug build from Xcode on a device signed in to iCloud. The development schema is created as records are first saved, and an optional field only appears once a record holding a value has been saved. So use every feature once: set a deck's voice language, voice and speed, switch decks, record or generate audio on a card, review a card, change a setting, add a stat tile.
-2. In the [CloudKit Console](https://icloud.developer.apple.com), open `iCloud.Lexi`, Development, Schema, Record Types, and check that each `CD_` type has every field of its model (the list in `CloudKitSchemaTests.frozenFields`). Before the very first deployment, choose Reset Development Environment first (it clears fields left over from earlier experiments, like `isICloudSyncEnabled`), then repeat step 1.
-3. Choose Deploy Schema Changes to deploy it to Production, **before** the build that needs it goes out.
+1. Before the very first deployment only, start clean: export every deck you want to keep, delete Lexi and Lexi Dev from every device and simulator, then choose Reset Development Environment in the [CloudKit Console](https://icloud.developer.apple.com). This erases all Development data, including fields left over from earlier experiments, like `isICloudSyncEnabled`.
+2. In Xcode, open Product > Scheme > Edit Scheme > Run > Arguments, tick `-initialize-cloudkit-schema`, and run on a device signed in to iCloud. This creates every record type and field in the Development schema, including ones the app hasn't saved a value in yet. Wait for "CloudKit schema initialized" in the console (or the reason it failed), then untick the argument.
+3. In the CloudKit Console, open `iCloud.Lexi`, Development, Schema, Record Types, and check that each `CD_` type has a `CD_` field for every field of its model in `CloudKitSchemaTests.frozenFields` (all but the to-many `Deck.cards`).
+4. Choose Deploy Schema Changes to deploy it to Production, **before** the build that needs it goes out.
 
 ### Testing sync by hand
 
