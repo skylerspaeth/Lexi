@@ -259,6 +259,7 @@
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";
 "decks.import.error.noCards" = "This file doesn't contain any cards.";
+"decks.import.error.tooLarge" = "This file is too large to import.";
 "decks.importCards.sameFront" = "A card with this front text is already in your deck";
 "decks.importCards.toAdd" = "Cards to Add";
 "decks.importCards.unchanged" = "Your existing cards and review progress won’t be changed.";

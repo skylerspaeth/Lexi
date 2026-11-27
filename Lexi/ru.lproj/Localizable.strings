@@ -259,6 +259,7 @@
 "decks.importCards.title" = "Добавить карточки";
 "decks.importCards.deck" = "Добавить в колоду";
 "decks.import.error.noCards" = "В этом файле нет карточек.";
+"decks.import.error.tooLarge" = "Этот файл слишком большой для импорта.";
 "decks.importCards.sameFront" = "Карточка с таким текстом на лицевой стороне уже есть в вашей колоде";
 "decks.importCards.toAdd" = "Карточек к добавлению";
 "decks.importCards.unchanged" = "Ваши текущие карточки и прогресс повторений не изменятся.";

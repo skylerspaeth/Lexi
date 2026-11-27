@@ -308,6 +308,8 @@ nonisolated enum AppStrings {
             localized("decks.import.error.noDecks")
         case .noCardsInFile:
             localized("decks.import.error.noCards")
+        case .tooLarge:
+            localized("decks.import.error.tooLarge")
         }
     }
 

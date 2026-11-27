@@ -36,3 +36,28 @@ def check($where; $spec):
   else . as $o | $spec[] | . as [$k, $t, $opt] | field($o; $where; $k; $t; $opt)
   end;
 def dups: group_by(.) | map(select(length > 1) | .[0]);
+# Mirrors `DeckImportLimits` in Lexi/Persistence/DeckImportService.swift, which the importer applies to every spec
+# version. Expects `$sizes` (the unpacked size of each archive entry, by name) to be bound via --argjson.
+def limits:
+  ([.decks | arrays | .[] | objects] as $decks
+   | [$decks[] | .cards | arrays | .[] | objects] as $deckcards
+   | [.cards | arrays | .[] | objects] as $newcards
+   | ($deckcards + $newcards) as $cards
+   | (if ($cards | length) > 100000 then E("more than 100000 cards; the importer refuses the file") else empty end),
+     (if [($decks[] | .name, .emoji, (.labelSlots | arrays | .[] | objects | .id, .titleKey, .title, .promptKey, .prompt)),
+          ($cards[] | .frontText, .backText, .note, (.slotValues | arrays | .[] | objects | .slotID, .value))
+          | strings | select(length > 100000)] | length > 0
+      then E("a text is longer than 100000 characters; the importer refuses the file") else empty end),
+     (if [($deckcards[] | .assets | arrays | .[] | objects | .durationSeconds),
+          ($deckcards[] | .reviewEvents | arrays | .[] | objects
+           | .elapsedDays, .durationSeconds,
+             (.previousState, .resultingState | objects
+              | .learningStepIndex, .elapsedDays, .scheduledDays, .reps, .lapses, .stability, .difficulty))
+          | numbers | select(. < 0 or . > 1000000000)] | length > 0
+      then E("a number in a card\u0027s history or audio is negative or over 1000000000; the importer refuses the file") else empty end),
+     ([$deckcards[] | [.assets | arrays | .[] | objects | select(.kind == "audio")][0] | .fileName? | strings
+       | $sizes[.] // empty] as $clips
+      | (if ($clips | map(select(. > 8388608)) | length) > 0
+         then W("an audio file is over 8 MB; the importer leaves it out") else empty end),
+        (if ($clips | map(select(. <= 8388608)) | add // 0) > 1073741824
+         then E("the audio adds up to more than 1 GB; the importer refuses the file") else empty end)));

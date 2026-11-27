@@ -54,7 +54,14 @@ MANIFEST="$WORK/manifest.json"
 
 echo "File: $FILE"
 
-# 1. Container: a readable ZIP with manifest.json at its root.
+# 1. Container: a readable ZIP with manifest.json at its root. The manifest's size is checked
+#    before anything is unpacked, as the importer does (`DeckImportLimits.maxManifestBytes`).
+SIZES=$(unzip -l "$FILE" 2>/dev/null | sed -nE $'s/^ *([0-9]+) +[0-9-]+ +[0-9:]+ +(.*)$/\\1\t\\2/p' |
+  jq -R -s -c '[split("\n")[] | select(length > 0) | split("\t") | {key: .[1], value: (.[0] | tonumber)}] | from_entries')
+if [ "$(jq -r '.["manifest.json"] // 0' <<<"$SIZES")" -gt 268435456 ]; then
+  echo "Spec version: unknown"
+  finish_invalid "manifest.json is over 256 MB; the importer refuses the file"
+fi
 if ! unzip -tqq "$FILE" >"$WORK/unzip.out" 2>&1; then
   echo "Spec version: unknown"
   finish_invalid "not a readable ZIP archive (a .lexideck must be a ZIP containing manifest.json)"
@@ -94,8 +101,8 @@ ENTRY="v$SPEC_VERSION"
 if [[ ! "$SPEC_VERSION" =~ ^[0-9]+$ || ! -f "$SPEC_FILE" ]]; then
   finish_invalid "this script has no validator for spec version $SPEC_VERSION (supported: ${SUPPORTED_SPEC_VERSIONS% }); if the app has added it, update the script"
 fi
-jq -c --argjson entries "$ENTRIES" "$(cat "$JQ_DIR/common.jq" "$SPEC_FILE")
-$ENTRY" "$MANIFEST" >"$FINDINGS" 2>"$WORK/validator.err"
+jq -c --argjson entries "$ENTRIES" --argjson sizes "$SIZES" "$(cat "$JQ_DIR/common.jq" "$SPEC_FILE")
+$ENTRY, limits" "$MANIFEST" >"$FINDINGS" 2>"$WORK/validator.err"
 STATUS=$?
 if [ $STATUS -ne 0 ]; then
   echo "error: internal validator failure for spec version $SPEC_VERSION:" >&2

@@ -8,12 +8,28 @@
 import Foundation
 import SwiftData
 
+/// Bounds on an imported file, which may come from anyone. Each is far beyond
+/// what a real deck holds. Mirrored in `scripts/lexideck-validator/common.jq`.
+nonisolated enum DeckImportLimits {
+    static let maxManifestBytes: UInt64 = 256 * 1_024 * 1_024
+    /// One clip. A 30 second recording is well under 1 MB.
+    static let maxAssetBytes: UInt64 = 8 * 1_024 * 1_024
+    /// All the clips one import would store.
+    static let maxTotalAssetBytes: UInt64 = 1_024 * 1_024 * 1_024
+    static let maxCards = 100_000
+    static let maxTextLength = 100_000
+    /// Review history and durations, which the app does arithmetic with: a
+    /// number far out of range would crash it, on every launch once stored.
+    static let numberRange = 0...1_000_000_000.0
+}
+
 enum DeckImportService {
     static func decode(_ data: Data) throws -> LexiDeckExportDocument {
         try DeckArchive.readManifest(LexiDeckExportDocument.self, from: data)
     }
 
-    static func validate(_ document: LexiDeckExportDocument) throws {
+    /// Pass the file's `archiveData` to also check how much its clips unpack to.
+    static func validate(_ document: LexiDeckExportDocument, archiveData: Data? = nil) throws {
         guard (lexiOldestSupportedExportSpecVersion...lexiExportSpecVersion).contains(document.specVersion) else {
             throw DeckImportError.unsupportedSpecVersion(found: document.specVersion)
         }
@@ -22,10 +38,51 @@ enum DeckImportService {
         }
         // The card spec moves separately from the deck spec: a supported deck can still hold cards
         // written for a card spec this build doesn't know, which would import with data silently missing.
-        for card in document.decks.flatMap(\.cards)
+        let cards = document.decks.flatMap(\.cards)
+        for card in cards
         where !(lexiOldestSupportedCardSpecVersion...lexiCardSpecVersion).contains(card.specVersion) {
             throw DeckImportError.unsupportedSpecVersion(found: card.specVersion)
         }
+
+        var texts = document.decks.flatMap { [$0.name, $0.emoji] }
+        texts += document.decks.flatMap(\.labelSlots).flatMap { [$0.id, $0.titleKey, $0.promptKey] }
+        texts += cards.flatMap { [$0.frontText, $0.backText ?? "", $0.note] }
+        texts += cards.flatMap(\.slotValues).flatMap { [$0.slotID, $0.value] }
+        try checkSize(cardCount: cards.count, texts: texts)
+
+        guard cards.flatMap(numbers).allSatisfy(DeckImportLimits.numberRange.contains) else {
+            throw DeckImportError.malformedFile
+        }
+
+        if let archiveData {
+            let sizes = DeckArchive.entrySizes(in: archiveData)
+            // Only what `importDeck` would store: each card's first clip, if
+            // it is small enough to be read at all.
+            let clipBytes = cards.compactMap { card in card.assets.first { $0.kind == .audio } }
+                .compactMap { sizes[$0.fileName] }
+                .filter { $0 <= DeckImportLimits.maxAssetBytes }
+                .reduce(0, +)
+            guard clipBytes <= DeckImportLimits.maxTotalAssetBytes else { throw DeckImportError.tooLarge }
+        }
+    }
+
+    private static func checkSize(cardCount: Int, texts: [String]) throws {
+        guard cardCount <= DeckImportLimits.maxCards,
+              texts.allSatisfy({ $0.count <= DeckImportLimits.maxTextLength }) else {
+            throw DeckImportError.tooLarge
+        }
+    }
+
+    private static func numbers(in card: ExportedCard) -> [Double] {
+        var numbers = card.assets.compactMap(\.durationSeconds)
+        for event in card.reviewEvents {
+            numbers += [Double(event.elapsedDays), event.durationSeconds]
+            for state in [event.previousState, event.resultingState].compactMap({ $0 }) {
+                let counts = [state.learningStepIndex, state.elapsedDays, state.scheduledDays, state.reps, state.lapses]
+                numbers += counts.map(Double.init) + [state.stability ?? 0, state.difficulty ?? 0]
+            }
+        }
+        return numbers
     }
 
     static func decodeCards(_ data: Data) throws -> LexiCardsDocument {
@@ -39,6 +96,10 @@ enum DeckImportService {
         guard !document.cards.isEmpty else {
             throw DeckImportError.noCardsInFile
         }
+        try checkSize(
+            cardCount: document.cards.count,
+            texts: document.cards.flatMap { [$0.frontText, $0.backText ?? "", $0.note ?? ""] }
+        )
     }
 
     /// How an incoming card relates to what a deck already holds.

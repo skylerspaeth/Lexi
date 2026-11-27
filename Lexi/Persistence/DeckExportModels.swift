@@ -203,6 +203,8 @@ nonisolated enum DeckImportError: Error, Equatable {
     case malformedFile
     case noDecksInFile
     case noCardsInFile
+    /// Past one of `DeckImportLimits`.
+    case tooLarge
 }
 
 extension UTType {

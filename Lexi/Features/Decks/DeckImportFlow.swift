@@ -64,7 +64,7 @@ private struct DeckImportFlow: ViewModifier {
         do {
             let data = try DeckArchive.contents(of: url)
             let document = try DeckImportService.decode(data)
-            try DeckImportService.validate(document)
+            try DeckImportService.validate(document, archiveData: data)
             state = ImportDeckState(document: document, archiveData: data)
         } catch let error as DeckImportError {
             errorMessage = AppStrings.importErrorMessage(for: error)

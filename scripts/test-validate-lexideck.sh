@@ -102,4 +102,21 @@ echo '{oops' | mk bad_json;              expect bad_json 1 "not valid JSON"
 echo '{}' | F=other.json mk no_manifest; expect no_manifest 1 "no manifest.json"
 echo hello >"$T/not_zip.lexideck";       expect not_zip 1 "not a readable ZIP"
 
+# Import limits, which apply to every spec version.
+t3 limit_long_text        1 "longer than 100000 characters"   "$C0.note=(\"a\" * 100001)"
+t3 limit_text_at_max      0 "RESULT: VALID"                   "$C0.note=(\"a\" * 100000)"
+t3 limit_huge_duration    1 "negative or over 1000000000"     ".includesProgress=true | $C0.reviewEvents=[$EV | .durationSeconds=1e300]"
+t3 limit_huge_reps        1 "negative or over 1000000000"     ".includesProgress=true | $C0.reviewEvents=[$EV | .resultingState.reps=1000000001]"
+t3 limit_negative         1 "negative or over 1000000000"     ".includesProgress=true | $C0.reviewEvents=[$EV | .resultingState.stability=-1]"
+tc limit_too_many_cards   1 "more than 100000 cards"          '.cards=[range(100001) | {frontText:"a", backText:"b"}]'
+# One 8 MB entry, counted once per card that stores it: 129 of them pass 1 GB.
+many() { jq -c ".decks[0].cards=[range($2) as \$i | $C0 | .id=\"00000000-0000-0000-0000-\" + (\"000000000000\\(\$i)\" | .[-12:])
+  | .assets=[$ASSET2[0] | .id=\"11111111-0000-0000-0000-\" + (\"000000000000\\(\$i)\" | .[-12:])]]" "$T/base3.json" >"$T/$1.json"; }
+big() { mkdir -p "$T/$1/assets"; head -c "$2" /dev/zero >"$T/$1/assets/x.m4a"; mk "$1" <"$T/$1.json"; }
+many limit_audio_total 129; big limit_audio_total 8388608; expect limit_audio_total 1 "more than 1 GB"
+many limit_audio_at_max 128; big limit_audio_at_max 8388608; expect limit_audio_at_max 0 "RESULT: VALID"
+many limit_audio_entry 1; big limit_audio_entry 8388609; expect limit_audio_entry 0 "over 8 MB"
+mkdir -p "$T/limit_manifest"; head -c 268435457 /dev/zero >"$T/limit_manifest/manifest.json"
+(cd "$T/limit_manifest" && zip -qr ../limit_manifest.lexideck .); expect limit_manifest 1 "manifest.json is over 256 MB"
+
 echo "$pass passed, $fail failed"; [ $fail -eq 0 ]
