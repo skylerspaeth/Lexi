@@ -261,7 +261,7 @@ struct CardListView: View {
         }
         return filter.apply(
             to: activeCards,
-            statesByCardID: PracticeQueueService.latestStatesByCardID(reviewStates, deckID: deck.id),
+            statesByCardID: PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: deck.id),
             mediaByCardID: mediaByCardID
         )
     }

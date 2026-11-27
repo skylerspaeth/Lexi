@@ -43,7 +43,7 @@ enum PracticeStatsService {
         }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
-        let statesByCardID = PracticeQueueService.latestStatesByCardID(reviewStates, deckID: deck.id)
+        let statesByCardID = PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: deck.id)
 
         let studied = activeCards.reduce(into: 0) { count, card in
             if isStudied(statesByCardID[card.id]) { count += 1 }

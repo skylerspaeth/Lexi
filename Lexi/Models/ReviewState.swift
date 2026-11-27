@@ -78,6 +78,13 @@ final class ReviewState {
         self.deletedAt = deletedAt
     }
 
+    /// Which of a card's states counts when sync has brought in more than one:
+    /// the older, by an order every device agrees on. `SyncReconciler` keeps
+    /// that one, so what the app is holding is never the one it deletes.
+    static func isCanonical(_ lhs: ReviewState, over rhs: ReviewState) -> Bool {
+        lhs.createdAt == rhs.createdAt ? lhs.id.uuidString < rhs.id.uuidString : lhs.createdAt < rhs.createdAt
+    }
+
     var phase: ReviewPhase {
         get {
             ReviewPhase(rawValue: phaseRawValue) ?? .new

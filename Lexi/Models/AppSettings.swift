@@ -12,7 +12,6 @@ import SwiftData
 final class AppSettings {
     var id: UUID = UUID()
     var activeDeckID: UUID?
-    var isICloudSyncEnabled: Bool = false
     var isDebugModeEnabled: Bool = false
     var showsFrontTextOnCardBack: Bool = false
     /// Plays a card's recording automatically when it's first shown during
@@ -42,7 +41,6 @@ final class AppSettings {
     init(
         id: UUID = UUID(),
         activeDeckID: UUID? = nil,
-        isICloudSyncEnabled: Bool = false,
         isDebugModeEnabled: Bool = false,
         showsFrontTextOnCardBack: Bool = false,
         autoPlaysAudio: Bool = false,
@@ -56,7 +54,6 @@ final class AppSettings {
     ) {
         self.id = id
         self.activeDeckID = activeDeckID
-        self.isICloudSyncEnabled = isICloudSyncEnabled
         self.isDebugModeEnabled = isDebugModeEnabled
         self.showsFrontTextOnCardBack = showsFrontTextOnCardBack
         self.autoPlaysAudio = autoPlaysAudio

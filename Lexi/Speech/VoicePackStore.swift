@@ -62,10 +62,12 @@ final class VoicePackStore {
 
         guard let downloader else { return }
         downloader.onProgress = { [weak self] id, fraction in
-            Task { @MainActor in self?.downloadProgressed(id, fraction) }
+            guard let self else { return }
+            Task { @MainActor in self.downloadProgressed(id, fraction) }
         }
         downloader.onFinish = { [weak self] id, result in
-            Task { @MainActor in self?.downloadFinished(id, result) }
+            guard let self else { return }
+            Task { @MainActor in self.downloadFinished(id, result) }
         }
         Task { await resumeInterruptedWork(from: downloader) }
     }
@@ -89,7 +91,7 @@ final class VoicePackStore {
 
     /// Passes on the system's completion handler for the background downloads
     /// it woke the app for.
-    func setBackgroundCompletion(_ completion: @escaping () -> Void) {
+    func setBackgroundCompletion(_ completion: @escaping @MainActor @Sendable () -> Void) {
         downloader?.setBackgroundCompletion(completion)
     }
 
@@ -167,6 +169,7 @@ final class VoicePackStore {
             if case .downloading = states[id] {
                 downloader?.cancel(packID: id)
                 states[id] = .notInstalled
+                inFlight.remove(id)
             }
         }
         removeUnneededPacks()
@@ -206,12 +209,14 @@ final class VoicePackStore {
         switch result {
         case .success(let archive):
             unpack(archive, pack: pack)
+        case .failure(let interrupted as VoicePackDownloader.Interrupted):
+            inFlight.insert(id)
+            if case .downloading = states[id] {} else { states[id] = .downloading(0) }
+            downloader?.restart(pack, resumeData: interrupted.resumeData)
+            // Stops it again if no deck needs the pack any more.
+            settle()
         case .failure(let error):
-            if (error as? URLError)?.code == .cancelled {
-                states[id] = .notInstalled
-            } else {
-                states[id] = .failed(error.localizedDescription)
-            }
+            states[id] = .failed(error.localizedDescription)
             inFlight.remove(id)
             settle()
         }

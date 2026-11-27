@@ -128,7 +128,7 @@ nonisolated struct FSRSSchedulerService: SpacedRepetitionScheduler {
     }
 
     func retrievability(for snapshot: ReviewStateSnapshot, now: Date = Date()) throws -> String {
-        try engine.getRetrievability(
+        engine.getRetrievability(
             card: .init(
                 due: snapshot.dueAt ?? now,
                 stability: snapshot.stability ?? 0,

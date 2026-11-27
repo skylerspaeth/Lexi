@@ -189,6 +189,16 @@ Possible statuses include:
 
 Do not create an unnecessary authentication or account-management UI around this.
 
+## How sync is implemented
+
+- **SwiftData's own CloudKit mirroring** to the private database of `LexiModelContainer.cloudKitContainerID` (`iCloud.Lexi`, which can never change once the app ships). Not CKSyncEngine (decided 2026-11-23): the mirroring is the supported way to pair SwiftData with CloudKit, and a custom engine would be a much larger piece of code to own.
+- **Two apps (decided 2026-11-26):** Debug builds (Xcode's Run, Test and Profile) are **Lexi Dev** (`net.skyspa.Lexi.dev`) and use CloudKit's Development environment; Release builds (TestFlight, App Store) are **Lexi** (`net.skyspa.Lexi`) and use Production. They install side by side, so testing never touches the data in daily use. Both use the same container and code; how a build is signed picks the environment. Profile uses Debug so it can't replace Lexi. `AppIconDev.icon` is a copy of `AppIcon.icon` with orange background colors only. The glass fades the brain toward the bottom, so a lighter bottom color costs contrast there. Copy design changes to it by hand.
+- **The CloudKit production schema only ever grows.** Fields can't be removed, renamed or retyped once it is deployed, and a build that saves a field production lacks stops syncing. `CloudKitSchemaTests` enforces the rules CloudKit sets for models (every attribute optional or defaulted, relationships optional with inverses, nothing unique, no `.deny`) and keeps a frozen list of every stored field (`frozenFields`): a new field fails until it is added there, which is the prompt to follow the README's "CloudKit schema" steps. Never edit a listed field.
+- **Status** (Settings): `SyncMonitor` collects Core Data's CloudKit events (`NSPersistentCloudKitContainer.eventChangedNotification`, the only status source SwiftData leaves us), the iCloud account and the network into a `SyncState`, whose `status` is what Settings shows. There is no switch; signed out is a status.
+- **After other devices' changes merge in** (every finished import, and when the app returns to the foreground), `SyncReconciler` repairs what the mirroring can't: it keeps one `AppSettings` and one `ReviewState` per card (the oldest, by `createdAt` and `id`, so every device chooses the same), tombstones anything live under a deleted deck or card, keeps only the newest recording per card, and rebuilds a card's `ReviewState` by replaying its events (`ReviewReplayService`) when they hold more reviews than the state does. It changes only what needs it, never hard-deletes user content, and a second pass changes nothing. A parent that hasn't arrived yet is never treated as deleted.
+- **A device that starts empty** waits for the first import (at most 10 s, and not at all when signed out or offline) before creating its starting deck, so one iCloud account doesn't end up with two. If it slips through, the extra empty deck is the user's to delete; nothing is deleted by guesswork.
+- **Limits we accept** (the framework has no hook for them): the same record edited on two devices at once is resolved by CloudKit keeping one whole record, not field by field (reviews are unaffected, since they are append-only and replayed); and when the user signs out of iCloud or turns it off for Lexi, Apple removes the synced copy from the device until they sign back in (Settings says so). Unsynced changes at that moment are lost.
+
 ---
 
 # 6. Privacy
@@ -309,7 +319,7 @@ The active deck can be changed from the navigation interface, similar conceptual
 
 The deck switcher should remain easy to access without taking over the interface.
 
-The switcher is a **system `Menu`** (`DeckSwitcherButton`), deliberately not a custom panel: only a system control gets the real Liquid Glass open, stretch and morph. Do not rebuild it from scratch. It lists the five most recently active decks (the active one first, checked; `LexiDataService.decksByRecentActivity`) under "Recent Decks", then two buttons in a `ControlGroup`: **All Decks** (the searchable list of every deck, where a tap switches deck and the pencil opens its settings) and **Edit Deck** (the active deck's settings). The decks are `Toggle`s, not buttons with a hand-drawn checkmark: as a real selection state the system reserves the checkmark column on every row, which keeps the emoji aligned. The `ControlGroup` keeps the two actions out of that column.
+The switcher is a **system `Menu`** (`DeckSwitcherButton`), deliberately not a custom panel: only a system control gets the real Liquid Glass open, stretch and morph. Do not rebuild it from scratch. It lists the five most recently active decks (the active one first, checked; `LexiDataService.decksByRecentActivity`) under "Recent Decks", then two buttons in a `ControlGroup`: **All Decks** (the searchable list of every deck, where a tap switches deck and the info button opens its settings) and **Edit Deck** (the active deck's settings). The decks are `Toggle`s, not buttons with a hand-drawn checkmark: as a real selection state the system reserves the checkmark column on every row, which keeps the emoji aligned. The `ControlGroup` keeps the two actions out of that column.
 
 ---
 
@@ -375,7 +385,7 @@ A card with no recording can get a pronunciation clip generated from its text. T
 - The engine is **sherpa-onnx** (Apache-2.0, SwiftPM, pinned) running **Piper** voices, in `Lexi/Speech/`. Use its **`sherpa-onnx-shared`** product (dynamic frameworks, `import SherpaOnnxShared`), never the static `sherpa-onnx` one: Xcode embeds a static xcframework as a "codeless" framework with a stub binary whose iOS version (27.0 for `onnxruntime`) disagrees with the framework's `Info.plist` (13.0), and App Store Connect rejects the build (ITMS-90208). Piper relies on espeak-ng (GPL-3); this is accepted because Lexi is planned to be open source. If Lexi ever stays closed-source, this must be revisited.
 - Voice packs are **not bundled**. Each is a 65–345 MB zip downloaded from Lexi's own GitHub release mirror (the static-hosting approach of §15, no Lexi backend; see below), unpacked into Application Support, excluded from backup, and never synced or exported. They are redownloadable.
 - **A pack is installed only while a live (non-deleted) deck references it**, and deleted as soon as none does. `ContentView` reconciles `VoicePackStore` against the decks whenever a deck's voice changes, a deck is created, imported, synced in or deleted, and on returning to the foreground (which retries failed downloads). Nothing else installs or deletes packs. Settings → Voice Models lists what is installed and which decks need each (each deck links to its edit page); it has no delete buttons, because deleting a model means unsetting it in the decks. A voice chosen in the new-deck sheet is held (and downloaded) while the form is open, then released after a short delay so the deck that chose it takes over without a second download.
-- Downloads use a **background `URLSession`** (`VoicePackDownloader`), so they continue when the user leaves the screen or the app, and the system relaunches the app (via the `AppDelegate` in `LexiApp.swift`) to report a finished one. `VoicePackStore.shared` must therefore exist at launch. A finished archive is staged in Application Support, unpacked by the store, and any staged archive left by a suspended app is unpacked at the next launch. Nothing may be deleted before the decks have been reconciled once.
+- Downloads use a **background `URLSession`** (`VoicePackDownloader`), so they continue when the user leaves the screen or the app, and the system relaunches the app (via the `AppDelegate` in `LexiApp.swift`) to report a finished one. `VoicePackStore.shared` must therefore exist at launch. A finished archive is staged in Application Support, unpacked by the store, and any staged archive left by a suspended app is unpacked at the next launch. Nothing may be deleted before the decks have been reconciled once. **Swiping the app away cancels its downloads**; iOS reports that, with resume data, only when the app next runs, usually just after a new download has been started. The downloader reports it as `Interrupted`, and the store restarts from the resume data in place of whatever was started meanwhile. A resumed download that fails (the host's temporary link expires after about an hour) starts over once. Only one task per pack may exist (`start` checks the session's tasks).
 - **Lexi hosts the packs itself, as zips (decided 2026-11-04).** sherpa-onnx's archives are `.tar.bz2`, which iOS cannot unpack, and reading them needed a C module map (`libbz2`) and a hand-written tar parser. Instead each pack is mirrored as a `.zip` (unpacked by ZIPFoundation, via `DeckArchive.unzip`) in a single release of a separate GitHub repository, **Lexi-VoiceModels** (`VoicePack.mirrorBaseURL`), still static hosting with no Lexi backend. The model files are unchanged; the zip adds the license text sherpa-onnx's archive lacks (Supertonic's OpenRAIL-M `LICENSE-model`; its bundled `LICENSE` is the MIT license of its sample code). The release's `CREDITS.md` (also its description) says where each model comes from and under what terms, and `manifest.json` records the upstream sha256 each zip was made from. `mirror.py` in the Lexi-VoiceModels repository (a clone of it is expected at `~/Git/Lexi-VoiceModels`) does all of it, so none of that code lives in this repo: `--check` reports models that are missing or outdated (upstream sha256 differs), and without `--check` it repacks them and prints the `gh` command to publish. The models to mirror are listed in that repo's `models.txt`, which is **not** read from `VoicePack.swift`, so when a voice with a new model is added to the catalog, add the model to `models.txt` and run `mirror.py` there before shipping (an app that asks for a model the mirror lacks fails to download it). Also run it when `--check` reports a change. **Never delete anything from the mirror**, because older builds still download the models they shipped with. The mirror makes Lexi a distributor of these models, so a model's license must be checked (including what its archive omits) before it is mirrored, and the non-commercial rule above applies to the mirror too.
 - **Sources:** voices come only from sherpa-onnx's own `tts-models` release, and only ones that are also in the standard Piper voice library (`rhasspy/piper-voices`), where each voice's `MODEL_CARD` states its license. Community-trained packs that sherpa-onnx also hosts (`miro`, `dii`, the Arabic `SA_*`, `glados`) are not used.
 - **Catalog rule:** for each language, only the voices of the best quality tier (x_low < low < medium < high) that has any usable voice. A voice is usable only if its card states CC0, public domain, Unlicense, MIT, Apache or CC BY. Anything non-commercial (NC), share-alike (SA), copyleft (AGPL), unknown, "see URL" with no resolvable license, or missing a card is out, as are novelty voices. Supertonic was dropped because it is unmaintained, and Meta MMS (Russian) and the KSS-based Korean voice are non-commercial. Each catalog entry records its license, which Settings → Voice Models shows (the deck voice picker does not, to keep its rows on one line), since CC BY needs credit. Verify a voice's license before adding it, and render its sample clip to check it actually works with this engine: Ukrainian's medium `ukrainian_tts` uses character "text" phonemes instead of espeak, which sherpa-onnx turns into 0.2 s of noise, so Ukrainian uses the x_low `lada`. A voice whose pack has `lexicon.txt` instead of `espeak-ng-data` (Mandarin) is supported by `SherpaEngine`. espeak-ng keeps its data folder in a process global, so every voice reads one shared copy (`EspeakData`, made from the first pack used), never its own pack's, which may be deleted.
@@ -647,6 +657,8 @@ The application should be able to deterministically replay the merged review his
 
 This is preferable to whole-object last-write-wins for review progress.
 
+This is `SyncReconciler` with `ReviewReplayService` (see §5, "How sync is implemented").
+
 ---
 
 # 22. Review Ratings
@@ -736,6 +748,8 @@ Advance to next card
 The practice UI should remain focused and uncluttered.
 
 The user should not need to navigate through multiple screens to grade a card.
+
+The card on screen stays current (`PracticeView.followChange`): edits to its text or audio, from the edit sheet or another device, show in place, on either side. When a review of it syncs in from another device: if only its front has been seen and it is no longer due, it slides away for the next one; once the answer has been revealed (or the card is being edited) it stays, so nothing is swapped under a finger, and only the button times are recalculated. The edit sheet holds on to the card it opened, so it never switches cards under the user's edits. A rating is always scheduled from the latest data on the device at the moment of rating; a review that syncs in afterwards is merged by replay (§21), which can change the result.
 
 ---
 
@@ -832,6 +846,8 @@ For simple conflicts:
 
 This is preferable to replacing an entire object because another field may have been edited independently on another device.
 
+SwiftData's CloudKit mirroring keeps one whole record when two devices edit it at once and gives no hook to merge them, and the losing edit can't be recovered afterwards, so Lexi does not have field-level timestamps. Review progress, which is what matters most, doesn't depend on this (see §21).
+
 ## Deletes
 
 Use tombstones rather than immediately hard-deleting synchronizable objects.
@@ -847,6 +863,8 @@ A deletion should therefore remain representable long enough for it to synchroni
 This also allows recovery from certain destructive conflicts.
 
 Delete-vs-edit conflicts should be recoverable or surfaced when necessary rather than silently destroying user data.
+
+A deletion wins over what was added to the deleted thing elsewhere: a card added to a deck another device deleted is tombstoned with it (`SyncReconciler`), not hard-deleted, so it stays recoverable once §28 exists.
 
 ---
 
@@ -910,7 +928,9 @@ Prioritize:
 - localization
 - offline reliability
 
-The app should use the modern **iOS 27 (and up)-first** design language, and its deployment target is iOS 27. Backwards compatibility with iOS 26 and earlier is *not* important at all: use the native iOS 27 APIs directly (for example `reorderContainer`/`reorderable()` for drag-to-reorder) rather than keeping custom fallbacks for older versions.
+The deployment target is **iOS 26** (decided 2026-11-24), so Lexi also runs on devices that stay on version 26, including an iPad and an Apple silicon Mac on macOS 26 (as "Designed for iPad"). iOS 25 and earlier don't matter. Use a newer API behind `#available` only where it gives a real benefit and the branch stays in one place (as in `AudioSessionCoordinator`); otherwise write one implementation that works on both. Don't let version checks spread into views.
+
+The home screen's drag-to-reorder is the app's own (`HomeStatGrid`), on both versions: iOS 27's `reorderContainer`/`reorderable()` was glitchy, and system drag and drop can't control the lifted preview or report when a drag ends. Its long press is a UIKit recognizer because SwiftUI's blocked scrolling.
 
 Use modern SwiftUI capabilities where they improve the application.
 

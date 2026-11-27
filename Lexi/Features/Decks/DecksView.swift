@@ -26,7 +26,7 @@ struct DecksView: View {
             ForEach(shownDecks) { deck in
                 // A row tap switches to the deck (single choice, so a checkmark
                 // like the switcher menu's, not a multi-select circle); the
-                // trailing button opens it.
+                // info button opens it, as in Settings' list of Wi-Fi networks.
                 HStack(spacing: 12) {
                     Button {
                         try? LexiDataService.setActiveDeck(deck, in: modelContext)
@@ -55,10 +55,10 @@ struct DecksView: View {
                     Button {
                         openedDeck = deck
                     } label: {
-                        Image(systemName: "gearshape")
+                        Image(systemName: "info.circle")
                             .font(.title3)
                     }
-                    .buttonStyle(FilledWhenPressedButtonStyle())
+                    .buttonStyle(.borderless)
                     .accessibilityLabel(AppStrings.editDeckTitle)
                 }
             }
@@ -227,20 +227,6 @@ private struct DeckEditorSheet: View {
         guard !hasChosenVoiceLanguage else { return }
         voiceLanguage = VoiceLanguageDetector.language(in: deckName)
         voiceID = nil
-    }
-}
-
-/// An icon button that switches its symbol to the filled variant while pressed,
-/// as iOS icon buttons do. `.borderless` gives a list-row button no visible press state.
-private struct FilledWhenPressedButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .symbolVariant(configuration.isPressed ? .fill : .none)
-            .foregroundStyle(.tint)
-            // Enlarges the tap target without taking layout space.
-            .padding(8)
-            .contentShape(.rect)
-            .padding(-8)
     }
 }
 

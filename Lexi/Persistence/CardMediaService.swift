@@ -34,11 +34,14 @@ enum CardMediaService {
     static func activeAudio(among assets: [CardAsset]) -> CardAsset? {
         assets
             .filter { $0.kind == .audio && $0.deletedAt == nil && $0.data != nil }
-            .max { lhs, rhs in
-                lhs.createdAt == rhs.createdAt
-                    ? lhs.id.uuidString < rhs.id.uuidString
-                    : lhs.createdAt < rhs.createdAt
-            }
+            .max(by: { isOlder($0, $1) })
+    }
+
+    /// The order clips are ranked in: newest `createdAt` wins, `id` as a tiebreak.
+    static func isOlder(_ lhs: CardAsset, _ rhs: CardAsset) -> Bool {
+        lhs.createdAt == rhs.createdAt
+            ? lhs.id.uuidString < rhs.id.uuidString
+            : lhs.createdAt < rhs.createdAt
     }
 
     /// Whether `draft` would actually change anything, so callers like

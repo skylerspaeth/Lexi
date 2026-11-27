@@ -11,8 +11,12 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(SyncMonitor.self) private var syncMonitor
     @Query private var decks: [Deck]
     @Query private var settings: [AppSettings]
+    /// With `reviewStates`, watched for changes to the card on screen.
+    @Query private var cards: [Card]
+    @Query private var reviewStates: [ReviewState]
 
     @State private var queue: [PracticeQueueItem] = []
     @State private var isFlipped = false
@@ -23,7 +27,9 @@ struct PracticeView: View {
     @State private var errorMessage: String?
     @State private var ratingIntervals: [ReviewRating: String] = [:]
     @State private var ratingPreviewedAt: Date?
-    @State private var isEditingCard = false
+    /// The card open in the edit sheet. The sheet keeps hold of it, so it never
+    /// switches to another card under the user's edits.
+    @State private var editedItem: PracticeQueueItem?
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
     @State private var audioPlayback = AudioPlaybackService()
@@ -87,6 +93,13 @@ struct PracticeView: View {
         .task(id: activeDeckID) {
             loadQueue()
         }
+        .onChange(of: shownCard) { old, new in
+            // The same card, changed by something other than rating it here.
+            guard old.cardID == new.cardID, !isAdvancing else { return }
+            followChange(rescheduled: old.schedule != new.schedule)
+        }
+        // A clip can arrive from another device after the card it belongs to.
+        .onChange(of: syncMonitor.importGeneration) { refreshClip() }
         .task(id: currentItem?.cardID) {
             await loadCurrentClip()
         }
@@ -110,7 +123,7 @@ struct PracticeView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(AppStrings.editTitle, systemImage: "pencil") {
-                        isEditingCard = true
+                        editedItem = currentItem
                     }
                     .labelStyle(.iconOnly)
                     .disabled(isAdvancing)
@@ -139,19 +152,17 @@ struct PracticeView: View {
         .onDisappear {
             audioPlayback.stop()
         }
-        .sheet(isPresented: $isEditingCard) {
-            if let currentItem {
-                NavigationStack {
-                    CardDetailView(
-                        card: currentItem.card,
-                        reviewState: currentItem.reviewState,
-                        isModal: true
-                    )
-                    .navigationBarTitleDisplayMode(.inline)
-                }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+        .sheet(item: $editedItem) { item in
+            NavigationStack {
+                CardDetailView(
+                    card: item.card,
+                    reviewState: item.reviewState,
+                    isModal: true
+                )
+                .navigationBarTitleDisplayMode(.inline)
             }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .safeAreaInset(edge: .bottom) {
             // Space is reserved for the buttons (hidden until the answer is
@@ -377,6 +388,48 @@ struct PracticeView: View {
         queue.first
     }
 
+    private var isEditingCard: Bool {
+        editedItem != nil
+    }
+
+    private struct ShownCard: Equatable {
+        var cardID: UUID?
+        var editedAt: Date?
+        var schedule: ReviewStateSnapshot?
+    }
+
+    private var shownCard: ShownCard {
+        let cardID = currentItem?.cardID
+        let state = reviewStates
+            .filter { $0.cardID == cardID && $0.deletedAt == nil }
+            .min(by: ReviewState.isCanonical)
+        return ShownCard(cardID: cardID, editedAt: cards.first { $0.id == cardID }?.updatedAt, schedule: state?.snapshot)
+    }
+
+    /// The card on screen was edited, here or on another device, or reviewed on
+    /// another device. It is brought up to date where it is. The one exception:
+    /// reviewed elsewhere and no longer due while only its front has been seen,
+    /// it makes way for the next one. Once the answer is up it stays, since
+    /// swapping cards under a finger could rate the wrong one, and a card being
+    /// edited stays too.
+    private func followChange(rescheduled: Bool) {
+        guard let item = currentItem,
+              let fresh = try? PracticeQueueService.queue(for: activeDeck, in: modelContext) else { return }
+        let stillDue = fresh.first { $0.cardID == item.cardID }
+
+        guard !rescheduled || stillDue != nil || hasRevealedAnswer || isEditingCard else {
+            advance(past: item)
+            return
+        }
+
+        if let stillDue { queue[0] = stillDue }
+        // The card has been on screen all along: keep timing it from then.
+        let shownAt = ratingPreviewedAt
+        updateRatingPreviews()
+        ratingPreviewedAt = shownAt
+        refreshClip()
+    }
+
     /// With nothing left to practice, waits for the next card's step (or due
     /// date) to arrive and reloads, so it appears without leaving and returning.
     private func reloadWhenNextCardIsDue() async {
@@ -435,6 +488,16 @@ struct PracticeView: View {
         audioPlayback.play(data, id: cardID)
     }
 
+    /// Reads the card's clip again after it may have changed, without playing it.
+    private func refreshClip() {
+        guard let cardID = currentItem?.cardID else { return }
+        let data = try? CardMediaService.activeAudio(for: cardID, in: modelContext)?.data
+        guard data != currentClipData else { return }
+        // Only if playing: stopping releases the audio session the edit sheet may be using.
+        if audioPlayback.isPlaying { audioPlayback.stop() }
+        currentClipData = data
+    }
+
     private func autoPlayAfterFlipBack() async {
         guard autoPlaysAudio, !isEditingCard, let cardID = currentItem?.cardID else { return }
 
@@ -478,6 +541,42 @@ struct PracticeView: View {
         ratingPreviewedAt = reviewedAt
     }
 
+    /// Slides the card away and brings in whatever is next.
+    private func advance(past item: PracticeQueueItem) {
+        withAnimation(.easeOut(duration: 0.18)) {
+            isAdvancing = true
+            cardOffset = -1_000
+            cardOpacity = 0
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            var transaction = Transaction()
+            transaction.animation = nil
+            withTransaction(transaction) {
+                // Re-query rather than drop the card: an Again card whose
+                // step has already elapsed must come back in this session.
+                queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext))
+                    ?? queue.filter { $0.cardID != item.cardID }
+                nextCardDate = queue.isEmpty
+                    ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
+                    : nil
+
+                updateRatingPreviews()
+
+                isFlipped = false
+                hasRevealedAnswer = false
+                cardOffset = 1_000
+                cardOpacity = 0
+            }
+
+            withAnimation(.easeIn(duration: 0.18)) {
+                isAdvancing = false
+                cardOffset = 0
+                cardOpacity = 1
+            }
+        }
+    }
+
     private func rate(_ item: PracticeQueueItem, rating: ReviewRating) {
         do {
             // The review is stamped with the moment of the rating, not the
@@ -493,39 +592,7 @@ struct PracticeView: View {
                 in: modelContext
             )
 
-            withAnimation(.easeOut(duration: 0.18)) {
-                isAdvancing = true
-                cardOffset = -1_000
-                cardOpacity = 0
-            }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                var transaction = Transaction()
-                transaction.animation = nil
-                withTransaction(transaction) {
-                    // Re-query rather than drop the card: an Again card whose
-                    // step has already elapsed must come back in this session.
-                    queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext))
-                        ?? queue.filter { $0.cardID != item.cardID }
-                    nextCardDate = queue.isEmpty
-                        ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
-                        : nil
-
-                    updateRatingPreviews()
-
-                    isFlipped = false
-                    hasRevealedAnswer = false
-                    cardOffset = 1_000
-                    cardOpacity = 0
-                }
-
-                withAnimation(.easeIn(duration: 0.18)) {
-                    isAdvancing = false
-                    cardOffset = 0
-                    cardOpacity = 1
-                }
-            }
-
+            advance(past: item)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -538,4 +605,5 @@ struct PracticeView: View {
         PracticeView()
     }
     .modelContainer(LexiModelContainer.preview)
+    .environment(SyncMonitor())
 }

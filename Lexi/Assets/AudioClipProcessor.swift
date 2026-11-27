@@ -95,7 +95,6 @@ enum AudioClipProcessor {
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("m4a")
 
-        exportSession.outputFileType = .m4a
         exportSession.timeRange = CMTimeRange(
             start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
             end: CMTime(seconds: range.upperBound, preferredTimescale: 600)
@@ -112,7 +111,7 @@ enum AudioClipProcessor {
 
     /// Copies `range` of an audio file into an Apple Lossless `.m4a`, sample
     /// for sample.
-    private static func trimLosslessly(
+    private nonisolated static func trimLosslessly(
         sourceURL: URL,
         range: ClosedRange<TimeInterval>
     ) throws -> (url: URL, duration: TimeInterval) {

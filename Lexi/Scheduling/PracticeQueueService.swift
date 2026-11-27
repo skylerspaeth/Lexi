@@ -68,7 +68,7 @@ enum PracticeQueueService {
         guard let deck else { return [] }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
-        let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
+        let statesByCardID = canonicalStatesByCardID(reviewStates, deckID: deck.id)
 
         let dueItems = activeCards.compactMap { card -> PracticeQueueItem? in
             let state = statesByCardID[card.id]
@@ -117,7 +117,7 @@ enum PracticeQueueService {
     ) throws -> Date? {
         guard let deck else { return nil }
         let cards = LexiDataService.activeCards(in: try context.fetch(FetchDescriptor<Card>()), for: deck)
-        let states = latestStatesByCardID(try context.fetch(FetchDescriptor<ReviewState>()), deckID: deck.id)
+        let states = canonicalStatesByCardID(try context.fetch(FetchDescriptor<ReviewState>()), deckID: deck.id)
         return cards.compactMap { nextAvailableAt(states[$0.id], now: now) }.filter { $0 > now }.min()
     }
 
@@ -130,7 +130,7 @@ enum PracticeQueueService {
         guard let deck else { return PracticeCounts(dueNow: 0, dueLaterToday: 0) }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
-        let statesByCardID = latestStatesByCardID(reviewStates, deckID: deck.id)
+        let statesByCardID = canonicalStatesByCardID(reviewStates, deckID: deck.id)
         let endOfToday = Calendar.current.endOfDay(for: now)
 
         // One pass, no queue items built or sorted: Home recomputes this on a
@@ -170,18 +170,18 @@ enum PracticeQueueService {
         Calendar.current.endOfDay(for: now)
     }
 
-    /// The most recently updated live state per card. Ties go to the state that
-    /// appears first in `states`.
-    static func latestStatesByCardID(
+    /// The live state that counts for each card: the canonical one when sync
+    /// has left a card with several (`ReviewState.isCanonical`).
+    static func canonicalStatesByCardID(
         _ states: [ReviewState],
         deckID: UUID
     ) -> [UUID: ReviewState] {
-        var latest: [UUID: ReviewState] = [:]
+        var canonical: [UUID: ReviewState] = [:]
         for state in states where state.deckID == deckID && state.deletedAt == nil {
-            if let existing = latest[state.cardID], existing.updatedAt >= state.updatedAt { continue }
-            latest[state.cardID] = state
+            if let existing = canonical[state.cardID], ReviewState.isCanonical(existing, over: state) { continue }
+            canonical[state.cardID] = state
         }
-        return latest
+        return canonical
     }
 
     private static func isDueNow(_ state: ReviewState?, now: Date) -> Bool {

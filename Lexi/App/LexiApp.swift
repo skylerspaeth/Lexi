@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
         handleEventsForBackgroundURLSession identifier: String,
-        completionHandler: @escaping () -> Void
+        completionHandler: @escaping @MainActor @Sendable () -> Void
     ) {
         VoicePackStore.shared.setBackgroundCompletion(completionHandler)
     }
@@ -25,6 +25,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct LexiApp: App {
     @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
+    /// Made before the container, so it hears the container being set up.
+    private let syncMonitor = SyncMonitor()
 
     var sharedModelContainer: ModelContainer = {
         do {
@@ -37,6 +40,7 @@ struct LexiApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(syncMonitor)
         }
         .modelContainer(sharedModelContainer)
     }

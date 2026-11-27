@@ -25,6 +25,8 @@ struct StatTile: View {
     var symbol: String
     var gradient: [Color]
     var valueStyle: HomeStatValueStyle = .count
+    /// Whether the glass reacts to touches.
+    var isInteractive = true
 
     /// The tile's outer padding. Internal (not private) so other home
     /// screen views — like the "add stat" placeholder — can match this
@@ -80,7 +82,7 @@ struct StatTile: View {
             LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
             in: .rect(cornerRadius: 24)
         )
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .glassEffect(.regular.interactive(isInteractive), in: .rect(cornerRadius: 24))
         .contentShape(.rect(cornerRadius: 24, style: .continuous))
     }
 

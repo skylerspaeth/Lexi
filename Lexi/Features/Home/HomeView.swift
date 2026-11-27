@@ -20,11 +20,7 @@ struct HomeView: View {
     @State private var editedStatOrder: [HomeStatKind] = []
     @State private var isShowingAddStatSheet = false
     @State private var statsDestination: StatsDestination?
-    @State private var showsAddStatPlaceholder = false
-    /// The stat tile currently being touched, so its remove badge can hide
-    /// before the tile lifts.
-    @State private var pressedStatKind: HomeStatKind?
-    @State private var statBadgeRestoreTask: Task<Void, Never>?    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
+    /// False while a pushed screen (Practice, Settings, ...) covers Home. Home
     /// stays alive underneath it, so without this its stat tiles would keep
     /// recomputing over every card and review event on the main thread, which
     /// on a large deck drops frames in whatever screen is on top.
@@ -154,15 +150,6 @@ struct HomeView: View {
         // Add/remove-a-tile animations don't flip `isEditingStats`, so they
         // are unaffected.
         .transaction(value: isEditingStats) { $0.animation = nil }
-        // The "add stat" placeholder is the one thing that should animate on
-        // entering/leaving edit mode, but the transaction above strips the
-        // animation from anything changed alongside `isEditingStats`. So its
-        // visibility is its own state, flipped in a separate animated update.
-        .onChange(of: wantsAddStatPlaceholder) { _, wants in
-            withAnimation(.easeInOut(duration: 0.25)) {
-                showsAddStatPlaceholder = wants
-            }
-        }
         .onAppear { isOnScreen = true }
         .onDisappear { isOnScreen = false }
     }
@@ -187,110 +174,19 @@ struct HomeView: View {
         return items
     }
 
-    private var wantsAddStatPlaceholder: Bool {
-        isEditingStats && editedStatOrder.count < HomeStatKind.maxVisibleCount
-    }
-
     private var deckSummary: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            let items = currentStatItems(now: timeline.date)
-
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                ForEach(items, id: \.kind) { item in
-                    // SwiftUI's reordering crashes ("Unexpected identifier
-                    // type") when a reorderable row's top-level view is
-                    // conditional content, which `statTile(for:)` is. A
-                    // plain stack around it gives the row a fixed root.
-                    VStack {
-                        statTile(for: item)
-                    }
-                    .contentShape(.dragPreview, .rect(cornerRadius: 24))
-                    .anchorPreference(key: StatTileBoundsKey.self, value: .bounds) { [item.kind: $0] }
-                    .transition(.scale.combined(with: .opacity))
-                }
-                .reorderable()
-
-                // The count check is repeated here, outside the animated
-                // state, so the placeholder leaves in the same update as the
-                // sixth tile arrives. Waiting for the separate update would
-                // briefly lay out a seventh cell and a fourth row.
-                if showsAddStatPlaceholder && editedStatOrder.count < HomeStatKind.maxVisibleCount {
-                    addStatPlaceholder
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .reorderContainer(for: HomeStatItem.self, itemID: \.kind, isEnabled: isEditingStats, move: moveEditedStat)
-            // The remove badges live in an overlay on the grid rather than on
-            // each tile, so they hang off the tile corners without being part
-            // of the tile's lifted drag preview (which would otherwise need
-            // padding to fit them and show it as a square behind the tile).
-            .overlayPreferenceValue(StatTileBoundsKey.self) { bounds in
-                GeometryReader { proxy in
-                    // Hides a tile's badge as soon as the tile is touched, so
-                    // it doesn't slip behind the tile when it lifts. A press
-                    // on the badge itself is ignored so the button still works.
-                    Color.clear
-                        .onTouchPhase { phase in
-                            switch phase {
-                            case .began(let point):
-                                statBadgeRestoreTask?.cancel()
-                                guard isEditingStats else {
-                                    pressedStatKind = nil
-                                    return
-                                }
-                                pressedStatKind = items.first { item in
-                                    guard let anchor = bounds[item.kind] else { return false }
-                                    let frame = proxy[anchor]
-                                    let badgeCenter = CGPoint(x: frame.minX + 4, y: frame.minY + 4)
-                                    return frame.contains(point)
-                                        && hypot(point.x - badgeCenter.x, point.y - badgeCenter.y) > 22
-                                }?.kind
-                            case .ended:
-                                pressedStatKind = nil
-                            case .cancelled:
-                                // The system cancels the touch when the tile
-                                // lifts into a drag, with the finger still
-                                // down. The badge stays hidden until the
-                                // reorder lands or the next touch begins.
-                                // SwiftUI reports neither the end of a drag
-                                // nor a drop that changes nothing, so a
-                                // timeout stops the badge staying hidden
-                                // after the tile is put back where it was.
-                                statBadgeRestoreTask?.cancel()
-                                statBadgeRestoreTask = Task {
-                                    try? await Task.sleep(for: .seconds(3))
-                                    guard !Task.isCancelled else { return }
-                                    pressedStatKind = nil
-                                }
-                            }
-                        }
-
-                    if isEditingStats {
-                        ForEach(items, id: \.kind) { item in
-                            if let anchor = bounds[item.kind] {
-                                // `.position` would make the badge fill the
-                                // whole overlay, so a scale transition on it
-                                // would scale about the grid's center and
-                                // fly in from the top. A zero-size point,
-                                // offset to the corner, with the badge
-                                // centered on it keeps the transition on the
-                                // badge itself.
-                                Color.clear
-                                    .frame(width: 0, height: 0)
-                                    .overlay {
-                                        removeBadge(for: item.kind)
-                                            .opacity(pressedStatKind == item.kind ? 0 : 1)
-                                            .transition(.scale.combined(with: .opacity))
-                                    }
-                                    .offset(x: proxy[anchor].minX + 4, y: proxy[anchor].minY + 4)
-                            }
-                        }
-                    }
-                }
-            }
+            HomeStatGrid(
+                items: currentStatItems(now: timeline.date),
+                editedOrder: $editedStatOrder,
+                isEditing: isEditingStats,
+                onAdd: { isShowingAddStatSheet = true },
+                tile: statTile
+            )
         }
     }
 
+    /// A tile outside edit mode, leading to what its number is about.
     @ViewBuilder
     private func statTile(for item: HomeStatItem) -> some View {
         let tile = StatTile(
@@ -301,92 +197,30 @@ struct HomeView: View {
             valueStyle: item.valueStyle
         )
 
-        if isEditingStats {
-            tile
-        } else {
-            switch item.route {
-            case .practice:
-                NavigationLink {
-                    PracticeView()
-                } label: {
-                    tile
-                }
-                .buttonStyle(.plain)
-            case .cardList(_, let filter):
-                // Cards is a tab now rather than a page pushed from Home.
-                Button {
-                    navigation.showCards(filter: filter)
-                } label: {
-                    tile
-                }
-                .buttonStyle(.plain)
-            case nil:
-                // No action of its own: show where this number comes from.
-                Button {
-                    statsDestination = StatsDestination(highlightedKind: item.kind)
-                } label: {
-                    tile
-                }
-                .buttonStyle(.plain)
+        switch item.route {
+        case .practice:
+            NavigationLink {
+                PracticeView()
+            } label: {
+                tile
             }
-        }
-    }
-
-    private func removeBadge(for kind: HomeStatKind) -> some View {
-        Button {
-            removeFromEdit(kind)
-        } label: {
-            Image(systemName: "minus.circle.fill")
-                .font(.title2)
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .red)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(AppStrings.removeStatAccessibility)
-    }
-
-    private var addStatPlaceholder: some View {
-        Button {
-            isShowingAddStatSheet = true
-        } label: {
-            VStack(alignment: .leading, spacing: StatTile.labelGap) {
-                Image(systemName: "plus")
-                    .font(.system(size: 21, weight: .semibold))
-                    .frame(width: StatTile.iconSlotSize, height: StatTile.iconSlotSize)
-
-                Text(AppStrings.addStatAccessibility)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+            .buttonStyle(.plain)
+        case .cardList(_, let filter):
+            // Cards is a tab now rather than a page pushed from Home.
+            Button {
+                navigation.showCards(filter: filter)
+            } label: {
+                tile
             }
-            .foregroundStyle(.secondary)
-            .padding(StatTile.contentSpacing)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: 24)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 6]))
-                    .foregroundStyle(Color.secondary.opacity(0.4))
-            )
-            .contentShape(.rect(cornerRadius: 24))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Applies the system's reorder gesture to the stats being edited: the
-    /// dragged tiles land before the tile they were dropped on, or at the end.
-    private func moveEditedStat(_ difference: ReorderDifference<HomeStatKind, ReorderableSingleCollectionIdentifier>) {
-        let moved = difference.sources.filter { editedStatOrder.contains($0) }
-        var order = editedStatOrder.filter { !moved.contains($0) }
-        switch difference.destination.position {
-        case .before(let id):
-            let index = order.firstIndex(of: id) ?? order.endIndex
-            order.insert(contentsOf: moved, at: index)
-        case .end:
-            order.append(contentsOf: moved)
-        }
-        statBadgeRestoreTask?.cancel()
-        pressedStatKind = nil
-        withAnimation {
-            editedStatOrder = order
+            .buttonStyle(.plain)
+        case nil:
+            // No action of its own: show where this number comes from.
+            Button {
+                statsDestination = StatsDestination(highlightedKind: item.kind)
+            } label: {
+                tile
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -394,12 +228,6 @@ struct HomeView: View {
         guard !editedStatOrder.contains(kind), editedStatOrder.count < HomeStatKind.maxVisibleCount else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
             editedStatOrder.append(kind)
-        }
-    }
-
-    private func removeFromEdit(_ kind: HomeStatKind) {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            editedStatOrder.removeAll { $0 == kind }
         }
     }
 
@@ -529,14 +357,4 @@ struct HomeView: View {
     HomeView()
         .environment(AppNavigation())
         .modelContainer(LexiModelContainer.preview)
-}
-
-/// Collects each stat tile's frame so the remove badges can be positioned
-/// over their corners from outside the reorderable rows.
-private struct StatTileBoundsKey: PreferenceKey {
-    static let defaultValue: [HomeStatKind: Anchor<CGRect>] = [:]
-
-    static func reduce(value: inout [HomeStatKind: Anchor<CGRect>], nextValue: () -> [HomeStatKind: Anchor<CGRect>]) {
-        value.merge(nextValue()) { $1 }
-    }
 }

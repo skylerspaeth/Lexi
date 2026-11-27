@@ -245,9 +245,7 @@ struct CardMediaSection: View {
             .listRowSeparatorTint(Self.softSeparator)
 
         HStack {
-            (Text(TimeFormatting.clock(editor.recorder.elapsed, isLive: true))
-                + Text(" / ").foregroundStyle(.secondary)
-                + Text(TimeFormatting.clock(AudioClipLimits.maxDuration)))
+            Text("\(Text(TimeFormatting.clock(editor.recorder.elapsed, isLive: true)))\(Text(" / ").foregroundStyle(.secondary))\(Text(TimeFormatting.clock(AudioClipLimits.maxDuration)))")
                 .monospacedDigit()
             Spacer()
             Button {

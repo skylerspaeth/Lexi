@@ -29,14 +29,11 @@ enum AudioSessionCoordinator {
     /// `.interruptSpokenAudioAndMixWithOthers`, AirPods that were playing from
     /// another device (a Mac) were never handed over, and the clip came out of
     /// the phone's speaker instead. Other audio resumes on `deactivate()`.
-    /// Activating can block while iOS pauses other audio and waits for the
-    /// headphones, so it uses the asynchronous activation API, which returns
-    /// to the caller immediately instead of stalling the main thread.
     static func activateForPlayback() async throws {
         await pendingDeactivation?.value
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .default, options: [])
-        _ = try await session.activate(options: [])
+        try await activate()
     }
 
     /// Configures the session for recording a new clip. `.bluetoothHighQualityRecording` records
@@ -51,7 +48,26 @@ enum AudioSessionCoordinator {
             mode: .default,
             options: [.defaultToSpeaker, .allowBluetoothHFP, .bluetoothHighQualityRecording]
         )
-        _ = try await session.activate(options: [])
+        try await activate()
+    }
+
+    /// Activating and deactivating can block while iOS pauses other audio and waits for the
+    /// headphones, so neither may run on the main thread. iOS 27 has asynchronous calls for
+    /// this; iOS 26 only has the blocking `setActive`, which is therefore run off the main thread.
+    private static func activate() async throws {
+        if #available(iOS 27, *) {
+            _ = try await AVAudioSession.sharedInstance().activate(options: [])
+        } else {
+            try await setActive(true)
+        }
+    }
+
+    @concurrent
+    private nonisolated static func setActive(
+        _ isActive: Bool,
+        options: AVAudioSession.SetActiveOptions = []
+    ) async throws {
+        try AVAudioSession.sharedInstance().setActive(isActive, options: options)
     }
 
     /// The deactivation still in flight, if any. The system performs it on a concurrent queue, so
@@ -67,7 +83,11 @@ enum AudioSessionCoordinator {
         let previous = pendingDeactivation
         pendingDeactivation = Task {
             await previous?.value
-            _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+            if #available(iOS 27, *) {
+                _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+            } else {
+                try? await setActive(false, options: .notifyOthersOnDeactivation)
+            }
         }
     }
 

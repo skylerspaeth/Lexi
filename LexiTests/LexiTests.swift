@@ -358,27 +358,35 @@ struct LexiTests {
         #expect(counts.dueLaterToday == 3)
     }
 
-    @Test func latestStateSelectionPrefersNewestThenFirstAndIgnoresDeletedOrOtherDecks() {
+    @Test func stateSelectionPrefersTheOldestAndIgnoresDeletedOrOtherDecks() {
         let deckID = UUID()
         let cardID = UUID()
         let base = Date()
 
-        let older = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base)
-        let newer = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base.addingTimeInterval(10))
-        let tiedWithNewer = ReviewState(deckID: deckID, cardID: cardID, updatedAt: base.addingTimeInterval(10))
-        let newestButDeleted = ReviewState(
-            deckID: deckID, cardID: cardID,
-            updatedAt: base.addingTimeInterval(99), deletedAt: base
+        // However recently they were updated, the oldest-created state counts,
+        // as it is the one SyncReconciler keeps; the id breaks a tie.
+        let newer = ReviewState(deckID: deckID, cardID: cardID, createdAt: base.addingTimeInterval(10), updatedAt: base.addingTimeInterval(99))
+        let oldest = ReviewState(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+            deckID: deckID, cardID: cardID, createdAt: base, updatedAt: base
         )
-        let newestInOtherDeck = ReviewState(deckID: UUID(), cardID: cardID, updatedAt: base.addingTimeInterval(99))
+        let tiedWithOldest = ReviewState(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!,
+            deckID: deckID, cardID: cardID, createdAt: base, updatedAt: base
+        )
+        let olderButDeleted = ReviewState(
+            deckID: deckID, cardID: cardID,
+            createdAt: base.addingTimeInterval(-99), updatedAt: base, deletedAt: base
+        )
+        let olderInOtherDeck = ReviewState(deckID: UUID(), cardID: cardID, createdAt: base.addingTimeInterval(-99))
 
-        let latest = PracticeQueueService.latestStatesByCardID(
-            [older, newer, tiedWithNewer, newestButDeleted, newestInOtherDeck],
+        let canonical = PracticeQueueService.canonicalStatesByCardID(
+            [newer, tiedWithOldest, oldest, olderButDeleted, olderInOtherDeck],
             deckID: deckID
         )
 
-        #expect(latest.count == 1)
-        #expect(latest[cardID] === newer)
+        #expect(canonical.count == 1)
+        #expect(canonical[cardID] === oldest)
     }
 
     private func makeContext() throws -> ModelContext {

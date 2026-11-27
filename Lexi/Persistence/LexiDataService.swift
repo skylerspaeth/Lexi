@@ -100,8 +100,7 @@ enum LexiDataService {
 
         let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
         for state in reviewStates where state.deckID == deck.id {
-            state.deletedAt = deletedAt
-            state.updatedAt = deletedAt
+            softDelete(state, deletedAt: deletedAt)
         }
 
         for asset in try CardMediaService.liveAssets(forDeckID: deck.id, in: context) {
@@ -268,8 +267,7 @@ enum LexiDataService {
 
         let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
         for state in reviewStates where state.cardID == card.id {
-            state.deletedAt = deletedAt
-            state.updatedAt = deletedAt
+            softDelete(state, deletedAt: deletedAt)
         }
 
         for asset in try CardMediaService.liveAssets(forCardID: card.id, in: context) {
@@ -286,7 +284,7 @@ enum LexiDataService {
             .sorted { $0.createdAt < $1.createdAt }
         guard !availableDecks.isEmpty else { return nil }
 
-        let activeDeckID = settings.sorted { $0.createdAt < $1.createdAt }.first?.activeDeckID
+        let activeDeckID = canonicalSettings(settings)?.activeDeckID
         return availableDecks.first { $0.id == activeDeckID } ?? availableDecks.first
     }
 
@@ -298,8 +296,17 @@ enum LexiDataService {
         }
     }
 
+    /// The one settings row that counts. Every device that starts empty makes
+    /// its own, and sync can bring them all together, so the oldest wins,
+    /// by a total order every device agrees on (`SyncReconciler` deletes the rest).
+    static func canonicalSettings(_ settings: [AppSettings]) -> AppSettings? {
+        settings.min { lhs, rhs in
+            lhs.createdAt == rhs.createdAt ? lhs.id.uuidString < rhs.id.uuidString : lhs.createdAt < rhs.createdAt
+        }
+    }
+
     static func settings(in context: ModelContext) throws -> AppSettings {
-        if let existing = try context.fetch(FetchDescriptor<AppSettings>()).first {
+        if let existing = canonicalSettings(try context.fetch(FetchDescriptor<AppSettings>())) {
             return existing
         }
 
@@ -312,9 +319,14 @@ enum LexiDataService {
         try context.fetch(FetchDescriptor<Deck>()).filter { $0.deletedAt == nil }
     }
 
-    private static func softDelete(_ card: Card, deletedAt: Date) {
+    static func softDelete(_ card: Card, deletedAt: Date) {
         card.deletedAt = deletedAt
         card.updatedAt = deletedAt
+    }
+
+    static func softDelete(_ state: ReviewState, deletedAt: Date) {
+        state.deletedAt = deletedAt
+        state.updatedAt = deletedAt
     }
 
     static func sanitizedName(_ name: String, fallback: String) -> String {
