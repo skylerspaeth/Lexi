@@ -749,6 +749,8 @@ Update ReviewState projection
 Advance to next card
 ```
 
+The queue order (`PracticeQueueService`, decided 2026-11-27) exists so that cards don't come in the same order time after time, which teaches the order instead of the cards. Cards on a (re)learning step come first, then review cards, then new ones. Review cards go longest overdue first by day (the day turns at "Next Day Starts At") and learning cards by ten minutes; cards that tie, and all new cards, are shuffled, seeded once per visit to Practice, so the order holds while the queue is rebuilt after every rating. A learning card also waits a random extra of up to a quarter of its step (5 minutes at most) before it can be shown, as in Anki, or a batch would come back in the order it was rated. That wait is the queue's rule only: stored due dates are FSRS's, and the rating buttons show those.
+
 The practice UI should remain focused and uncluttered.
 
 The user should not need to navigate through multiple screens to grade a card.

@@ -20,7 +20,6 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
   - Once, after recording with AirPods in while a song played, the playhead did not show when playing the new clip back. Not reproduced. The playhead reads the player's position, and the player only exists after the (slower, with AirPods and other audio playing) session activation.
   - Not a bug: a clip interrupted by Siri or a call does not resume where it left off; `AVAudioPlayer` does not do that on its own.
 - Generated audio: increasing the speech speed much above 1x starts to cut off the endings of the clip. Not investigated yet. Related existing machinery to check first: the Supertonic abrupt-ending seed search (`SherpaEngine.bestTake`, CLAUDE.md §12), which judges a take by how loud it is where it stops and was tuned at 1.0x, and the -46 dB silence trim around each sentence.
-- Shuffle cards in the practice queue.
 
 # After publishing
 

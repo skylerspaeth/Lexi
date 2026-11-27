@@ -585,7 +585,8 @@ struct SchedulingTests {
         }
         #expect(try queue(at: local).isEmpty)
         #expect(try queue(at: local.addingTimeInterval(59)).isEmpty)
-        #expect(try queue(at: local.addingTimeInterval(60)).map(\.cardID) == [card.id])
+        // Up to a quarter of the step longer.
+        #expect(try queue(at: local.addingTimeInterval(75)).map(\.cardID) == [card.id])
         #expect(try queue(at: local.addingTimeInterval(3 * day)).map(\.kind) == [.due])
 
         let counts = try PracticeQueueService.counts(for: deck, in: context, now: local)
@@ -607,11 +608,13 @@ struct SchedulingTests {
         }
         #expect(try ids(start).isEmpty)
         #expect(try ids(start.addingTimeInterval(9 * minute + 59)).isEmpty)
-        #expect(try ids(start.addingTimeInterval(10 * minute)) == [learning.id])
+        #expect(try ids(start.addingTimeInterval(12.5 * minute)) == [learning.id])
 
         // Practice waits for the earliest card, then for the next one.
-        #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start) == start.addingTimeInterval(10 * minute))
-        #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start.addingTimeInterval(11 * minute)) == start.addingTimeInterval(8 * day))
+        let first = try #require(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start))
+        #expect((start.addingTimeInterval(10 * minute)...start.addingTimeInterval(12.5 * minute)).contains(first))
+        #expect(try ids(first) == [learning.id])
+        #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start.addingTimeInterval(13 * minute)) == start.addingTimeInterval(8 * day))
         #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: start.addingTimeInterval(9 * day)) == nil)
     }
 
@@ -637,6 +640,76 @@ struct SchedulingTests {
         #expect(queue.map(\.cardID) == [weekLate.id, hourLate.id, newCard.id])
         #expect(queue.map(\.kind) == [.due, .due, .new])
         #expect(!queue.map(\.cardID).contains(notDue.id))
+    }
+
+    @Test func cardsThatTieAreShuffledAndTheRestStayInOrder() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let cards = try (0..<60).map { try LexiDataService.createCard(front: "\($0)", back: nil, deck: deck, in: context) }
+        let now = localNoon.addingTimeInterval(30 * day)
+        func rate(_ card: Card, _ rating: ReviewRating, at date: Date) throws {
+            let state = try context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }
+            try ReviewSessionService.recordReview(card: card, reviewState: state, rating: rating, reviewedAt: date, in: context)
+        }
+
+        // Two days' worth of overdue reviews, a minute apart; two learning
+        // cards due half an hour apart; the rest new.
+        for (index, card) in cards[..<20].enumerated() {
+            try rate(card, .easy, at: localNoon.addingTimeInterval((index < 10 ? 0 : day) + Double(index) * minute))
+        }
+        let older = cards[20], newer = cards[21]
+        try rate(newer, .again, at: now.addingTimeInterval(-3 * minute))
+        try rate(older, .again, at: now.addingTimeInterval(-33 * minute))
+
+        func ids(seed: Int) throws -> [UUID] {
+            try PracticeQueueService.queue(for: deck, in: context, now: now, shuffleSeed: seed).map(\.cardID)
+        }
+        let first = try ids(seed: 1)
+        let second = try ids(seed: 2)
+        for order in [first, second] {
+            #expect(Array(order.prefix(2)) == [older.id, newer.id])
+            #expect(Set(order[2..<12]) == Set(cards[..<10].map(\.id)))
+            #expect(Set(order[12..<22]) == Set(cards[10..<20].map(\.id)))
+            #expect(Set(order[22...]) == Set(cards[22...].map(\.id)))
+        }
+        for group in [2..<12, 12..<22, 22..<60] {
+            #expect(Array(first[group]) != Array(second[group]))
+        }
+        #expect(try ids(seed: 1) == first)
+
+        // Rating a card takes it out and leaves the others where they were.
+        let rated = try #require(cards.first { $0.id == first[30] })
+        try rate(rated, .easy, at: now)
+        #expect(try ids(seed: 1) == first.filter { $0 != rated.id })
+    }
+
+    @Test func learningCardsDoNotComeBackInTheOrderTheyWereRated() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let cards = try (0..<40).map { try LexiDataService.createCard(front: "\($0)", back: nil, deck: deck, in: context) }
+        // Rated Good five seconds apart, so each is due in ten minutes, in turn.
+        for (index, card) in cards.enumerated() {
+            try ReviewSessionService.recordReview(
+                card: card, reviewState: nil, rating: .good,
+                reviewedAt: localNoon.addingTimeInterval(Double(index) * 5), in: context
+            )
+        }
+
+        // The order they turn up in for someone waiting on Practice.
+        var now = localNoon
+        var seen: [UUID] = []
+        while let next = try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: now) {
+            now = next
+            let available = try PracticeQueueService.queue(for: deck, in: context, now: now).map(\.cardID)
+            for id in available where !seen.contains(id) {
+                seen.append(id)
+                let rated = Double(try #require(cards.firstIndex { $0.id == id })) * 5
+                let waited = now.timeIntervalSince(localNoon) - rated
+                #expect(waited >= 10 * minute && waited <= 12.5 * minute)
+            }
+        }
+        #expect(seen.count == 40)
+        #expect(seen != cards.map(\.id))
     }
 
     // MARK: -

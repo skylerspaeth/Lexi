@@ -34,7 +34,9 @@ enum PracticeQueueService {
         for deck: Deck?,
         in context: ModelContext,
         now: Date = Date(),
-        limit: Int? = nil
+        limit: Int? = nil,
+        shuffleSeed: Int = 0,
+        dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
     ) throws -> [PracticeQueueItem] {
         let cards = try context.fetch(FetchDescriptor<Card>())
         let reviewStates = try context.fetch(FetchDescriptor<ReviewState>())
@@ -43,7 +45,9 @@ enum PracticeQueueService {
             reviewStates: reviewStates,
             deck: deck,
             now: now,
-            limit: limit
+            limit: limit,
+            shuffleSeed: shuffleSeed,
+            dayStartHour: dayStartHour
         )
     }
 
@@ -63,48 +67,35 @@ enum PracticeQueueService {
         reviewStates: [ReviewState],
         deck: Deck?,
         now: Date = Date(),
-        limit: Int? = nil
+        limit: Int? = nil,
+        shuffleSeed: Int = 0,
+        dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
     ) -> [PracticeQueueItem] {
         guard let deck else { return [] }
 
         let activeCards = LexiDataService.activeCards(in: cards, for: deck)
         let statesByCardID = canonicalStatesByCardID(reviewStates, deckID: deck.id)
 
-        let dueItems = activeCards.compactMap { card -> PracticeQueueItem? in
+        let items = activeCards.compactMap { card -> PracticeQueueItem? in
             let state = statesByCardID[card.id]
-            guard isDueNow(state, now: now) else { return nil }
+            let kind: PracticeQueueItemKind
+            if isDueNow(state, now: now) {
+                kind = .due
+            } else if isNewAndAvailable(state, now: now) {
+                kind = .new
+            } else {
+                return nil
+            }
 
-            return PracticeQueueItem(
-                deckID: deck.id,
-                cardID: card.id,
-                card: card,
-                reviewState: state,
-                kind: .due
-            )
+            return PracticeQueueItem(deckID: deck.id, cardID: card.id, card: card, reviewState: state, kind: kind)
         }
-        .sorted { lhs, rhs in
-            compareDue(lhs: lhs, rhs: rhs)
-        }
+        let ordered = items
+            .map { (item: $0, position: position(of: $0, shuffleSeed: shuffleSeed, dayStartHour: dayStartHour)) }
+            .sorted { $0.position < $1.position }
+            .map(\.item)
 
-        let newItems = activeCards.compactMap { card -> PracticeQueueItem? in
-            let state = statesByCardID[card.id]
-            guard isNewAndAvailable(state, now: now) else { return nil }
-
-            return PracticeQueueItem(
-                deckID: deck.id,
-                cardID: card.id,
-                card: card,
-                reviewState: state,
-                kind: .new
-            )
-        }
-        .sorted { lhs, rhs in
-            compareNew(lhs: lhs, rhs: rhs)
-        }
-
-        let items = dueItems + newItems
-        guard let limit else { return items }
-        return Array(items.prefix(limit))
+        guard let limit else { return ordered }
+        return Array(ordered.prefix(limit))
     }
 
     /// When the next card that isn't available now becomes available, if any.
@@ -185,15 +176,33 @@ enum PracticeQueueService {
     }
 
     private static func isDueNow(_ state: ReviewState?, now: Date) -> Bool {
-        isDue(state, through: now, now: now)
-    }
-
-    private static func isDue(_ state: ReviewState?, through dueThreshold: Date, now: Date) -> Bool {
         guard let state else { return false }
         guard state.phase != .new else { return false }
         guard isAvailable(state, now: now) else { return false }
-        guard let dueAt = state.dueAt else { return false }
-        return dueAt <= dueThreshold
+        guard let showableAt = showableAt(state) else { return false }
+        return showableAt <= now
+    }
+
+    /// When a scheduled card can be shown: its due date, except that a card on
+    /// a (re)learning step waits a random bit longer, up to a quarter of the
+    /// step and 5 minutes at most. Without that, a batch of them comes back in
+    /// the order it was rated, and the order gets memorized instead of the
+    /// cards (Anki does the same). The stored due date is untouched.
+    private static func showableAt(_ state: ReviewState) -> Date? {
+        guard let dueAt = state.dueAt else { return nil }
+        guard state.phase != .review, let ratedAt = state.lastReviewedAt else { return dueAt }
+        let longest = min(max(dueAt.timeIntervalSince(ratedAt), 0) / 4, 300)
+        // The same for every look at this review of this card, and different after the next.
+        let fraction = Double(UInt(bitPattern: scramble(state.cardID, with: ratedAt)) % 1_000) / 1_000
+        return dueAt.addingTimeInterval((longest * fraction).rounded(.down))
+    }
+
+    /// A pseudo-random number for a card, steady for as long as the app runs.
+    private static func scramble(_ cardID: UUID, with seed: some Hashable) -> Int {
+        var hasher = Hasher()
+        hasher.combine(seed)
+        hasher.combine(cardID)
+        return hasher.finalize()
     }
 
     private static func isNewAndAvailable(_ state: ReviewState?, now: Date) -> Bool {
@@ -218,9 +227,9 @@ enum PracticeQueueService {
             return burialExpiry ?? now
         }
 
-        guard let dueAt = state.dueAt else { return nil }
-        guard let burialExpiry else { return dueAt }
-        return max(dueAt, burialExpiry)
+        guard let showableAt = showableAt(state) else { return nil }
+        guard let burialExpiry else { return showableAt }
+        return max(showableAt, burialExpiry)
     }
 
     private static func isAvailable(_ state: ReviewState, now: Date) -> Bool {
@@ -234,26 +243,28 @@ enum PracticeQueueService {
         return true
     }
 
-    private static func compareDue(lhs: PracticeQueueItem, rhs: PracticeQueueItem) -> Bool {
-        let lhsDueAt = lhs.reviewState?.dueAt ?? .distantFuture
-        let rhsDueAt = rhs.reviewState?.dueAt ?? .distantFuture
-
-        if lhsDueAt != rhsDueAt {
-            return lhsDueAt < rhsDueAt
+    /// Where a card sorts in the queue: cards on a (re)learning step first,
+    /// since their timing matters, then review cards, then new ones. Learning
+    /// and review cards go longest waiting first, but only roughly (by ten
+    /// minutes and by day), and cards that tie are shuffled, as all new cards
+    /// are, so they don't come in the same order time after time. The shuffle
+    /// depends only on `shuffleSeed`, so the order holds while the queue is
+    /// rebuilt after every rating.
+    private static func position(
+        of item: PracticeQueueItem,
+        shuffleSeed: Int,
+        dayStartHour: Int
+    ) -> (Int, Date, Int) {
+        let shuffled = scramble(item.cardID, with: shuffleSeed)
+        guard item.kind == .due, let state = item.reviewState, let showableAt = showableAt(state) else {
+            return (2, .distantPast, shuffled)
         }
-
-        return compareNew(lhs: lhs, rhs: rhs)
-    }
-
-    private static func compareNew(lhs: PracticeQueueItem, rhs: PracticeQueueItem) -> Bool {
-        let lhsOrder = lhs.reviewState?.dailyOrder ?? 0
-        let rhsOrder = rhs.reviewState?.dailyOrder ?? 0
-
-        if lhsOrder != rhsOrder {
-            return lhsOrder < rhsOrder
+        if state.phase == .review {
+            let dayStart = TimeInterval(dayStartHour * 3_600)
+            return (1, Calendar.current.startOfDay(for: showableAt.addingTimeInterval(-dayStart)), shuffled)
         }
-
-        return lhs.card.createdAt < rhs.card.createdAt
+        let tenMinutes = (showableAt.timeIntervalSinceReferenceDate / 600).rounded(.down)
+        return (0, Date(timeIntervalSinceReferenceDate: tenMinutes * 600), shuffled)
     }
 }
 
