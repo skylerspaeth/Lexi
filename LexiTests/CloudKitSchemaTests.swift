@@ -49,7 +49,8 @@ struct CloudKitSchemaTests {
             "id": "UUID", "name": "String", "emoji": "String", "labelSlotsData": "Data",
             "cards": "relationship to Card", "createdAt": "Date", "updatedAt": "Date",
             "deletedAt": "Optional<Date>", "lastActiveAt": "Optional<Date>",
-            "voiceLanguageCode": "Optional<String>", "voiceID": "Optional<String>", "voiceSpeed": "Optional<Double>"
+            "voiceLanguageCode": "Optional<String>", "voiceID": "Optional<String>", "voiceSpeed": "Optional<Double>",
+            "newCardsPerDay": "Int", "extraNewCards": "Int", "extraNewCardsGrantedAt": "Optional<Date>"
         ],
         "Card": [
             "id": "UUID", "deck": "relationship to Deck", "deckID": "UUID", "frontText": "String",

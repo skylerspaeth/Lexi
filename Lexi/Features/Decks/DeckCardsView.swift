@@ -42,6 +42,11 @@ struct DeckCardsView: View {
                 ViewCardsButton(deck: deck)
             }
 
+            NewCardsPerDaySection(count: Binding(
+                get: { deck.newCardsPerDay },
+                set: { try? LexiDataService.setNewCardsPerDay($0, for: deck, in: modelContext) }
+            ))
+
             DeckVoiceSection(
                 languageCode: Binding(
                     get: { deck.voiceLanguageCode },

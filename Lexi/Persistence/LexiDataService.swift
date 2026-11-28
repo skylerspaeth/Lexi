@@ -83,6 +83,29 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setNewCardsPerDay(_ count: Int, for deck: Deck, in context: ModelContext) throws {
+        guard deck.newCardsPerDay != count else { return }
+        deck.newCardsPerDay = count
+        deck.updatedAt = Date()
+        try context.save()
+    }
+
+    /// Lets `count` more new cards into today than it has had, whatever the
+    /// deck's daily number is.
+    static func allowMoreNewCards(_ count: Int, for deck: Deck, in context: ModelContext, now: Date = Date()) throws {
+        let dayStart = PracticeQueueService.startOfStudyDay(now, dayStartHour: try settings(in: context).dayStartHour)
+        let deckID = deck.id
+        let events = try context.fetch(FetchDescriptor<ReviewEvent>(
+            predicate: #Predicate { $0.deckID == deckID && $0.reviewedAt >= dayStart }
+        ))
+        let introduced = PracticeQueueService.history(of: events, deckID: deckID, since: dayStart).introducedCount
+
+        deck.extraNewCards = introduced - deck.newCardsPerDay + count
+        deck.extraNewCardsGrantedAt = now
+        deck.updatedAt = now
+        try context.save()
+    }
+
     static func deleteDeck(_ deck: Deck, in context: ModelContext) throws {
         guard deck.deletedAt == nil else { return }
 

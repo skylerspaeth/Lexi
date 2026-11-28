@@ -24,6 +24,11 @@ nonisolated enum AppStrings {
         String(format: localized("decks.delete.confirmation.message"), deckName)
     }
 
+    /// "Add x cards" in the "Learn More New Cards" confirmation, pluralised per language.
+    static func addMoreNewCardsTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("practice.learnMore.add", comment: ""), count)
+    }
+
     /// "x cards left" in Practice, pluralised per language.
     static func practiceRemainingTitle(_ count: Int) -> String {
         String(format: NSLocalizedString("practice.remaining.count", comment: ""), count)
@@ -132,6 +137,11 @@ nonisolated enum AppStrings {
     static let editDeckTitle: LocalizedStringKey = "decks.edit.title"
     static let deleteCardTitle: LocalizedStringKey = "cards.delete.title"
     static let selectCardsTitle: LocalizedStringKey = "cards.select.title"
+    static let newCardsPerDayTitle: LocalizedStringKey = "decks.newCardsPerDay.title"
+    static let newCardsPerDayFooter: LocalizedStringKey = "decks.newCardsPerDay.footer"
+    static let learnMoreTitle: LocalizedStringKey = "practice.learnMore.title"
+    static let learnMoreConfirmationTitle: LocalizedStringKey = "practice.learnMore.confirmation.title"
+    static let learnMoreConfirmationMessage: LocalizedStringKey = "practice.learnMore.confirmation.message"
     static let deleteCardsConfirmationMessage: LocalizedStringKey = "cards.delete.selected.message"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
     static let viewCardsTitle: LocalizedStringKey = "cards.view.title"

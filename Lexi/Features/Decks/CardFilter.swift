@@ -56,11 +56,13 @@ struct CardFilter: Hashable, Sendable {
 
     var isActive: Bool { kind != nil }
 
-    /// The cards that pass the filter, in their original order.
+    /// The cards that pass the filter, in their original order. Which cards are
+    /// due now comes from the practice queue, which knows today's new cards.
     func apply(
         to cards: [Card],
         statesByCardID: [UUID: ReviewState],
         mediaByCardID: [UUID: Set<CardAssetKind>],
+        dueNowCardIDs: Set<UUID>,
         now: Date = .now
     ) -> [Card] {
         guard let kind else { return cards }
@@ -70,7 +72,7 @@ struct CardFilter: Hashable, Sendable {
             let state = statesByCardID[card.id]
             let media = mediaByCardID[card.id] ?? []
             let matches = switch kind {
-            case .dueNow: PracticeQueueService.countsAsDueNow(state, now: now)
+            case .dueNow: dueNowCardIDs.contains(card.id)
             case .laterToday: PracticeQueueService.isDueLaterToday(state, now: now, endOfToday: endOfToday)
             case .studied: PracticeStatsService.isStudied(state)
             case .new: !PracticeStatsService.isStudied(state)

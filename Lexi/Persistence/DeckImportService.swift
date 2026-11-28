@@ -158,6 +158,7 @@ enum DeckImportService {
         includeProgress: Bool,
         includeAudio: Bool = false,
         archiveData: Data? = nil,
+        newCardsPerDay: Int = Deck.defaultNewCardsPerDay,
         in context: ModelContext
     ) throws -> Deck {
         // A language this build has no voice for would leave generating audio
@@ -177,6 +178,7 @@ enum DeckImportService {
             voiceID: voice,
             voiceSpeed: voiceLanguage == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
         )
+        deck.newCardsPerDay = newCardsPerDay
         context.insert(deck)
         let readAsset = includeAudio ? archiveData.map(DeckArchive.assetReader) : nil
 

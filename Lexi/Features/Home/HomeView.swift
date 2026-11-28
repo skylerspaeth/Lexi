@@ -334,8 +334,10 @@ struct HomeView: View {
         PracticeQueueService.counts(
             cards: cards,
             reviewStates: reviewStates,
+            reviewEvents: reviewEvents,
             deck: activeDeck,
-            now: now
+            now: now,
+            dayStartHour: LexiDataService.canonicalSettings(settings)?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
         )
     }
 

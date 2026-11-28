@@ -27,8 +27,9 @@ struct ImportDeckState: Identifiable {
 struct ImportDeckSheet: View {
     @Environment(\.dismiss) private var dismiss
     let state: ImportDeckState
-    let onConfirm: (_ name: String, _ emoji: String, _ includeProgress: Bool, _ includeAudio: Bool) -> Void
+    let onConfirm: (_ name: String, _ emoji: String, _ includeProgress: Bool, _ includeAudio: Bool, _ newCardsPerDay: Int) -> Void
 
+    @State private var newCardsPerDay = Deck.defaultNewCardsPerDay
     @State private var includeProgress: Bool
     @State private var includeAudio: Bool
     @State private var name: String
@@ -45,7 +46,7 @@ struct ImportDeckSheet: View {
 
     init(
         state: ImportDeckState,
-        onConfirm: @escaping (_ name: String, _ emoji: String, _ includeProgress: Bool, _ includeAudio: Bool) -> Void
+        onConfirm: @escaping (_ name: String, _ emoji: String, _ includeProgress: Bool, _ includeAudio: Bool, _ newCardsPerDay: Int) -> Void
     ) {
         self.state = state
         self.onConfirm = onConfirm
@@ -61,6 +62,8 @@ struct ImportDeckSheet: View {
                 Section(AppStrings.importAsSectionTitle) {
                     DeckNameAndIconField(name: $name, emoji: $emoji)
                 }
+
+                NewCardsPerDaySection(count: $newCardsPerDay)
 
                 Section {
                     Toggle(AppStrings.pullInProgressDataTitle, isOn: $includeProgress)
@@ -86,7 +89,7 @@ struct ImportDeckSheet: View {
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(AppStrings.importActionTitle) {
-                        onConfirm(name, emoji, includeProgress, includeAudio)
+                        onConfirm(name, emoji, includeProgress, includeAudio, newCardsPerDay)
                         dismiss()
                     }
                 }

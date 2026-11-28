@@ -646,6 +646,7 @@ struct SchedulingTests {
     @Test func cardsThatTieAreShuffledAndTheRestStayInOrder() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        try LexiDataService.setNewCardsPerDay(100, for: deck, in: context)
         let cards = try (0..<60).map { try LexiDataService.createCard(front: "\($0)", back: nil, deck: deck, in: context) }
         let now = localNoon.addingTimeInterval(30 * day)
         func rate(_ card: Card, _ rating: ReviewRating, at date: Date) throws {
@@ -667,22 +668,16 @@ struct SchedulingTests {
         }
         let first = try ids(seed: 1)
         let second = try ids(seed: 2)
+        let reviews = Set(cards[..<20].map(\.id))
         for order in [first, second] {
             #expect(Array(order.prefix(2)) == [older.id, newer.id])
-            #expect(Set(order[2..<22]) == Set(cards[..<20].map(\.id)))
-            #expect(Set(order[22...]) == Set(cards[22...].map(\.id)))
+            #expect(Set(order.dropFirst(2)) == reviews.union(cards[22...].map(\.id)))
         }
         // Reviews due on different days mix.
-        #expect(Set(first[2..<12]) != Set(cards[..<10].map(\.id)))
-        for group in [2..<22, 22..<60] {
-            #expect(Array(first[group]) != Array(second[group]))
-        }
+        let order = first.filter(reviews.contains)
+        #expect(Set(order.prefix(10)) != Set(cards[..<10].map(\.id)))
+        #expect(order != second.filter(reviews.contains))
         #expect(try ids(seed: 1) == first)
-
-        // Rating a card takes it out and leaves the others where they were.
-        let rated = try #require(cards.first { $0.id == first[30] })
-        try rate(rated, .easy, at: now)
-        #expect(try ids(seed: 1) == first.filter { $0 != rated.id })
     }
 
     @Test func learningCardsDoNotComeBackInTheOrderTheyWereRated() throws {

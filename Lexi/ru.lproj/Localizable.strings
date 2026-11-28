@@ -18,6 +18,11 @@
 "decks.delete.title" = "Удалить колоду";
 "decks.delete.confirmation.title" = "Удалить колоду?";
 "decks.delete.confirmation.message" = "Колода «%@» и её карточки будут удалены из Lexi.";
+"decks.newCardsPerDay.title" = "Новых карточек в день";
+"decks.newCardsPerDay.footer" = "Сколько ещё не изученных карточек добавляется в практику каждый день. Повторения не ограничены.";
+"practice.learnMore.title" = "Учить больше новых карточек";
+"practice.learnMore.confirmation.title" = "Учить больше новых карточек?";
+"practice.learnMore.confirmation.message" = "Каждая новая карточка добавляет повторения в следующие дни. Если добавить много сразу, они могут накопиться.";
 "decks.name.title" = "Название";
 "decks.emoji.title" = "Эмодзи";
 "decks.nameAndIcon.title" = "Название и значок";
