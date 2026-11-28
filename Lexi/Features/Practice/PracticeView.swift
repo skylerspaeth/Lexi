@@ -88,6 +88,8 @@ struct PracticeView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(AppStrings.practiceTitle)
+        // The cards ready now, counting the one on screen.
+        .navigationSubtitle(queue.isEmpty ? "" : AppStrings.practiceRemainingTitle(queue.count))
         .navigationBarTitleDisplayMode(.inline)
         // Practice is a focused session; the tab bar would only crowd the
         // rating buttons.

@@ -24,6 +24,11 @@ nonisolated enum AppStrings {
         String(format: localized("decks.delete.confirmation.message"), deckName)
     }
 
+    /// "x cards left" in Practice, pluralised per language.
+    static func practiceRemainingTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("practice.remaining.count", comment: ""), count)
+    }
+
     /// "Delete x cards?", pluralised per language.
     static func deleteCardsConfirmationTitle(_ count: Int) -> String {
         String(format: NSLocalizedString("cards.delete.selected.title", comment: ""), count)
