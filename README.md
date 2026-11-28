@@ -14,6 +14,44 @@ Voice models are downloaded on demand from [Lexi-VoiceModels](https://github.com
 
 Supertonic is preferred wherever it speaks a language. Piper and Kokoro cover only what it lacks, plus Kokoro's two English voices, which sound better. See `VoicePack.catalog` in `Lexi/Speech/VoicePack.swift` for the exact voices.
 
+## Practice order
+
+For a visual overview (a practice session, a card's life, examples, pros and cons), see [How practice works](PRACTICE.md). The exact rules are here.
+
+The order is built by `PracticeQueueService`, and rebuilt after every rating. It aims to keep cards from coming in the same order time after time, which teaches the order instead of the cards, and to bring new cards in at a pace that can be kept up.
+
+### When a card is ready
+
+- A **review** card (scheduled in days) is ready a random bit **before** its due time, up to an hour, and never late. A "1d" card can be ready after 23 to 24 hours.
+- A **learning** or **relearning** card (scheduled in minutes) is ready a random bit **after** its due time: up to a quarter of the step, and never more than 5 minutes. A "1m" card waits 60 to 74 seconds, and a "10m" card 10 to 12.5 minutes.
+- Without those random offsets, a batch of cards would come back in the order it was rated. Stored due dates and the rating buttons don't include them. Cards rated further apart than the offset (an hour for reviews, a few minutes for learning cards) still become ready in that order, which you only notice when waiting with nothing else to practice: cards that are ready together are shuffled.
+- A **new** card (never rated) is ready if it is one of today's new cards (below).
+
+Cards that aren't ready are left out of the queue. A card that becomes ready while another is on screen waits until that one is rated. With nothing ready, Practice says when the next card is coming and brings it up by itself.
+
+### Today's new cards
+
+- Each deck has a number of **new cards per day** (10 unless changed, 0 to 100), set in its settings or when importing it. Reviews are never limited.
+- Cards first rated since the study day began use it up. Study days turn at "Next Day Starts At".
+- **The most recently added cards are picked first**, however they were added, so a word just captured isn't lost behind a large deck. Among cards added the same study day, the pick is random and holds all day. A `.lexideck`'s cards keep the dates they were written, while cards added from a `.lexicards` file count as added when imported.
+- The order today's new cards come in is shuffled on each visit.
+- When there is nothing left to practice and the limit is keeping cards out, **Learn More New Cards** lets 10 more in, for that day only, after a warning about the reviews they add.
+
+### Which ready card comes first
+
+1. **Learning and relearning cards**, shuffled.
+2. **Reviews**, shuffled however overdue, **with today's new cards among them**: one after every 4 reviews, counting the reviews done today since the last new card, so short visits reach new cards too. With fewer than 4 reviews per new card they come closer together, and any left when the reviews run out go at the end.
+
+### What "random" means here
+
+Each is a pseudo-random number made from the card's ID and the values below (`PracticeQueueService.scramble`), so it holds exactly as long as they do:
+
+| What | Made from | So it |
+| --- | --- | --- |
+| Place in the queue | This visit to Practice and the card's last review | holds while the queue is rebuilt, and changes next visit or once rated again |
+| Early start or extra wait | When the card was rated | is the same after a relaunch and on every device |
+| Which new cards, among those added the same day | Today's study day | is the same all day, on every screen and device |
+
 ## Updating swift-fsrs
 
 Scheduling uses [swift-fsrs](https://github.com/open-spaced-repetition/swift-fsrs), pinned to "Up to Next Major from 6.0.0".
