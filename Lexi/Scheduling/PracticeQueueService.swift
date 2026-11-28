@@ -119,12 +119,12 @@ enum PracticeQueueService {
         let new = items.filter { $0.kind == .new }
             .map { item in
                 let added = startOfStudyDay(item.card.createdAt, dayStartHour: dayStartHour)
-                return (item: item, rank: (-added.timeIntervalSinceReferenceDate, scramble(item.cardID, with: dayStart)))
+                return (item: item, rank: (-added.timeIntervalSinceReferenceDate, scramble(item.cardID, with: bits(dayStart))))
             }
             .sorted { $0.rank < $1.rank }
             .prefix(newCardAllowance(for: deck, history: history, since: dayStart))
             .map(\.item)
-            .sorted { scramble($0.cardID, with: shuffleSeed) < scramble($1.cardID, with: shuffleSeed) }
+            .sorted { position(of: $0, shuffleSeed: shuffleSeed) < position(of: $1, shuffleSeed: shuffleSeed) }
 
         return learning + interleave(
             new,
@@ -313,26 +313,37 @@ enum PracticeQueueService {
         return showableAt <= now
     }
 
-    /// When a scheduled card can be shown: its due date, except that a card on
-    /// a (re)learning step waits a random bit longer, up to a quarter of the
-    /// step and 5 minutes at most. Without that, a batch of them comes back in
-    /// the order it was rated, and the order gets memorized instead of the
-    /// cards (Anki does the same). The stored due date is untouched.
+    /// When a scheduled card can be shown, a random bit off its due date, or a
+    /// batch would come back in the order it was rated and the order would get
+    /// memorized instead of the cards. A card on a (re)learning step waits up
+    /// to a quarter of the step longer, 5 minutes at most (Anki does the same).
+    /// A review card is ready up to an hour early, never late, so practicing at
+    /// the same time each day still finds it. The stored due date is untouched.
     private static func showableAt(_ state: ReviewState) -> Date? {
         guard let dueAt = state.dueAt else { return nil }
-        guard state.phase != .review, let ratedAt = state.lastReviewedAt else { return dueAt }
-        let longest = min(max(dueAt.timeIntervalSince(ratedAt), 0) / 4, 300)
+        guard let ratedAt = state.lastReviewedAt else { return dueAt }
+        let isReview = state.phase == .review
+        let longest = min(max(dueAt.timeIntervalSince(ratedAt), 0) / 4, isReview ? 3_600 : 300)
         // The same for every look at this review of this card, and different after the next.
-        let fraction = Double(UInt(bitPattern: scramble(state.cardID, with: ratedAt)) % 1_000) / 1_000
-        return dueAt.addingTimeInterval((longest * fraction).rounded(.down))
+        let fraction = Double(scramble(state.cardID, with: bits(ratedAt)) % 1_000) / 1_000
+        let offset = (longest * fraction).rounded(.down)
+        return dueAt.addingTimeInterval(isReview ? -offset : offset)
     }
 
-    /// A pseudo-random number for a card, steady for as long as the app runs.
-    private static func scramble(_ cardID: UUID, with seed: some Hashable) -> Int {
-        var hasher = Hasher()
-        hasher.combine(seed)
-        hasher.combine(cardID)
-        return hasher.finalize()
+    /// A pseudo-random number for a card and a seed. Unlike `Hasher`, it is the
+    /// same after a relaunch and on every device, so a card that is ready, or
+    /// one of today's new ones, stays so.
+    private static func scramble(_ cardID: UUID, with seed: UInt64) -> UInt64 {
+        var value = withUnsafeBytes(of: cardID.uuid) { bytes in
+            bytes.reduce(seed) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
+        }
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return value ^ (value >> 31)
+    }
+
+    private static func bits(_ date: Date) -> UInt64 {
+        date.timeIntervalSinceReferenceDate.bitPattern
     }
 
     private static func isNewAndAvailable(_ state: ReviewState?, now: Date) -> Bool {
@@ -374,18 +385,14 @@ enum PracticeQueueService {
     }
 
     /// Where a due card sorts: cards on a (re)learning step first, since their
-    /// timing matters, then review cards. Reviews are shuffled, so they don't
-    /// come in the same order time after time. Learning cards go longest
-    /// waiting first, but only roughly (by ten minutes), and are shuffled among
-    /// those that tie. The shuffle depends only on `shuffleSeed`, so the order
-    /// holds while the queue is rebuilt after every rating.
-    private static func position(of item: PracticeQueueItem, shuffleSeed: Int) -> (Int, Date, Int) {
-        let shuffled = scramble(item.cardID, with: shuffleSeed)
-        guard let state = item.reviewState, state.phase != .review, let showableAt = showableAt(state) else {
-            return (1, .distantPast, shuffled)
-        }
-        let tenMinutes = (showableAt.timeIntervalSinceReferenceDate / 600).rounded(.down)
-        return (0, Date(timeIntervalSinceReferenceDate: tenMinutes * 600), shuffled)
+    /// timing matters, then review cards. Each group is shuffled, so cards
+    /// don't come in the same order time after time. A card's place depends on
+    /// `shuffleSeed` and its last review: it holds while the queue is rebuilt
+    /// after every rating, and changes once the card has been rated again.
+    private static func position(of item: PracticeQueueItem, shuffleSeed: Int) -> (Int, UInt64) {
+        let ratedAt = item.reviewState?.lastReviewedAt.map(bits) ?? 0
+        let shuffled = scramble(item.cardID, with: UInt64(truncatingIfNeeded: shuffleSeed) ^ ratedAt)
+        return (item.reviewState?.phase == .review ? 1 : 0, shuffled)
     }
 }
 
