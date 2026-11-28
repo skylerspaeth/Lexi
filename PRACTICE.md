@@ -1,6 +1,8 @@
 # How practice works
 
-What Lexi does today, why, and where it falls short. As of 2026-11-28. The exact rules are in [README, "Practice order"](README.md#practice-order).
+What Lexi does today, why, and where it falls short. As of 2026-11-28.
+
+The order is built by `PracticeQueueService`. It aims to keep cards from coming in the same order time after time, which teaches the order instead of the cards, and to bring new cards in at a pace that can be kept up.
 
 ## 1. A practice session
 
@@ -45,10 +47,13 @@ FSRS decides **when** each card comes back. Everything below is about **which re
 
 | | Rule |
 | --- | --- |
-| Extra wait on learning cards | Up to a quarter of the step, 5 minutes at most ("1m" = 60–74 s) |
+| Extra wait on learning cards | Up to a quarter of the step, 5 minutes at most ("1m" = 60–74 s, "10m" = 10–12.5 min) |
 | Head start on reviews | Up to 1 hour early, never late ("1d" = 23–24 h) |
+| New cards | Never rated; ready only if among today's (section 5) |
 | Study day | Starts at "Next Day Starts At" (4am by default) |
 | Reviews | **Never limited** |
+
+Without the random offsets, a batch of cards would come back in the order it was rated. Stored due dates and the rating buttons don't include them.
 
 ## 4. The order
 
@@ -60,9 +65,9 @@ FSRS decides **when** each card comes back. Everything below is about **which re
  └───────────────────────────┘   └──────────────────────────────────────────┘
 ```
 
-`R` = review, `N` = new card. The queue is rebuilt after every rating, so a learning card that becomes ready comes next.
+`R` = review, `N` = new card. Reviews are shuffled however overdue they are. A card that becomes ready while another is on screen waits until that one is rated. The queue is then rebuilt, so a learning card goes ahead of the reviews.
 
-**Mixing:** one new card after every 4 reviews, counted across the whole day, so short visits still reach new cards. With few reviews they come closer together:
+**Mixing:** one new card after every 4 reviews, counting those done today since the last new card, so short visits still reach new cards. With few reviews they come closer together, and any left when the reviews run out go at the end:
 
 | Reviews | New | What you see |
 | ---: | ---: | --- |
@@ -70,6 +75,16 @@ FSRS decides **when** each card comes back. Everything below is about **which re
 | 12 | 6 | `RR N RR N RR N RR N RR N RR N` |
 | 3 | 6 | `R N R N R N N N N` |
 | 0 | 4 | `N N N N` |
+
+### What "random" means here
+
+Each is a pseudo-random number made from the card's ID and the values below (`PracticeQueueService.scramble`), so it holds exactly as long as they do:
+
+| What | Made from | So it |
+| --- | --- | --- |
+| Place in the queue | This visit to Practice and the card's last review | holds while the queue is rebuilt, and changes next visit or once rated again |
+| Early start or extra wait | When the card was rated | is the same after a relaunch and on every device |
+| Which new cards, among those added the same day | Today's study day | is the same all day, on every screen and device |
 
 ## 5. Today's new cards
 
@@ -79,13 +94,13 @@ FSRS decides **when** each card comes back. Everything below is about **which re
             ▼
    ┌────────────────────┐   PICK: the most recently added cards first,
    │ 10 per deck, a day │◀─       random among those added the same day
-   └────────────────────┘   SHOW: in shuffled order
+   └────────────────────┘   SHOW: in an order shuffled on each visit
             │  all done?
             ▼
    "Nothing to Practice"  ──▶ [Learn More New Cards] ──▶ warning ──▶ +10, today only
 ```
 
-The daily number (0–100, in steps of 5) is set when you import a deck, and any time in its settings.
+The daily number (0–100, in steps of 5) is set when you import a deck, and any time in its settings. Cards first rated since the study day began use it up.
 
 ### Newest cards first
 
@@ -94,7 +109,7 @@ The daily number (0–100, in steps of 5) is set when you import a deck, and any
              picked 1st       picked 2nd          picked after those
 ```
 
-Typed and imported cards are treated alike; only the date added counts.
+Typed and imported cards are treated alike; only the date added counts. A `.lexideck`'s cards keep the dates they were written, while cards added from a `.lexicards` file count as added when imported.
 
 ### A fresh 500-card deck
 

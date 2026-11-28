@@ -77,7 +77,7 @@ enum PracticeQueueService {
     }
 
     /// Learning cards that are ready come first, then the ready reviews with
-    /// today's new cards among them. README, "Practice order", explains it.
+    /// today's new cards among them. PRACTICE.md explains it.
     static func queue(
         cards: [Card],
         reviewStates: [ReviewState],
