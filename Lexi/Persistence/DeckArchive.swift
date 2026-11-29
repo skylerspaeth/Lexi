@@ -22,12 +22,6 @@ enum DeckArchive {
     /// without hopping back to the main actor.
     private nonisolated static let manifestEntryPath = "manifest.json"
 
-    /// A declared entry size past this is refused rather than read — this
-    /// archive may be from an untrusted source (AirDrop, Files, a share
-    /// extension), and a real clip is well under it (§14, the 30s/64kbps
-    /// recording cap works out to well under 1MB).
-    private static let maxAssetEntrySize: UInt64 = 8 * 1_024 * 1_024
-
     /// Runs off the main actor — building the archive is the one part of
     /// export that can take real time once audio is involved (§12).
     /// `bundle` is plain `Codable`/`Data` (`Sendable`), so this needs no
@@ -60,16 +54,25 @@ enum DeckArchive {
         return archive.data ?? Data()
     }
 
+    /// The bytes of a file picked for import, without loading them into memory:
+    /// a large deck would get the app killed. They are mapped from a private
+    /// copy, since the original can change or vanish while the import sheet is
+    /// up. The mapping outlives the copy's name, so it is removed right away.
+    static func contents(of url: URL) throws -> Data {
+        let copy = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.copyItem(at: url, to: copy)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        return try Data(contentsOf: copy, options: .alwaysMapped)
+    }
+
     static func readManifest<Document: Decodable>(_ type: Document.Type, from zipData: Data) throws -> Document {
         do {
-            let archive = try Archive(data: zipData, accessMode: .read)
+            let archive = try Archive(data: zipData, accessMode: .read, pathEncoding: nil)
             guard let entry = archive[manifestEntryPath] else {
                 throw DeckImportError.malformedFile
             }
 
-            var manifestData = Data()
-            _ = try archive.extract(entry) { chunk in manifestData.append(chunk) }
-
+            let manifestData = try extract(entry, from: archive, limit: DeckImportLimits.maxManifestBytes)
             return try DeckExportCoding.decoder.decode(type, from: manifestData)
         } catch let error as DeckImportError {
             throw error
@@ -78,23 +81,41 @@ enum DeckArchive {
         }
     }
 
-    /// Reads one asset entry by its exact archive path. Returns `nil` if the
-    /// entry doesn't exist, can't be read, or declares a size over
-    /// `maxAssetEntrySize` — never partially reads an oversized entry.
-    static func readAssetData(named path: String, from zipData: Data) -> Data? {
+    /// Reads asset entries by their exact archive path: `nil` if there is no
+    /// such entry, it can't be read, or it is over
+    /// `DeckImportLimits.maxAssetBytes`. The archive is indexed once, since
+    /// searching it for each clip made a large deck's import take minutes.
+    static func assetReader(for zipData: Data) -> (String) -> Data? {
+        guard let (archive, entries) = index(zipData) else { return { _ in nil } }
+        return { path in
+            entries[path].flatMap { try? extract($0, from: archive, limit: DeckImportLimits.maxAssetBytes) }
+        }
+    }
+
+    /// The size each entry says it unpacks to, by path.
+    static func entrySizes(in zipData: Data) -> [String: UInt64] {
+        index(zipData)?.entries.mapValues(\.uncompressedSize) ?? [:]
+    }
+
+    private static func index(_ zipData: Data) -> (archive: Archive, entries: [String: Entry])? {
         // `pathEncoding:` (rather than omitting the argument) picks the
         // current throwing initializer over the deprecated failable
         // `preferredEncoding:`-labeled one, which `try?` would otherwise
         // resolve to just as happily.
-        guard let archive = try? Archive(data: zipData, accessMode: .read, pathEncoding: nil),
-              let entry = archive[path],
-              entry.uncompressedSize <= maxAssetEntrySize else {
-            return nil
-        }
+        guard let archive = try? Archive(data: zipData, accessMode: .read, pathEncoding: nil) else { return nil }
+        return (archive, Dictionary(archive.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first }))
+    }
+
+    /// One entry's bytes, refusing anything over `limit`. The size an entry
+    /// declares is only its own claim (a zip bomb declares little and inflates
+    /// to gigabytes), so unpacking also stops as soon as it is exceeded.
+    private static func extract(_ entry: Entry, from archive: Archive, limit: UInt64) throws -> Data {
+        guard entry.uncompressedSize <= limit else { throw DeckImportError.tooLarge }
 
         var data = Data()
-        guard (try? archive.extract(entry) { chunk in data.append(chunk) }) != nil else {
-            return nil
+        _ = try archive.extract(entry) { chunk in
+            guard UInt64(data.count + chunk.count) <= entry.uncompressedSize else { throw DeckImportError.malformedFile }
+            data.append(chunk)
         }
         return data
     }

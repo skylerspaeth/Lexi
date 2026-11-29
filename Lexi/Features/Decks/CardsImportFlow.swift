@@ -75,7 +75,7 @@ private struct CardsImportFlow: ViewModifier {
         }
 
         do {
-            let document = try DeckImportService.decodeCards(try Data(contentsOf: url))
+            let document = try DeckImportService.decodeCards(try DeckArchive.contents(of: url))
             try DeckImportService.validateCards(document)
             state = ImportCardsState(entries: document.cards)
         } catch let error as DeckImportError {

@@ -19,6 +19,8 @@ struct PracticeView: View {
     @Query private var reviewStates: [ReviewState]
 
     @State private var queue: [PracticeQueueItem] = []
+    /// Shuffles the queue the same way for as long as this screen is open.
+    @State private var shuffleSeed = Int.random(in: .min ... .max)
     @State private var isFlipped = false
     @State private var hasRevealedAnswer = false
     @State private var isAdvancing = false
@@ -32,6 +34,11 @@ struct PracticeView: View {
     @State private var editedItem: PracticeQueueItem?
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
+    /// New cards today's limit is holding back, while there is nothing to practice.
+    @State private var heldBackNewCards = 0
+    @State private var isConfirmingMoreNewCards = false
+    /// How many "Learn More New Cards" lets in at a time.
+    private static let moreNewCards = 10
     @State private var audioPlayback = AudioPlaybackService()
     /// The current card's clip bytes, if it has one — loaded once per card
     /// so the speaker button doesn't need to re-fetch on every tap.
@@ -71,6 +78,10 @@ struct PracticeView: View {
                             }
                         }
                     }
+                } actions: {
+                    if heldBackNewCards > 0 {
+                        learnMoreButton
+                    }
                 }
             }
 
@@ -86,6 +97,8 @@ struct PracticeView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(AppStrings.practiceTitle)
+        // The cards ready now, counting the one on screen.
+        .navigationSubtitle(queue.isEmpty ? "" : AppStrings.practiceRemainingTitle(queue.count))
         .navigationBarTitleDisplayMode(.inline)
         // Practice is a focused session; the tab bar would only crowd the
         // rating buttons.
@@ -179,6 +192,25 @@ struct PracticeView: View {
                     .opacity(ratingsVisible ? 1 : 0)
                     .allowsHitTesting(ratingsVisible)
             }
+        }
+    }
+
+    private var learnMoreButton: some View {
+        Button(AppStrings.learnMoreTitle) {
+            isConfirmingMoreNewCards = true
+        }
+        .buttonStyle(.glass)
+        .confirmationDialog(
+            AppStrings.learnMoreConfirmationTitle,
+            isPresented: $isConfirmingMoreNewCards,
+            titleVisibility: .visible
+        ) {
+            Button(AppStrings.addMoreNewCardsTitle(min(Self.moreNewCards, heldBackNewCards))) {
+                learnMore()
+            }
+            Button(AppStrings.cancelTitle, role: .cancel) {}
+        } message: {
+            Text(AppStrings.learnMoreConfirmationMessage)
         }
     }
 
@@ -373,7 +405,7 @@ struct PracticeView: View {
     }
 
     private var autoPlaysAudio: Bool {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.autoPlaysAudio ?? false
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.autoPlaysAudio ?? true
     }
 
     private var primaryFontSize: Double {
@@ -441,12 +473,31 @@ struct PracticeView: View {
         }
     }
 
+    /// What the empty screen shows: when the next card is due, and whether new
+    /// ones are waiting on today's limit.
+    private func updateEmptyState() {
+        nextCardDate = queue.isEmpty
+            ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
+            : nil
+        heldBackNewCards = queue.isEmpty
+            ? (try? PracticeQueueService.heldBackNewCardCount(for: activeDeck, in: modelContext)) ?? 0
+            : 0
+    }
+
+    private func learnMore() {
+        guard let deck = activeDeck else { return }
+        do {
+            try LexiDataService.allowMoreNewCards(Self.moreNewCards, for: deck, in: modelContext)
+            loadQueue()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     private func loadQueue() {
         do {
-            queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext)
-            nextCardDate = queue.isEmpty
-                ? try PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
-                : nil
+            queue = try PracticeQueueService.queue(for: activeDeck, in: modelContext, shuffleSeed: shuffleSeed)
+            updateEmptyState()
             updateRatingPreviews()
             isFlipped = false
             hasRevealedAnswer = false
@@ -555,11 +606,9 @@ struct PracticeView: View {
             withTransaction(transaction) {
                 // Re-query rather than drop the card: an Again card whose
                 // step has already elapsed must come back in this session.
-                queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext))
+                queue = (try? PracticeQueueService.queue(for: activeDeck, in: modelContext, shuffleSeed: shuffleSeed))
                     ?? queue.filter { $0.cardID != item.cardID }
-                nextCardDate = queue.isEmpty
-                    ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
-                    : nil
+                updateEmptyState()
 
                 updateRatingPreviews()
 

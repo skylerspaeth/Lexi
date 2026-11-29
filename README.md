@@ -14,6 +14,10 @@ Voice models are downloaded on demand from [Lexi-VoiceModels](https://github.com
 
 Supertonic is preferred wherever it speaks a language. Piper and Kokoro cover only what it lacks, plus Kokoro's two English voices, which sound better. See `VoicePack.catalog` in `Lexi/Speech/VoicePack.swift` for the exact voices.
 
+## Practice
+
+Which card comes next, how new cards are brought in, and why: see [How practice works](PRACTICE.md).
+
 ## Updating swift-fsrs
 
 Scheduling uses [swift-fsrs](https://github.com/open-spaced-repetition/swift-fsrs), pinned to "Up to Next Major from 6.0.0".

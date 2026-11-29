@@ -285,8 +285,11 @@ def render(voice_id, destination):
                 b"".join(int(max(-1.0, min(1.0, s)) * 32767).to_bytes(2, "little", signed=True) for s in samples)
             )
 
+        # Mirrors AudioClipProcessor.trimSpeech: AAC at 96 kbps, which the
+        # encoder only takes from 32 kHz up (64 kbps below that).
+        bit_rate = 96_000 if sample_rate >= 32_000 else 64_000
         subprocess.run(
-            ["afconvert", "-f", "m4af", "-d", "alac", "-c", "1", str(wav_path), str(destination)],
+            ["afconvert", "-f", "m4af", "-d", "aac", "-b", str(bit_rate), "-q", "127", "-c", "1", str(wav_path), str(destination)],
             check=True,
         )
 

@@ -35,6 +35,13 @@ final class Deck {
     /// The speed generated audio starts at in the Generate sheet (1 is the
     /// voice's natural pace). Nil means the default.
     var voiceSpeed: Double?
+    /// How many cards not yet practiced are brought into Practice each day.
+    var newCardsPerDay: Int = Deck.defaultNewCardsPerDay
+    static let defaultNewCardsPerDay = 10
+    /// New cards allowed on top of that, on the study day of
+    /// `extraNewCardsGrantedAt` only ("Learn More New Cards").
+    var extraNewCards: Int = 0
+    var extraNewCardsGrantedAt: Date?
 
     init(
         id: UUID = UUID(),

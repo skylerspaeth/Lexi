@@ -156,6 +156,34 @@ struct CardMediaServiceTests {
         #expect(asset.data == nil)
     }
 
+    @Test func deletingSeveralCardsTombstonesThemAndLeavesTheRest() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let cards = try ["uno", "dos", "tres"].map { front in
+            try LexiDataService.createCard(
+                front: front,
+                back: nil,
+                media: CardMediaDraft(audio: .replaced(try makeStagedClip(bytes: 128))),
+                deck: deck,
+                in: context
+            )
+        }
+
+        try LexiDataService.deleteCards([cards[0], cards[2]], in: context)
+
+        #expect(cards.map { $0.deletedAt != nil } == [true, false, true])
+        let states = try context.fetch(FetchDescriptor<ReviewState>())
+        #expect(Set(states.filter { $0.deletedAt != nil }.map(\.cardID)) == [cards[0].id, cards[2].id])
+        let clips = try context.fetch(FetchDescriptor<CardAsset>())
+        #expect(Set(clips.filter { $0.deletedAt == nil }.map(\.cardID)) == [cards[1].id])
+        #expect(!context.hasChanges)
+
+        // Deleting again changes nothing.
+        let firstDeletion = cards[0].deletedAt
+        try LexiDataService.deleteCards([cards[0]], in: context)
+        #expect(cards[0].deletedAt == firstDeletion)
+    }
+
     @Test func deletingDeckTombstonesAllOfItsCardsAudio() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)

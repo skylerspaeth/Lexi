@@ -55,6 +55,22 @@ struct CardListView: View {
     @State private var searchText = ""
     @State private var sortMode: CardSortMode = .dateCreated
     @State private var isImportingCards = false
+    /// `.active` while cards are being picked for deleting: rows then select instead of opening.
+    @State private var editMode = EditMode.inactive
+    @State private var selectedCardIDs: Set<UUID> = []
+    @State private var isConfirmingDelete = false
+
+    private var isSelecting: Bool { editMode.isEditing }
+
+    /// The picked cards, including any a search or filter has since hidden. The confirmation counts these.
+    private var selectedCards: [Card] {
+        activeCards.filter { selectedCardIDs.contains($0.id) }
+    }
+
+    /// Nil outside selection mode, so a tap only opens the card.
+    private var listSelection: Binding<Set<UUID>>? {
+        isSelecting ? $selectedCardIDs : nil
+    }
 
     init(deck: Deck, filter: Binding<CardFilter>) {
         self.deck = deck
@@ -71,6 +87,7 @@ struct CardListView: View {
                 sortedList
             }
         }
+        .environment(\.editMode, $editMode)
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
         .searchable(
@@ -82,12 +99,16 @@ struct CardListView: View {
         .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isImportingCards = true
-                } label: {
-                    Image(systemName: "square.and.arrow.down")
+                if isSelecting {
+                    deleteSelectedButton
+                } else {
+                    Button {
+                        isImportingCards = true
+                    } label: {
+                        Image(systemName: "square.and.arrow.down")
+                    }
+                    .accessibilityLabel(AppStrings.importCardsAccessibility)
                 }
-                .accessibilityLabel(AppStrings.importCardsAccessibility)
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -106,6 +127,45 @@ struct CardListView: View {
                 }
                 .accessibilityLabel(AppStrings.sortTitle)
             }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(
+                    isSelecting ? AppStrings.cancelTitle : AppStrings.selectCardsTitle,
+                    systemImage: isSelecting ? "xmark" : "checkmark.circle"
+                ) {
+                    setSelecting(!isSelecting)
+                }
+                .labelStyle(.iconOnly)
+                .disabled(!isSelecting && activeCards.isEmpty)
+            }
+        }
+    }
+
+    private var deleteSelectedButton: some View {
+        Button(AppStrings.deleteTitle, systemImage: "trash", role: .destructive) {
+            isConfirmingDelete = true
+        }
+        .labelStyle(.iconOnly)
+        .disabled(selectedCards.isEmpty)
+        .confirmationDialog(
+            AppStrings.deleteCardsConfirmationTitle(selectedCards.count),
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(AppStrings.deleteTitle, role: .destructive) {
+                try? LexiDataService.deleteCards(selectedCards, in: modelContext)
+                setSelecting(false)
+            }
+            Button(AppStrings.cancelTitle, role: .cancel) {}
+        } message: {
+            Text(AppStrings.deleteCardsConfirmationMessage)
+        }
+    }
+
+    private func setSelecting(_ selecting: Bool) {
+        selectedCardIDs = []
+        withAnimation {
+            editMode = selecting ? .active : .inactive
         }
     }
 
@@ -137,7 +197,7 @@ struct CardListView: View {
     }
 
     private var sortedList: some View {
-        List {
+        List(selection: listSelection) {
             ForEach(sortedCards) { card in
                 cardRow(for: card)
             }
@@ -181,48 +241,47 @@ struct CardListView: View {
     }
 
     private var alphabeticalList: some View {
-        ScrollViewReader { proxy in
-            ZStack(alignment: .trailing) {
-                List {
-                    ForEach(alphabeticalSections) { section in
-                        Section(section.letter) {
-                            ForEach(section.cards) { card in
-                                cardRow(for: card)
-                            }
-                        }
-                        .id(section.letter)
-                    }
-
-                    if filteredCards.isEmpty {
-                        ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
-                    }
-
-                    totalCountRow
-                }
-
-                if !alphabeticalSections.isEmpty {
-                    AlphabetIndexView(letters: alphabeticalSections.map(\.letter)) { letter in
-                        proxy.scrollTo(letter, anchor: .top)
+        List(selection: listSelection) {
+            ForEach(alphabeticalSections) { section in
+                Section(section.letter) {
+                    ForEach(section.cards) { card in
+                        cardRow(for: card)
                     }
                 }
+                .sectionIndexLabel(section.letter)
             }
+
+            if filteredCards.isEmpty {
+                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+            }
+
+            totalCountRow
         }
+        .listSectionIndexVisibility(.visible)
     }
 
     @ViewBuilder
     private func cardRow(for card: Card) -> some View {
-        NavigationLink {
-            CardDetailView(
-                card: card,
-                reviewState: reviewState(for: card)
-            )
-        } label: {
-            CardRowView(
-                frontText: card.frontText,
-                backText: card.backText,
-                debugMetrics: isDebugModeEnabled ? ReviewDebugMetricsService.metrics(for: reviewState(for: card)) : nil,
-                highlightWords: searchWords
-            )
+        let row = CardRowView(
+            frontText: card.frontText,
+            backText: card.backText,
+            debugMetrics: isDebugModeEnabled ? ReviewDebugMetricsService.metrics(for: reviewState(for: card)) : nil,
+            highlightWords: searchWords
+        )
+        Group {
+            if isSelecting {
+                // Not a link while picking: the list disables links then, which dims every row.
+                row
+            } else {
+                NavigationLink {
+                    CardDetailView(
+                        card: card,
+                        reviewState: reviewState(for: card)
+                    )
+                } label: {
+                    row
+                }
+            }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
@@ -262,8 +321,22 @@ struct CardListView: View {
         return filter.apply(
             to: activeCards,
             statesByCardID: PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: deck.id),
-            mediaByCardID: mediaByCardID
+            mediaByCardID: mediaByCardID,
+            dueNowCardIDs: filter.kind == .dueNow ? dueNowCardIDs : []
         )
+    }
+
+    /// What Practice would show now, which depends on today's new cards.
+    private var dueNowCardIDs: Set<UUID> {
+        guard let today = try? PracticeQueueService.today(for: deck, in: modelContext) else { return [] }
+        let queue = PracticeQueueService.queue(
+            cards: cards,
+            reviewStates: reviewStates,
+            reviewEvents: today.events,
+            deck: deck,
+            dayStartHour: today.dayStartHour
+        )
+        return Set(queue.map(\.cardID))
     }
 
     private var filteredCards: [Card] {
@@ -321,36 +394,6 @@ struct CardListView: View {
 
     private func delete(_ card: Card) {
         try? LexiDataService.deleteCard(card, in: modelContext)
-    }
-}
-
-private struct AlphabetIndexView: View {
-    let letters: [String]
-    let onSelect: (String) -> Void
-
-    var body: some View {
-        GeometryReader { geometry in
-            let rowHeight = geometry.size.height / CGFloat(max(letters.count, 1))
-
-            VStack(spacing: 0) {
-                ForEach(letters, id: \.self) { letter in
-                    Text(letter)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        let index = min(max(Int(value.location.y / rowHeight), 0), letters.count - 1)
-                        onSelect(letters[index])
-                    }
-            )
-        }
-        .frame(width: 20)
-        .padding(.vertical, 8)
     }
 }
 

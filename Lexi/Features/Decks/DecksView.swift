@@ -109,8 +109,8 @@ struct DecksView: View {
             Button(AppStrings.cancelTitle, role: .cancel) {
                 deckPendingDeletion = nil
             }
-        } message: { _ in
-            Text(AppStrings.deleteDeckConfirmationMessage)
+        } message: { deck in
+            Text(AppStrings.deleteDeckConfirmationMessage(deckName: deck.name))
         }
     }
 

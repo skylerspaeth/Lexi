@@ -17,7 +17,12 @@
 "decks.add.title" = "Add Deck";
 "decks.delete.title" = "Delete Deck";
 "decks.delete.confirmation.title" = "Delete Deck?";
-"decks.delete.confirmation.message" = "This removes the deck and its cards from Lexi.";
+"decks.delete.confirmation.message" = "This removes the deck “%@” and its cards from Lexi.";
+"decks.newCardsPerDay.title" = "New Cards per Day";
+"decks.newCardsPerDay.footer" = "How many cards you haven't practiced yet are brought into practice each day. Reviews are never limited.";
+"practice.learnMore.title" = "Learn More New Cards";
+"practice.learnMore.confirmation.title" = "Learn More New Cards?";
+"practice.learnMore.confirmation.message" = "Each new card adds reviews over the coming days. Adding many at once can make them pile up.";
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
 "decks.nameAndIcon.title" = "Name and Icon";
@@ -55,6 +60,8 @@
 "decks.includeAudio.footer" = "Audio recordings can make the exported file significantly larger.";
 
 "cards.delete.title" = "Delete Card";
+"cards.select.title" = "Select Cards";
+"cards.delete.selected.message" = "This can't be undone.";
 "cards.empty.title" = "No Cards";
 "cards.view.title" = "View Cards";
 "cards.switchAndView.title" = "Switch to Deck and View Cards";
@@ -255,10 +262,12 @@
 "voiceModels.usedBy" = "Used By";
 
 "voiceModels.multiLanguage" = "Shared";
+"home.voiceDownload.title" = "Downloading %@ voice model";
 "language.name.no" = "Norwegian (Bokmål)";
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";
 "decks.import.error.noCards" = "This file doesn't contain any cards.";
+"decks.import.error.tooLarge" = "This file is too large to import.";
 "decks.importCards.sameFront" = "A card with this front text is already in your deck";
 "decks.importCards.toAdd" = "Cards to Add";
 "decks.importCards.unchanged" = "Your existing cards and review progress won’t be changed.";

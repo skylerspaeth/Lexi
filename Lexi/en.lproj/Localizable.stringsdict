@@ -50,5 +50,53 @@
 			<string>%lld cards in this deck</string>
 		</dict>
 	</dict>
+	<key>cards.delete.selected.title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Delete %lld card?</string>
+			<key>other</key>
+			<string>Delete %lld cards?</string>
+		</dict>
+	</dict>
+	<key>practice.remaining.count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld card left</string>
+			<key>other</key>
+			<string>%lld cards left</string>
+		</dict>
+	</dict>
+	<key>practice.learnMore.add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Add %lld Card</string>
+			<key>other</key>
+			<string>Add %lld Cards</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -92,9 +92,9 @@ struct StatsView: View {
     private func value(for kind: HomeStatKind, deck: Deck?, now: Date) -> Int {
         switch kind {
         case .dueNow:
-            PracticeQueueService.counts(cards: cards, reviewStates: reviewStates, deck: deck, now: now).dueNow
+            practiceCounts(deck: deck, now: now).dueNow
         case .laterToday:
-            PracticeQueueService.counts(cards: cards, reviewStates: reviewStates, deck: deck, now: now).dueLaterToday
+            practiceCounts(deck: deck, now: now).dueLaterToday
         case .streak:
             StreakService.currentStreak(reviewEvents: reviewEvents, now: now)
         case .totalCards:
@@ -120,6 +120,17 @@ struct StatsView: View {
         case .timeAllDecks:
             PracticeStatsService.timeSpentMinutesAllDecks(reviewEvents: reviewEvents)
         }
+    }
+
+    private func practiceCounts(deck: Deck?, now: Date) -> PracticeCounts {
+        PracticeQueueService.counts(
+            cards: cards,
+            reviewStates: reviewStates,
+            reviewEvents: reviewEvents,
+            deck: deck,
+            now: now,
+            dayStartHour: LexiDataService.canonicalSettings(settings)?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+        )
     }
 
     /// Full numbers rather than the tile's "12.5k" shorthand: there is room.

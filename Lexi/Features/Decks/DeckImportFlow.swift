@@ -38,8 +38,11 @@ private struct DeckImportFlow: ViewModifier {
                     navigation.isShowingImportToast = true
                 }
             }) { state in
-                ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio in
-                    confirmImport(state: state, name: name, emoji: emoji, includeProgress: includeProgress, includeAudio: includeAudio)
+                ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio, newCardsPerDay in
+                    confirmImport(
+                        state: state, name: name, emoji: emoji, includeProgress: includeProgress,
+                        includeAudio: includeAudio, newCardsPerDay: newCardsPerDay
+                    )
                 }
             }
             .alert(
@@ -62,9 +65,9 @@ private struct DeckImportFlow: ViewModifier {
         }
 
         do {
-            let data = try Data(contentsOf: url)
+            let data = try DeckArchive.contents(of: url)
             let document = try DeckImportService.decode(data)
-            try DeckImportService.validate(document)
+            try DeckImportService.validate(document, archiveData: data)
             state = ImportDeckState(document: document, archiveData: data)
         } catch let error as DeckImportError {
             errorMessage = AppStrings.importErrorMessage(for: error)
@@ -73,7 +76,9 @@ private struct DeckImportFlow: ViewModifier {
         }
     }
 
-    private func confirmImport(state: ImportDeckState, name: String, emoji: String, includeProgress: Bool, includeAudio: Bool) {
+    private func confirmImport(
+        state: ImportDeckState, name: String, emoji: String, includeProgress: Bool, includeAudio: Bool, newCardsPerDay: Int
+    ) {
         do {
             try DeckImportService.importDeck(
                 from: state.exportedDeck,
@@ -82,6 +87,7 @@ private struct DeckImportFlow: ViewModifier {
                 includeProgress: includeProgress,
                 includeAudio: includeAudio,
                 archiveData: state.archiveData,
+                newCardsPerDay: newCardsPerDay,
                 in: modelContext
             )
             didImport = true

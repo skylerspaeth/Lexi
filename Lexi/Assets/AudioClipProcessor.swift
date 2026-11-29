@@ -73,21 +73,33 @@ enum AudioClipProcessor {
     /// and to normalize a non-recording import to our one stored format
     /// even when the user keeps the full selection.
     ///
-    /// With `lossless` the clip is stored as Apple Lossless (still `.m4a`)
-    /// instead of AAC, so audio that has no recording noise to hide behind
-    /// (generated speech) is kept exactly as the model produced it.
+    /// Generated speech (`isGenerated`) is encoded from its own samples at a
+    /// higher bitrate than the export preset gives (CLAUDE.md §12).
     @concurrent
     static func trim(
         sourceURL: URL,
         range: ClosedRange<TimeInterval>,
-        lossless: Bool = false
+        isGenerated: Bool = false
     ) async throws -> (url: URL, duration: TimeInterval) {
-        if lossless {
-            return try trimLosslessly(sourceURL: sourceURL, range: range)
+        guard isGenerated else {
+            let url = try await export(sourceURL, preset: AVAssetExportPresetAppleM4A, range: range)
+            return (url, range.upperBound - range.lowerBound)
         }
 
+        let encoded = try encodeSpeech(sourceURL: sourceURL, range: range)
+        defer { try? FileManager.default.removeItem(at: encoded.url) }
+        // Copied as is into a new file, without the 30 to 60 KB of empty space
+        // `AVAudioFile` reserves in each one, several times a short clip's audio.
+        return (try await export(encoded.url, preset: AVAssetExportPresetPassthrough), encoded.duration)
+    }
+
+    private static func export(
+        _ sourceURL: URL,
+        preset: String,
+        range: ClosedRange<TimeInterval>? = nil
+    ) async throws -> URL {
         let asset = AVURLAsset(url: sourceURL)
-        guard let exportSession = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+        guard let exportSession = AVAssetExportSession(asset: asset, presetName: preset) else {
             throw Failure.unsupportedFormat
         }
 
@@ -95,10 +107,12 @@ enum AudioClipProcessor {
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("m4a")
 
-        exportSession.timeRange = CMTimeRange(
-            start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
-            end: CMTime(seconds: range.upperBound, preferredTimescale: 600)
-        )
+        if let range {
+            exportSession.timeRange = CMTimeRange(
+                start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
+                end: CMTime(seconds: range.upperBound, preferredTimescale: 600)
+            )
+        }
 
         do {
             try await exportSession.export(to: destination, as: .m4a)
@@ -106,12 +120,13 @@ enum AudioClipProcessor {
             throw Failure.exportFailed
         }
 
-        return (destination, range.upperBound - range.lowerBound)
+        return destination
     }
 
-    /// Copies `range` of an audio file into an Apple Lossless `.m4a`, sample
-    /// for sample.
-    private nonisolated static func trimLosslessly(
+    /// Encodes `range` of an audio file as AAC in an `.m4a`, at 96 kbps, or
+    /// the most the encoder takes at the file's sample rate (64 kbps for
+    /// 22 and 24 kHz voices).
+    private nonisolated static func encodeSpeech(
         sourceURL: URL,
         range: ClosedRange<TimeInterval>
     ) throws -> (url: URL, duration: TimeInterval) {
@@ -127,14 +142,22 @@ enum AudioClipProcessor {
             let end = min(AVAudioFramePosition((range.upperBound * rate).rounded()), source.length)
             source.framePosition = start
 
+            var settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: rate,
+                AVNumberOfChannelsKey: Int(format.channelCount),
+                AVEncoderAudioQualityKey: AVAudioQuality.max.rawValue,
+            ]
+            guard let encoded = AVAudioFormat(settings: settings),
+                  let bitRate = AVAudioConverter(from: format, to: encoded)?.applicableEncodeBitRates?
+                      .map(\.intValue).filter({ $0 <= 96_000 }).max() else {
+                throw Failure.exportFailed
+            }
+            settings[AVEncoderBitRateKey] = bitRate
+
             let output = try AVAudioFile(
                 forWriting: destination,
-                settings: [
-                    AVFormatIDKey: kAudioFormatAppleLossless,
-                    AVSampleRateKey: rate,
-                    AVNumberOfChannelsKey: Int(format.channelCount),
-                    AVEncoderBitDepthHintKey: 16,
-                ],
+                settings: settings,
                 commonFormat: format.commonFormat,
                 interleaved: format.isInterleaved
             )

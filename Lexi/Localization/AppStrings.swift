@@ -15,6 +15,30 @@ nonisolated enum AppStrings {
         String(format: NSLocalizedString("cards.count.footer", comment: ""), count)
     }
 
+    /// "Downloading <model> voice model"; model names are never translated.
+    static func homeVoiceDownloadTitle(_ modelName: String) -> String {
+        String(format: localized("home.voiceDownload.title"), modelName)
+    }
+
+    static func deleteDeckConfirmationMessage(deckName: String) -> String {
+        String(format: localized("decks.delete.confirmation.message"), deckName)
+    }
+
+    /// "Add x cards" in the "Learn More New Cards" confirmation, pluralised per language.
+    static func addMoreNewCardsTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("practice.learnMore.add", comment: ""), count)
+    }
+
+    /// "x cards left" in Practice, pluralised per language.
+    static func practiceRemainingTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("practice.remaining.count", comment: ""), count)
+    }
+
+    /// "Delete x cards?", pluralised per language.
+    static func deleteCardsConfirmationTitle(_ count: Int) -> String {
+        String(format: NSLocalizedString("cards.delete.selected.title", comment: ""), count)
+    }
+
     /// "Showing x of y cards in this deck.", for when a filter narrows the
     /// list. Pluralised on the deck's total in `Localizable.stringsdict`.
     static func filteredCardCountFooter(showing: Int, total: Int) -> String {
@@ -106,13 +130,19 @@ nonisolated enum AppStrings {
     static let addDeckTitle: LocalizedStringKey = "decks.add.title"
     static let deleteDeckTitle: LocalizedStringKey = "decks.delete.title"
     static let deleteDeckConfirmationTitle: LocalizedStringKey = "decks.delete.confirmation.title"
-    static let deleteDeckConfirmationMessage: LocalizedStringKey = "decks.delete.confirmation.message"
     static let deckNameTitle: LocalizedStringKey = "decks.name.title"
     static let deckEmojiTitle: LocalizedStringKey = "decks.emoji.title"
     static let deckNameAndIconSectionTitle: LocalizedStringKey = "decks.nameAndIcon.title"
     static let importAsSectionTitle: LocalizedStringKey = "decks.importAs.title"
     static let editDeckTitle: LocalizedStringKey = "decks.edit.title"
     static let deleteCardTitle: LocalizedStringKey = "cards.delete.title"
+    static let selectCardsTitle: LocalizedStringKey = "cards.select.title"
+    static let newCardsPerDayTitle: LocalizedStringKey = "decks.newCardsPerDay.title"
+    static let newCardsPerDayFooter: LocalizedStringKey = "decks.newCardsPerDay.footer"
+    static let learnMoreTitle: LocalizedStringKey = "practice.learnMore.title"
+    static let learnMoreConfirmationTitle: LocalizedStringKey = "practice.learnMore.confirmation.title"
+    static let learnMoreConfirmationMessage: LocalizedStringKey = "practice.learnMore.confirmation.message"
+    static let deleteCardsConfirmationMessage: LocalizedStringKey = "cards.delete.selected.message"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
     static let viewCardsTitle: LocalizedStringKey = "cards.view.title"
     static let switchAndViewCardsTitle: LocalizedStringKey = "cards.switchAndView.title"
@@ -308,6 +338,8 @@ nonisolated enum AppStrings {
             localized("decks.import.error.noDecks")
         case .noCardsInFile:
             localized("decks.import.error.noCards")
+        case .tooLarge:
+            localized("decks.import.error.tooLarge")
         }
     }
 
