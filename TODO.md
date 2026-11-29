@@ -4,7 +4,6 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
 
 - Generated audio is now AAC (CLAUDE.md §12). Decide what to do with lossless clips that already exist (including any in synced decks): leave them, or re-encode them once. Besides the lossless audio, each carries about 56 KB of empty space `AVAudioFile` reserved. A re-encode rewrites synced `CardAsset.data`, so it needs care with CloudKit and `SyncReconciler`'s "newest recording per card" rule.
 - Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented") and testing across devices went well. What is left before release:
-  - Work through README's "CloudKit schema" steps (check every field in the development schema, reset it, deploy to production) before submitting. Production only grows, so this has to be right the first time.
   - Check whether the console's `com.apple.coredata.cloudkit.activity.export` errors (`BGSystemTaskSchedulerErrorDomain Code=3`) are only the simulator; they should be gone on a device.
   - `SyncReconciler` hitches on a large store, on the main thread, after every import and each return to the foreground. A pass that changes nothing took 0.2 s with 10,000 review events, 1.1 s with 50,000 and 1.9 s with 100,000 (simulator on an M1 Pro; a phone will be slower), mostly fetching the events. Move it to a `@ModelActor`: the services it calls would have to leave the main actor, and a background pass must not overwrite a rating made while it runs.
   - Update the App Store privacy answers: private iCloud data, no tracking.
