@@ -159,6 +159,13 @@ own instructions still win over this file.
 
 Mark stress on every word, as `SKILL.md` says, including in the example sentences.
 
+### Nouns ending in a soft sign
+
+The ending `ь` doesn't reliably show a noun's gender, so when the card is a noun whose dictionary form ends in `ь`, label it in
+`frontText` with `(м.)` or `(ж.)`: `слова́рь (м.)`, `тетра́дь (ж.)`. Label every such noun, even where a spelling pattern gives the
+gender away. If you are not sure of the gender, leave the label off and say so in the report's Notes column. When
+deduplicating against the deck, ignore the label.
+
 ### Verbs that come in a pair
 
 Many Russian verbs are one of two kinds of pair: **verbs of motion** (unidirectional / multidirectional) and **aspect pairs**
