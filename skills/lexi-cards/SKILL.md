@@ -23,7 +23,7 @@ but it can't judge meaning, so **you still deduplicate** (see below).
 {
   "cardSpecVersion": 2,
   "cards": [
-    { "frontText": "la pelota", "backText": "ball", "note": "feminine noun" },
+    { "frontText": "la pelota", "backText": "ball", "note": "Los niños juegan con la pelota." },
     { "frontText": "hola", "backText": "hello" }
   ]
 }
@@ -61,6 +61,23 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
   (Russian, and similarly Ukrainian, Belarusian, Bulgarian). Other languages are spelled as usual: keep the accents that belong to a
   word's spelling (Spanish `está`, French `été`), but don't add stress marks the language doesn't normally write.
 - Keep punctuation and capitalization as the language uses them (`¿de dónde eres?`).
+- **Give every noun its article** in `frontText`, in the languages below, so the learner memorizes the gender along with the
+  word. Add it even if the source shows the bare noun. If you are not sure of a noun's gender, don't guess: leave the article
+  off and say so in the report's Notes column.
+  - **German**: `der`, `die`, `das` (`der Tisch`)
+  - **Dutch**: `de`, `het`
+  - **Danish** and **Swedish**: `en`, `et` (Danish) or `ett` (Swedish)
+  - **Norwegian**: `en`, `ei`, `et`
+  - **Greek**: `ο`, `η`, `το`
+  - **Spanish**: `el`, `la`. A feminine noun that takes `el` (`el agua`) also gets `(feminine)` in `backText`.
+  - **Portuguese**: `o`, `a`
+  - **French**: `le`, `la`, but `un`, `une` where it would shorten to `l'`, which hides the gender (`une école`)
+  - **Italian**: `il`, `lo`, `la`, but `un`, `un'`, `uno`, `una` where it would shorten to `l'` (`un'isola`)
+  - **Catalan**: `el`, `la`, but `un`, `una` where it would shorten to `l'`
+
+  A noun used only in the plural keeps its plural article and gets `(plural)` in `backText`, plus its gender if the article doesn't
+  show it (German `die Eltern`, French `les ciseaux`). Names and other nouns that take no article stay bare. The same applies to
+  any other language where learners customarily memorize nouns with their article.
 - **Language-specific rules** are in the "Language-specific rules" section at the end of this file. Once you know the target
   language, follow its section, if there is one: it adds to and, where they differ, overrides this general style. Languages
   without a section use the general style alone.
@@ -106,7 +123,8 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
 2. **Deduplicate before writing the file.** Ask the user for the words already in the deck (a pasted list, or a
    `.lexideck` export whose `frontText` values you can read), then drop or flag:
    - cards whose normalized `frontText` already exists in the deck (normalize: lowercase, trim, collapse whitespace, ignore
-     leading articles only if the user says so, and compare with diacritics both kept and stripped);
+     leading articles only if the user says so or the language is in the article list above, and compare with diacritics both
+     kept and stripped). Nouns that differ only in article can be different words (`der See`, lake; `die See`, sea), so check the meaning;
    - repeats inside this batch (keep the one with the best `backText`/`note`).
    Report what you skipped and why. If the user won't or can't provide the deck's contents, say that the file isn't checked against the deck.
 3. **Write `manifest.json`** with the cards that remain, then **pack** it (the zip must contain `manifest.json` at its root):
