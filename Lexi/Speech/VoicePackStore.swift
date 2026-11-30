@@ -38,6 +38,14 @@ final class VoicePackStore {
     private(set) var recentlyDeletedIDs: Set<String> = []
     /// Packs being downloaded or unpacked right now.
     @ObservationIgnored private var inFlight: Set<String> = []
+    /// When each download began or last received data.
+    @ObservationIgnored private var lastDataAt: [String: Date] = [:]
+    @ObservationIgnored private var stallWatch: Task<Void, Never>?
+    /// Downloads that have gone quiet, as they do when the server can't be
+    /// reached. The system keeps trying them by itself.
+    private(set) var stalledIDs: Set<String> = []
+    /// Downloads the user chose to leave for later.
+    private(set) var postponedIDs: Set<String> = []
     /// What the decks asked for the last time `reconcile` ran, so a job that
     /// finishes can settle against it.
     @ObservationIgnored private var lastRequired: [VoicePack] = []
@@ -45,14 +53,8 @@ final class VoicePackStore {
     /// Until the decks have been looked at once, nothing may be deleted: the
     /// list of what they need is still empty, not known.
     @ObservationIgnored private var hasReconciled = false
-    /// Voices the user is looking at in a picker, kept (and downloaded) while
-    /// the picker is open even though no deck has chosen them yet.
-    @ObservationIgnored private var heldIDs: Set<String> = []
-    @ObservationIgnored private var holdGeneration = 0
     @ObservationIgnored private let packsDirectory: URL
     @ObservationIgnored private let downloader: VoicePackDownloader?
-
-    private var keptIDs: Set<String> { lastRequiredIDs.union(heldIDs) }
 
     /// Without a `downloader` nothing can be fetched, which is what tests
     /// want: they only look at what is already on disk.
@@ -75,6 +77,12 @@ final class VoicePackStore {
     func state(of pack: VoicePack) -> State {
         if let state = states[pack.modelID] { return state }
         return isInstalled(pack) ? .installed : .notInstalled
+    }
+
+    /// Stops showing a stuck download until it moves again. It stays with the
+    /// system, which fetches it once it can, even with the app closed.
+    func postpone(_ pack: VoicePack) {
+        postponedIDs.insert(pack.modelID)
     }
 
     /// The folder holding an installed pack, or nil if it isn't installed.
@@ -113,30 +121,6 @@ final class VoicePackStore {
         decks.filter { $0.deletedAt == nil && $0.voicePack?.modelID == pack.modelID }
     }
 
-    // MARK: - Holding
-
-    /// Keeps `pack` (and starts downloading it) while a picker shows it as
-    /// the choice, before any deck uses it. Replaces whatever was held.
-    func hold(_ pack: VoicePack?) {
-        heldIDs = pack.map { [$0.modelID] } ?? []
-        holdGeneration += 1
-        settle()
-        if let pack { start(pack) }
-    }
-
-    /// Lets go of held voices. Removal waits a moment so a voice that was just
-    /// chosen is seen by the deck that chose it first, instead of being
-    /// deleted and downloaded again.
-    func releaseHold() {
-        let generation = holdGeneration
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            guard generation == holdGeneration else { return }
-            heldIDs.removeAll()
-            settle()
-        }
-    }
-
     // MARK: - Reconciling
 
     /// Makes the device match `required`: downloads what is missing, stops
@@ -145,6 +129,9 @@ final class VoicePackStore {
     /// Failed downloads are tried again.
     func reconcile(requiredPacks required: [VoicePack]) {
         hasReconciled = true
+        // Nothing is heard from a download while the app is suspended, so one
+        // gets a fresh chance before it counts as stalled.
+        lastDataAt = lastDataAt.mapValues { _ in Date() }
         reconcile(requiredPacks: required, retryingFailures: true)
     }
 
@@ -165,7 +152,7 @@ final class VoicePackStore {
 
         // Only a download can be interrupted; an unpack runs to the end and is
         // cleaned up when it finishes.
-        for id in inFlight where !keptIDs.contains(id) {
+        for id in inFlight where !lastRequiredIDs.contains(id) {
             if case .downloading = states[id] {
                 downloader?.cancel(packID: id)
                 states[id] = .notInstalled
@@ -193,6 +180,8 @@ final class VoicePackStore {
         }
         inFlight.insert(pack.modelID)
         states[pack.modelID] = .downloading(0)
+        expectData(pack.modelID)
+        postponedIDs.remove(pack.modelID)
         downloader.start(pack)
     }
 
@@ -201,6 +190,7 @@ final class VoicePackStore {
         if case .installing = states[id] { return }
         if case .notInstalled = states[id] { return }
         states[id] = .downloading(fraction)
+        expectData(id)
     }
 
     private func downloadFinished(_ id: String, _ result: Result<URL, Error>) {
@@ -212,6 +202,7 @@ final class VoicePackStore {
         case .failure(let interrupted as VoicePackDownloader.Interrupted):
             inFlight.insert(id)
             if case .downloading = states[id] {} else { states[id] = .downloading(0) }
+            expectData(id)
             downloader?.restart(pack, resumeData: interrupted.resumeData)
             // Stops it again if no deck needs the pack any more.
             settle()
@@ -219,6 +210,21 @@ final class VoicePackStore {
             states[id] = .failed(error.localizedDescription)
             inFlight.remove(id)
             settle()
+        }
+    }
+
+    /// Notes that a download began or received data, and watches for it going
+    /// quiet. Nothing reports that, so it is looked for while any job runs.
+    private func expectData(_ id: String) {
+        lastDataAt[id] = Date()
+        guard stallWatch == nil else { return }
+        stallWatch = Task {
+            repeat {
+                try? await Task.sleep(for: .seconds(1))
+                let quiet = inFlight.filter { Date().timeIntervalSince(lastDataAt[$0] ?? .now) > 15 }
+                if quiet != stalledIDs { stalledIDs = quiet }
+            } while !inFlight.isEmpty
+            stallWatch = nil
         }
     }
 
@@ -252,6 +258,7 @@ final class VoicePackStore {
         for id in await downloader.runningPackIDs() where !inFlight.contains(id) {
             inFlight.insert(id)
             states[id] = states[id] ?? .downloading(0)
+            expectData(id)
         }
 
         let staged = (try? FileManager.default.contentsOfDirectory(
@@ -270,7 +277,7 @@ final class VoicePackStore {
         let fileManager = FileManager.default
 
         if let names = try? fileManager.contentsOfDirectory(atPath: packsDirectory.path) {
-            for name in names where !keptIDs.contains(name) {
+            for name in names where !lastRequiredIDs.contains(name) {
                 // Scratch folders belong to an unpack that may still be running.
                 if name.hasPrefix(".installing-"), !inFlight.isEmpty { continue }
 
@@ -284,7 +291,7 @@ final class VoicePackStore {
         }
 
         // A failed download isn't worth showing once nobody needs the pack.
-        for (id, state) in states where !keptIDs.contains(id) && !inFlight.contains(id) {
+        for (id, state) in states where !lastRequiredIDs.contains(id) && !inFlight.contains(id) {
             if case .failed = state { states[id] = .notInstalled }
         }
     }

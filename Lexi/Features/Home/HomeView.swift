@@ -118,7 +118,7 @@ struct HomeView: View {
                     HomeActionButton(
                         title: AppStrings.addWordTitle,
                         systemImage: "rectangle.stack.badge.plus",
-                        tint: .blue,
+                        tint: .accentColor,
                         iconSize: 22
                     )
                 }
@@ -141,6 +141,7 @@ struct HomeView: View {
 
                 Spacer(minLength: 0)
             }
+            .modifier(VoiceBannerAnimation())
             .padding(.horizontal, 16)
             .padding(.top, 3)
             .padding(.bottom, 20)
@@ -359,18 +360,66 @@ struct HomeView: View {
     }
 }
 
+/// What Home has to say about a voice model on its way to the device.
+private struct VoiceBanner: Identifiable, Equatable {
+    enum Kind: Equatable {
+        case downloading(isStuck: Bool, isOffline: Bool)
+        case installing
+    }
+
+    let pack: VoicePack
+    let kind: Kind
+    var id: String { pack.id }
+
+    @MainActor
+    static func shown(isOnline: Bool) -> [VoiceBanner] {
+        let store = VoicePackStore.shared
+        return store.presentPacks.compactMap { pack in
+            switch store.state(of: pack) {
+            case .downloading:
+                let isStuck = !isOnline || store.stalledIDs.contains(pack.modelID)
+                // One left for later stays out of sight until it moves again.
+                if isStuck && store.postponedIDs.contains(pack.modelID) { return nil }
+                return VoiceBanner(pack: pack, kind: .downloading(isStuck: isStuck, isOffline: !isOnline))
+            case .installing:
+                return VoiceBanner(pack: pack, kind: .installing)
+            case .notInstalled, .installed, .failed:
+                return nil
+            }
+        }
+    }
+}
+
+/// Slides Home's content to make room as a banner comes or goes. A modifier of
+/// its own, so following the downloads doesn't re-evaluate Home.
+private struct VoiceBannerAnimation: ViewModifier {
+    @Environment(SyncMonitor.self) private var syncMonitor
+
+    func body(content: Content) -> some View {
+        content.animation(.default, value: VoiceBanner.shown(isOnline: syncMonitor.state.isOnline))
+    }
+}
+
 /// A banner for each voice model on its way to the device, leading to Voice
-/// Models. Nothing at all while none is. A view of its own, so a download's
-/// progress doesn't re-evaluate the rest of Home.
+/// Models. One that can't get anywhere, offline or with the server out of
+/// reach, says so and can be left for later. Nothing at all while none is. A
+/// view of its own, so a download's progress doesn't re-evaluate the rest of
+/// Home.
 private struct VoiceDownloadBanners: View {
+    @Environment(SyncMonitor.self) private var syncMonitor
     private let packStore = VoicePackStore.shared
 
     var body: some View {
-        ForEach(packStore.presentPacks) { pack in
-            switch packStore.state(of: pack) {
-            case .downloading(let fraction): banner(for: pack, fraction: fraction)
-            case .installing: banner(for: pack, fraction: nil)
-            case .notInstalled, .installed, .failed: EmptyView()
+        ForEach(VoiceBanner.shown(isOnline: syncMonitor.state.isOnline)) { item in
+            switch item.kind {
+            case .downloading(isStuck: true, let isOffline):
+                stuckBanner(for: item.pack, isOffline: isOffline)
+            case .downloading:
+                if case .downloading(let fraction) = packStore.state(of: item.pack) {
+                    banner(for: item.pack, fraction: fraction)
+                }
+            case .installing:
+                banner(for: item.pack, fraction: nil)
             }
         }
     }
@@ -394,7 +443,6 @@ private struct VoiceDownloadBanners: View {
                     }
                 }
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
 
                 ProgressView(value: fraction ?? 1)
             }
@@ -404,10 +452,28 @@ private struct VoiceDownloadBanners: View {
         }
         .buttonStyle(.plain)
     }
+
+    private func stuckBanner(for pack: VoicePack, isOffline: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(isOffline
+                ? AppStrings.homeVoiceDownloadOffline(pack.modelName)
+                : AppStrings.homeVoiceDownloadUnreachable(pack.modelName))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(AppStrings.homeVoiceDownloadLater) {
+                packStore.postpone(pack)
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(18)
+        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+    }
 }
 
 #Preview {
     HomeView()
         .environment(AppNavigation())
+        .environment(SyncMonitor())
         .modelContainer(LexiModelContainer.preview)
 }

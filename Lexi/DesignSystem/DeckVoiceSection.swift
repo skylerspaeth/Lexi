@@ -8,24 +8,25 @@
 import SwiftUI
 
 /// The optional "voice for generated audio" setting of a deck, shared by the
-/// new-deck sheet and the deck's settings page. It is clearly labelled as
+/// deck wizard and the deck's settings page. It is clearly labelled as
 /// being for generating audio, and as optional. After a language is chosen,
 /// its voices are listed. Every voice has a play button for a sample that
 /// ships with the app, so voices can be compared without downloading any.
-/// Choosing one downloads it, and the row shows how that is going.
-///
-/// The owner holds the `VoiceSamplePlayer` and calls its `finish()` when the
-/// form goes away, since a row scrolling out of view must not end the hold on
-/// the chosen voice.
+/// The chosen voice's row shows how its download is going; it starts once a
+/// deck uses the voice.
 struct DeckVoiceSection: View {
     /// A base language code like "ru", or nil for none.
     @Binding var languageCode: String?
     /// The chosen voice's ID, or nil for the language's default.
     @Binding var voiceID: String?
-    /// The speed generated audio starts at. Nil hides the slider (the
-    /// new-deck sheet doesn't offer it).
+    /// The speed generated audio starts at. Nil hides the slider (the deck
+    /// wizard doesn't offer it).
     var speed: Binding<Double>?
     let player: VoiceSamplePlayer
+    /// False where the language is already settled and only its voices are offered.
+    var showsLanguagePicker = true
+    /// What the chosen voice's row says while its download hasn't started.
+    var pendingLabel = AppStrings.deckVoiceStateWaiting
 
     private let store = VoicePackStore.shared
     /// The voice that was chosen before the current one, within this language.
@@ -35,28 +36,20 @@ struct DeckVoiceSection: View {
 
     var body: some View {
         Section {
-            Picker(AppStrings.deckVoiceLanguageTitle, selection: Binding(
-                get: { languageCode },
-                set: { newValue in
-                    player.stop()
-                    previousVoiceID = nil
-                    languageCode = newValue
-                    voiceID = nil
-                    // The language's default voice starts downloading at once
-                    // (until the user picks another). A model that is already held stays, since
-                    // the new language's voices may share it (all of
-                    // Supertonic's do) and dropping it would delete it and
-                    // download it again.
-                    if let pack = newValue.flatMap(VoicePack.defaultPack(forLanguage:)) {
-                        store.hold(pack)
-                    } else if newValue == nil {
-                        store.hold(nil)
+            if showsLanguagePicker {
+                Picker(AppStrings.deckVoiceLanguageTitle, selection: Binding(
+                    get: { languageCode },
+                    set: { newValue in
+                        player.stop()
+                        previousVoiceID = nil
+                        languageCode = newValue
+                        voiceID = nil
                     }
-                }
-            )) {
-                Text(AppStrings.deckVoiceNoneTitle).tag(String?.none)
-                ForEach(VoicePack.languages, id: \.self) { language in
-                    Text(VoicePack.languageName(for: language)).tag(String?.some(language))
+                )) {
+                    Text(AppStrings.deckVoiceNoneTitle).tag(String?.none)
+                    ForEach(VoicePack.languages, id: \.self) { language in
+                        Text(VoicePack.languageName(for: language)).tag(String?.some(language))
+                    }
                 }
             }
 
@@ -69,7 +62,9 @@ struct DeckVoiceSection: View {
         } header: {
             Text(AppStrings.deckVoiceSectionTitle)
         } footer: {
-            Text(AppStrings.deckVoiceFooter)
+            if showsLanguagePicker {
+                Text(AppStrings.deckVoiceFooter)
+            }
         }
 
         if languageCode != nil, let speed {
@@ -101,7 +96,6 @@ struct DeckVoiceSection: View {
                     previousVoiceID = VoicePack.resolve(languageCode: languageCode, voiceID: voiceID)?.id
                 }
                 voiceID = pack.id
-                store.hold(pack)
             } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
@@ -177,7 +171,7 @@ struct DeckVoiceSection: View {
             }
         case .notInstalled:
             if isSelected {
-                line(details, "clock", AppStrings.deckVoiceStateWaiting)
+                line(details, "clock", pendingLabel)
             } else if pack.id == previousVoiceID && store.recentlyDeletedIDs.contains(pack.modelID) {
                 // The voice that was just switched away from and cleared off
                 // the device says so for a moment.

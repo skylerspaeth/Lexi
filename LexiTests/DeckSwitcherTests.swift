@@ -101,28 +101,6 @@ struct DeckSwitcherOrderingTests {
         #expect(settings.activeDeckID == recent.id)
     }
 
-    @Test func bootstrapStampsTheActiveDeckOfAStoreThatPredatesActivationDates() throws {
-        let context = try makeContext()
-        let now = Date()
-        let current = Deck(name: "Current", emoji: "🅰️", createdAt: now.addingTimeInterval(-500))
-        let newerUntouched = Deck(name: "Newer", emoji: "🅱️", createdAt: now.addingTimeInterval(-10))
-        context.insert(current)
-        context.insert(newerUntouched)
-        let settings = try LexiDataService.settings(in: context)
-        settings.activeDeckID = current.id
-
-        try LexiDataService.ensureDefaultData(in: context)
-
-        #expect(current.lastActiveAt != nil)
-        #expect(newerUntouched.lastActiveAt == nil)
-        #expect(LexiDataService.decksByRecentActivity([newerUntouched, current], activeDeckID: current.id).first?.name == "Current")
-
-        // Later launches leave an existing date alone.
-        let stamped = current.lastActiveAt
-        try LexiDataService.ensureDefaultData(in: context)
-        #expect(current.lastActiveAt == stamped)
-    }
-
     private func makeContext() throws -> ModelContext {
         ModelContext(try LexiModelContainer.make(isStoredInMemoryOnly: true))
     }

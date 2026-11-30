@@ -64,6 +64,25 @@ struct SyncReconcilerTests {
         #expect(LexiDataService.canonicalSettings(try context.fetch(FetchDescriptor<AppSettings>()).reversed())?.primaryCardFontSize == 10)
     }
 
+    @Test func aDeckSetUpBeforeTheAccountsSettingsArrivedStaysActive() throws {
+        let context = try makeContext()
+        let old = try LexiDataService.createDeck(name: "From iCloud", emoji: "🅰️", in: context)
+        let new = try LexiDataService.createDeck(name: "Just made", emoji: "🅱️", in: context)
+        old.lastActiveAt = noon
+        new.lastActiveAt = noon.addingTimeInterval(day)
+        // The account's older settings point at the older deck, this device's own at the new one.
+        let own = try LexiDataService.settings(in: context)
+        own.createdAt = noon.addingTimeInterval(day)
+        context.insert(AppSettings(activeDeckID: old.id, primaryCardFontSize: 40, createdAt: noon))
+        try context.save()
+
+        try SyncReconciler.reconcile(in: context)
+
+        let settings = try context.fetch(FetchDescriptor<AppSettings>())
+        #expect(settings.map(\.primaryCardFontSize) == [40])
+        #expect(settings.first?.activeDeckID == new.id)
+    }
+
     @Test func theActiveDeckMovesOffADeckDeletedOnAnotherDevice() throws {
         let context = try makeContext()
         let kept = try LexiDataService.createDeck(name: "Kept", emoji: "🅰️", in: context)

@@ -122,27 +122,22 @@ struct SyncStatusTests {
         #expect(SyncStatus.unavailable.detail != nil)
     }
 
-    // MARK: - First run
+    // MARK: - Downloading
 
-    @Test func aFreshDeviceWaitsForItsFirstImportOnlyWhenOneIsComing() {
-        // Not known yet whether there is an account.
-        #expect(!state(account: .unknown).isSettledForFirstRun)
-        // An account and a connection: the data is on its way.
-        #expect(!state(account: .available).isSettledForFirstRun)
-        let setup = start(.setup)
-        #expect(!state([setup, finish(setup)]).isSettledForFirstRun)
-        // Nothing is coming.
-        #expect(state(account: .unavailable).isSettledForFirstRun)
-        #expect(state(isOnline: false).isSettledForFirstRun)
+    @Test func isImportingWhileAnyImportRuns() {
+        let first = start(.import)
+        let second = start(.import)
+        #expect(!state().isImporting)
+        #expect(!state([start(.export), start(.setup)]).isImporting)
+        #expect(state([first]).isImporting)
+        #expect(state([first, second, finish(first)]).isImporting)
+        #expect(!state([first, finish(first, failure: .other)]).isImporting)
     }
 
-    @Test func aFinishedImportSettlesItWhateverItsOutcome() {
-        let succeeded = start(.import)
-        #expect(state([succeeded, finish(succeeded)]).isSettledForFirstRun)
-        let failed = start(.import)
-        #expect(state([failed, finish(failed, failure: .other)]).isSettledForFirstRun)
-        // An import still running is not an import done.
-        #expect(!state([start(.import)]).isSettledForFirstRun)
+    /// The names `CloudDataCheck` looks for are the ones Core Data mirrors to.
+    @Test func theCloudCheckCountsEveryModelButSettings() {
+        let mirrored = LexiModelContainer.modelTypes.map { "CD_\($0)" }.filter { $0 != "CD_AppSettings" }
+        #expect(CloudDataCheck.userRecordTypes == Set(mirrored))
     }
 
     // MARK: - Failures

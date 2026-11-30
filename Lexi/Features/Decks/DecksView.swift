@@ -63,10 +63,6 @@ struct DecksView: View {
                 }
             }
             .onDelete(perform: requestDeletion)
-
-            if availableDecks.isEmpty {
-                ContentUnavailableView(AppStrings.noDecksTitle, systemImage: "rectangle.stack.badge.plus")
-            }
         }
         .contentMargins(.top, 10, for: .scrollContent)
         .navigationTitle(AppStrings.allDecksTitle)
@@ -93,9 +89,7 @@ struct DecksView: View {
         }
         .deckImportFlow(isPicking: $isImporting)
         .sheet(isPresented: $isAddingDeck) {
-            DeckEditorSheet { name, emoji, voiceLanguage, voiceID in
-                save(name: name, emoji: emoji, voiceLanguage: voiceLanguage, voiceID: voiceID)
-            }
+            DeckWizardView()
         }
         .alert(
             AppStrings.deleteDeckConfirmationTitle,
@@ -128,19 +122,6 @@ struct DecksView: View {
         LexiDataService.activeDeck(from: decks, settings: settings)
     }
 
-    private func save(name: String, emoji: String, voiceLanguage: String?, voiceID: String?) {
-        do {
-            try LexiDataService.createDeck(
-                name: name,
-                emoji: emoji,
-                voiceLanguageCode: voiceLanguage,
-                voiceID: voiceID,
-                in: modelContext
-            )
-        } catch {
-        }
-    }
-
     private var isShowingDeleteConfirmation: Binding<Bool> {
         Binding {
             deckPendingDeletion != nil
@@ -162,71 +143,6 @@ struct DecksView: View {
         } catch {
         }
         deckPendingDeletion = nil
-    }
-}
-
-private struct DeckEditorSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var emoji = "🌎"
-    @State private var voiceLanguage: String?
-    @State private var voiceID: String?
-    @State private var voiceSamples = VoiceSamplePlayer()
-    /// Once the user picks a voice themselves, the name no longer chooses one
-    /// for them.
-    @State private var hasChosenVoiceLanguage = false
-    let onSave: (String, String, String?, String?) -> Void
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    DeckNameAndIconField(name: $name, emoji: $emoji, onNameCommit: suggestVoiceLanguage)
-                }
-
-                DeckVoiceSection(
-                    languageCode: Binding(
-                        get: { voiceLanguage },
-                        set: { newValue in
-                            voiceLanguage = newValue
-                            hasChosenVoiceLanguage = true
-                        }
-                    ),
-                    voiceID: $voiceID,
-                    player: voiceSamples
-                )
-            }
-            .onDisappear { voiceSamples.finish() }
-            .scrollDismissesKeyboard(.immediately)
-            .dismissesKeyboardOnBackgroundTap()
-            .navigationTitle(AppStrings.addDeckTitle)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(AppStrings.cancelTitle) {
-                        dismiss()
-                    }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(AppStrings.saveTitle) {
-                        suggestVoiceLanguage(for: name)
-                        onSave(name, emoji, voiceLanguage, voiceID)
-                        dismiss()
-                    }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    /// Picks the voice language named in the deck's name, if the user hasn't
-    /// chosen one. Follows the name, so removing the language from it also
-    /// clears the suggestion.
-    private func suggestVoiceLanguage(for deckName: String) {
-        guard !hasChosenVoiceLanguage else { return }
-        voiceLanguage = VoiceLanguageDetector.language(in: deckName)
-        voiceID = nil
     }
 }
 

@@ -26,6 +26,13 @@ enum SyncReconciler {
         let allSettings = try context.fetch(FetchDescriptor<AppSettings>())
 
         let settings = LexiDataService.canonicalSettings(allSettings)
+        // A deck set up before the account's older settings arrived stays the
+        // active one: of the decks the rows name, the latest activated wins.
+        let activeIDs = Set(allSettings.compactMap(\.activeDeckID))
+        if allSettings.count > 1,
+           let latest = LexiDataService.decksByRecentActivity(decks.filter { activeIDs.contains($0.id) }, activeDeckID: nil).first {
+            settings?.activeDeckID = latest.id
+        }
         for duplicate in allSettings where duplicate !== settings {
             context.delete(duplicate)
         }

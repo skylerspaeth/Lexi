@@ -45,10 +45,16 @@ struct ExportDeckSheet: View {
                 }
 
                 Section {
-                    Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
-                        .disabled(!deckHasAudio)
+                    if deckHasAudio {
+                        Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
+                    } else {
+                        Text(AppStrings.exportNoAudio)
+                            .foregroundStyle(.secondary)
+                    }
                 } footer: {
-                    Text(AppStrings.includeAudioFooter)
+                    if deckHasAudio {
+                        Text(AppStrings.includeAudioFooter)
+                    }
                 }
             }
             .contentMargins(.top, 0, for: .scrollContent)

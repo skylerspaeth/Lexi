@@ -13,19 +13,6 @@ import SwiftData
 @MainActor
 struct LexiTests {
 
-    @Test func bootstrapCreatesDefaultDeckAndActiveSelection() throws {
-        let context = try makeContext()
-
-        try LexiDataService.ensureDefaultData(in: context)
-
-        let decks = try context.fetch(FetchDescriptor<Deck>())
-        let settings = try context.fetch(FetchDescriptor<AppSettings>()).first
-
-        #expect(decks.count == 1)
-        #expect(decks.first?.name == AppStrings.localized("decks.defaultName"))
-        #expect(settings?.activeDeckID == decks.first?.id)
-    }
-
     @Test func creatingDeckPersistsAndSelectsIt() throws {
         let context = try makeContext()
 
@@ -65,7 +52,7 @@ struct LexiTests {
 
     @Test func settingAutoPlaysAudioPersistsAndDefaultsOn() throws {
         let context = try makeContext()
-        try LexiDataService.ensureDefaultData(in: context)
+        _ = try LexiDataService.settings(in: context)
 
         let before = try context.fetch(FetchDescriptor<AppSettings>()).first
         #expect(before?.autoPlaysAudio == true)

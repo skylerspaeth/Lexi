@@ -40,11 +40,4 @@ final class VoiceSamplePlayer {
         playback.stop()
         activeID = nil
     }
-
-    /// For when the form showing the voices goes away: stops the sample and
-    /// lets go of the voice that was held for download while it was chosen.
-    func finish() {
-        stop()
-        VoicePackStore.shared.releaseHold()
-    }
 }

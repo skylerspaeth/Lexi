@@ -78,7 +78,7 @@ enum LexiModelContainer {
         do {
             let container = try make(isStoredInMemoryOnly: true)
             let context = ModelContext(container)
-            try AppBootstrapService.ensureDefaultData(in: context)
+            try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
             return container
         } catch {
             fatalError("Could not create preview ModelContainer: \(error)")

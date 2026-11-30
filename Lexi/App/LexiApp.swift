@@ -29,6 +29,10 @@ struct LexiApp: App {
     /// Made before the container, so it hears the container being set up.
     private let syncMonitor = SyncMonitor()
 
+    init() {
+        AudioRecorderService.clearStagedAudio()
+    }
+
     var sharedModelContainer: ModelContainer = {
         do {
             return try LexiModelContainer.make()

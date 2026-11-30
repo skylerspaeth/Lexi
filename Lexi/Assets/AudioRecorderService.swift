@@ -41,8 +41,8 @@ final class AudioRecorderService: NSObject {
     private var startedAt: Date?
 
     /// Where recordings and imports are staged before they're either
-    /// trimmed-and-saved or discarded. Wiped at launch by
-    /// `AppBootstrapService` — nothing here needs to survive a relaunch.
+    /// trimmed-and-saved or discarded. Wiped at launch by `clearStagedAudio` —
+    /// nothing here needs to survive a relaunch.
     /// `nonisolated` so `AudioClipProcessor`'s `@concurrent` functions can
     /// read it without hopping back to the main actor.
     nonisolated static let stagingDirectory: URL = {
@@ -50,6 +50,17 @@ final class AudioRecorderService: NSObject {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
+
+    /// Staged recordings and imports never need to survive a relaunch — the
+    /// Add Card and Edit Card flows commit them to a `CardAsset` (or clean
+    /// up after themselves) well before the app could be backgrounded and
+    /// killed mid-edit. This sweep only exists to catch that edge case.
+    static func clearStagedAudio() {
+        let contents = try? FileManager.default.contentsOfDirectory(at: stagingDirectory, includingPropertiesForKeys: nil)
+        for url in contents ?? [] {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
 
     /// Starts recording to a fresh temp file, auto-stopping at
     /// `AudioClipLimits.maxDuration`.

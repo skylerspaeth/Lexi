@@ -88,6 +88,12 @@ struct CardListView: View {
             }
         }
         .environment(\.editMode, $editMode)
+        // Over the list, not a row of it, which stretched it apart.
+        .overlay {
+            if filteredCards.isEmpty {
+                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+            }
+        }
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
         .searchable(
@@ -105,7 +111,7 @@ struct CardListView: View {
                     Button {
                         isImportingCards = true
                     } label: {
-                        Image(systemName: "square.and.arrow.down")
+                        Image(systemName: "tray.and.arrow.down")
                     }
                     .accessibilityLabel(AppStrings.importCardsAccessibility)
                 }
@@ -202,10 +208,6 @@ struct CardListView: View {
                 cardRow(for: card)
             }
 
-            if sortedCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
-            }
-
             totalCountRow
         }
         .contentMargins(.top, 4, for: .scrollContent)
@@ -249,10 +251,6 @@ struct CardListView: View {
                     }
                 }
                 .sectionIndexLabel(section.letter)
-            }
-
-            if filteredCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
 
             totalCountRow

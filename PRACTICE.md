@@ -100,7 +100,7 @@ Each is a pseudo-random number made from the card's ID and the values below (`Pr
    "Nothing to Practice"  ──▶ [Learn More New Cards] ──▶ warning ──▶ +10, today only
 ```
 
-The daily number (0–100, in steps of 5) is set when you import a deck, and any time in its settings. Cards first rated since the study day began use it up.
+The daily number (0–100, in steps of 5) is set when you import a deck, and any time in its settings. Cards first rated since the study day began use it up. At 0, new cards are paused: reviews carry on, and [Learn More New Cards] still works.
 
 ### Newest cards first
 

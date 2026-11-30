@@ -119,22 +119,23 @@ nonisolated struct SyncEvent: Equatable, Sendable {
 nonisolated struct SyncState: Equatable, Sendable {
     var account = SyncAccount.unknown
     var isOnline = true
-    private var inFlight: Set<UUID> = []
+    private var inFlight: [UUID: SyncEvent.Kind] = [:]
     /// Each kind of operation's last failure; a later success clears it.
     private var failures: [SyncEvent.Kind: SyncFailure] = [:]
     private var hasFinishedAnything = false
-    private var hasFinishedAnImport = false
 
     mutating func apply(_ event: SyncEvent) {
         guard event.isFinished else {
-            inFlight.insert(event.id)
+            inFlight[event.id] = event.kind
             return
         }
-        inFlight.remove(event.id)
+        inFlight[event.id] = nil
         failures[event.kind] = event.failure
         hasFinishedAnything = true
-        hasFinishedAnImport = hasFinishedAnImport || event.kind == .import
     }
+
+    /// Whether other devices' data is being downloaded right now.
+    var isImporting: Bool { inFlight.values.contains(.import) }
 
     var status: SyncStatus {
         if account == .unavailable || failures.values.contains(.signedOut) { return .unavailable }
@@ -144,13 +145,5 @@ nonisolated struct SyncState: Equatable, Sendable {
         if failures.values.contains(.storageFull) { return .issue(.storageFull) }
         if failures.values.contains(.unreachable) { return .waiting }
         return failures.isEmpty ? .synced : .issue(.other)
-    }
-
-    /// Whether a device with an empty store may now create its starting data. A
-    /// second device would otherwise make its own default deck before the
-    /// first one's arrives. It never waits when nothing is coming: signed out,
-    /// offline, or the first import already done.
-    var isSettledForFirstRun: Bool {
-        account != .unknown && (account == .unavailable || !isOnline || hasFinishedAnImport)
     }
 }

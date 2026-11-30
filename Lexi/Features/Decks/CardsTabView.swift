@@ -35,9 +35,6 @@ struct CardsTabView: View {
                 if let deck = LexiDataService.activeDeck(from: decks, settings: settings) {
                     CardListView(deck: deck, filter: $cardFilter)
                         .id(deck.id)
-                } else {
-                    ContentUnavailableView(AppStrings.noDecksTitle, systemImage: "rectangle.stack.badge.plus")
-                        .navigationTitle(AppStrings.cardsTitle)
                 }
             }
             .background(NavigationItemSubtitleConfigurator(subtitle: activeDeckName))

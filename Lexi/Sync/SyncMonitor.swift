@@ -23,7 +23,6 @@ final class SyncMonitor {
     private(set) var importGeneration = 0
 
     var status: SyncStatus { state.status }
-    var isSettledForFirstRun: Bool { state.isSettledForFirstRun }
 
     @ObservationIgnored private let container: CKContainer
     @ObservationIgnored private let log = Logger(subsystem: "net.skyspa.Lexi", category: "sync")

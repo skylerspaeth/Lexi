@@ -44,7 +44,7 @@ struct HomeActionButton: View {
 
 #Preview {
     VStack {
-        HomeActionButton(title: AppStrings.addWordTitle, systemImage: "rectangle.stack.badge.plus", tint: .blue, iconSize: 22)
+        HomeActionButton(title: AppStrings.addWordTitle, systemImage: "rectangle.stack.badge.plus", tint: .accentColor, iconSize: 22)
         HomeActionButton(title: AppStrings.practiceTitle, systemImage: "play.fill", tint: .green)
     }
     .padding()

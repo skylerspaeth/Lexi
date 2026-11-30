@@ -16,7 +16,13 @@ struct NewCardsPerDaySection: View {
                 LabeledContent(AppStrings.newCardsPerDayTitle, value: "\(count)")
             }
         } footer: {
-            Text(AppStrings.newCardsPerDayFooter)
+            // Zero pauses new cards, which the number alone doesn't say.
+            if count == 0 {
+                Text(AppStrings.newCardsPerDayPausedFooter)
+                    .foregroundStyle(.red)
+            } else {
+                Text(AppStrings.newCardsPerDayFooter)
+            }
         }
     }
 }
