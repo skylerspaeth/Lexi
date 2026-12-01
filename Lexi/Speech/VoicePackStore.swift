@@ -44,8 +44,8 @@ final class VoicePackStore {
     /// Downloads that have gone quiet, as they do when the server can't be
     /// reached. The system keeps trying them by itself.
     private(set) var stalledIDs: Set<String> = []
-    /// Downloads the user chose to leave for later.
-    private(set) var postponedIDs: Set<String> = []
+    /// Stuck downloads the user has dismissed the notice of.
+    private(set) var dismissedIDs: Set<String> = []
     /// What the decks asked for the last time `reconcile` ran, so a job that
     /// finishes can settle against it.
     @ObservationIgnored private var lastRequired: [VoicePack] = []
@@ -79,10 +79,11 @@ final class VoicePackStore {
         return isInstalled(pack) ? .installed : .notInstalled
     }
 
-    /// Stops showing a stuck download until it moves again. It stays with the
-    /// system, which fetches it once it can, even with the app closed.
-    func postpone(_ pack: VoicePack) {
-        postponedIDs.insert(pack.modelID)
+    /// Stops showing a stuck download until data arrives for it again. It
+    /// stays with the system, which fetches it once it can, even with the app
+    /// closed.
+    func dismiss(_ pack: VoicePack) {
+        dismissedIDs.insert(pack.modelID)
     }
 
     /// The folder holding an installed pack, or nil if it isn't installed.
@@ -130,8 +131,8 @@ final class VoicePackStore {
     func reconcile(requiredPacks required: [VoicePack]) {
         hasReconciled = true
         // Nothing is heard from a download while the app is suspended, so one
-        // gets a fresh chance before it counts as stalled.
-        lastDataAt = lastDataAt.mapValues { _ in Date() }
+        // that wasn't stalled gets a fresh chance before it counts as that.
+        for id in lastDataAt.keys where !stalledIDs.contains(id) { lastDataAt[id] = Date() }
         reconcile(requiredPacks: required, retryingFailures: true)
     }
 
@@ -181,7 +182,7 @@ final class VoicePackStore {
         inFlight.insert(pack.modelID)
         states[pack.modelID] = .downloading(0)
         expectData(pack.modelID)
-        postponedIDs.remove(pack.modelID)
+        dismissedIDs.remove(pack.modelID)
         downloader.start(pack)
     }
 
@@ -190,6 +191,7 @@ final class VoicePackStore {
         if case .installing = states[id] { return }
         if case .notInstalled = states[id] { return }
         states[id] = .downloading(fraction)
+        dismissedIDs.remove(id)
         expectData(id)
     }
 

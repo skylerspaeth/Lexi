@@ -377,9 +377,8 @@ private struct VoiceBanner: Identifiable, Equatable {
         return store.presentPacks.compactMap { pack in
             switch store.state(of: pack) {
             case .downloading:
+                if store.dismissedIDs.contains(pack.modelID) { return nil }
                 let isStuck = !isOnline || store.stalledIDs.contains(pack.modelID)
-                // One left for later stays out of sight until it moves again.
-                if isStuck && store.postponedIDs.contains(pack.modelID) { return nil }
                 return VoiceBanner(pack: pack, kind: .downloading(isStuck: isStuck, isOffline: !isOnline))
             case .installing:
                 return VoiceBanner(pack: pack, kind: .installing)
@@ -402,7 +401,7 @@ private struct VoiceBannerAnimation: ViewModifier {
 
 /// A banner for each voice model on its way to the device, leading to Voice
 /// Models. One that can't get anywhere, offline or with the server out of
-/// reach, says so and can be left for later. Nothing at all while none is. A
+/// reach, says so and can be dismissed. Nothing at all while none is. A
 /// view of its own, so a download's progress doesn't re-evaluate the rest of
 /// Home.
 private struct VoiceDownloadBanners: View {
@@ -461,8 +460,8 @@ private struct VoiceDownloadBanners: View {
                 .font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(AppStrings.homeVoiceDownloadLater) {
-                packStore.postpone(pack)
+            Button(AppStrings.homeVoiceDownloadDismiss) {
+                packStore.dismiss(pack)
             }
             .buttonStyle(.bordered)
         }

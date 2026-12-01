@@ -264,7 +264,7 @@
 "home.voiceDownload.title" = "Downloading %@ voice model";
 "home.voiceDownload.offline" = "You’re offline. The %@ voice model will download once you’re connected.";
 "home.voiceDownload.unreachable" = "Can’t reach the download server. Lexi will keep trying to get the %@ voice model.";
-"home.voiceDownload.later" = "Download Later";
+"home.voiceDownload.dismiss" = "Dismiss";
 "language.name.no" = "Norwegian (Bokmål)";
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";

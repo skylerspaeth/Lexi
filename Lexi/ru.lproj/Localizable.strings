@@ -264,7 +264,7 @@
 "home.voiceDownload.title" = "Загрузка голосовой модели %@";
 "home.voiceDownload.offline" = "Нет подключения к интернету. Голосовая модель %@ скачается, когда оно появится.";
 "home.voiceDownload.unreachable" = "Не удаётся связаться с сервером загрузки. Lexi продолжит попытки скачать голосовую модель %@.";
-"home.voiceDownload.later" = "Скачать позже";
+"home.voiceDownload.dismiss" = "Скрыть";
 "language.name.no" = "Норвежский (букмол)";
 "decks.importCards.title" = "Добавить карточки";
 "decks.importCards.deck" = "Добавить в колоду";

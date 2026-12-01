@@ -28,7 +28,7 @@ nonisolated enum AppStrings {
         String(format: localized("home.voiceDownload.unreachable"), modelName)
     }
 
-    static let homeVoiceDownloadLater: LocalizedStringKey = "home.voiceDownload.later"
+    static let homeVoiceDownloadDismiss: LocalizedStringKey = "home.voiceDownload.dismiss"
 
     static func deleteDeckConfirmationMessage(deckName: String) -> String {
         String(format: localized("decks.delete.confirmation.message"), deckName)
