@@ -40,6 +40,17 @@ struct NewCardPacingTests {
         #expect(cards.count == 30)
     }
 
+    @Test func aLearningCardComesBackExactlyWhenItsButtonSaid() throws {
+        let (context, deck) = try makeDeck()
+        let cards = try addNewCards(5, to: deck, in: context)
+        for card in cards { try rate(card, .again, at: noon, in: context) }
+
+        // "1m" means a minute: nothing is ready a second early, and everything is at the minute.
+        #expect(try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: noon) == noon.addingTimeInterval(60))
+        #expect(try queue(deck, context, at: noon.addingTimeInterval(59)).isEmpty)
+        #expect(try queue(deck, context, at: noon.addingTimeInterval(60)).count == 5)
+    }
+
     @Test func todaysNewCardsAreTheSameOnEveryVisitButNotTheirOrder() throws {
         let (context, deck) = try makeDeck()
         try addNewCards(40, to: deck, in: context)

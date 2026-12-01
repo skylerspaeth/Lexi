@@ -39,7 +39,7 @@ FSRS decides **when** each card comes back. Everything below is about **which re
 ```text
  All cards in the deck
    │
-   ├─ Learning / relearning ── due time + short random extra ──▶ ready
+   ├─ Learning / relearning ── due time ────────────────────────▶ ready
    ├─ Review ───────────────── due time − random head start ───▶ ready
    ├─ New ──────────────────── one of TODAY'S new cards ───────▶ ready
    └─ everything else ─────────────────────────────────────────▶ left out
@@ -47,13 +47,13 @@ FSRS decides **when** each card comes back. Everything below is about **which re
 
 | | Rule |
 | --- | --- |
-| Extra wait on learning cards | Up to a quarter of the step, 5 minutes at most ("1m" = 60–74 s, "10m" = 10–12.5 min) |
+| Learning cards | Ready exactly at their due time ("1m" = 60 s), so a countdown is true |
 | Head start on reviews | Up to 1 hour early, never late ("1d" = 23–24 h) |
 | New cards | Never rated; ready only if among today's (section 5) |
 | Study day | Starts at "Next Day Starts At" (4am by default) |
 | Reviews | **Never limited** |
 
-Without the random offsets, a batch of cards would come back in the order it was rated. Stored due dates and the rating buttons don't include them.
+Without the random head start, reviews rated together would come back in the order they were rated. Stored due dates and the rating buttons don't include it. Learning cards have no delay (decided 2026-12-01): when several are ready together they are shuffled, and the only order left is that the first to come due comes first.
 
 ## 4. The order
 
