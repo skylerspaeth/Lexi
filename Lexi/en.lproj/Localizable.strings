@@ -292,7 +292,7 @@
 "onboarding.private.title" = "Private and Offline";
 "onboarding.private.detail" = "Your decks stay on your device and sync through your own iCloud.";
 "onboarding.start" = "Get Started";
-"onboarding.import" = "Import Existing Deck";
+"wizard.import" = "Import Existing Deck";
 "onboarding.fetching.title" = "Getting Your Decks";
 "onboarding.fetching.message" = "Lexi is downloading your decks from iCloud.";
 "onboarding.fetching.skip" = "Set Up Without Waiting";

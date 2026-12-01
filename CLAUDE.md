@@ -325,7 +325,8 @@ The switcher is a **system `Menu`** (`DeckSwitcherButton`), deliberately not a c
 
 The goal is that **nobody waits unless it is out of our control** (decided 2026-11-29). What fills the app is `RootScreen`, a pure function that `ContentView` feeds: the tabs need a live deck, and without one there is the deck wizard (or the download screen).
 
-- A device with no decks shows the **welcome page** at once, offline or not. **Get Started** opens the wizard without waiting for iCloud (§5), so a new user never sees a downloading screen. **Import a Deck** is there for someone who was sent one.
+- A device with no decks shows the **welcome page** at once, offline or not. **Get Started** opens the wizard without waiting for iCloud (§5), so a new user never sees a downloading screen.
+- Wherever the wizard fills the app (first launch, or after the last deck is gone), its first question has **Import Existing Deck** at the bottom, for someone who was sent one or kept a file (moved off the welcome page 2026-11-30: importing is an alternative to making a deck). The New Deck sheet doesn't, since the Decks screen has its own import button.
 - If iCloud answers that there is data, or a deck arrives, before the user passes welcome, the app moves by itself: to **Getting Your Decks** (`FetchingDecksView`) while they download, then to the tabs. It ends when a download that brought decks is over, or offline, or with **Set Up Without Waiting**, so nobody can get stuck.
 - Once the user is past the wizard's first page nothing moves them without asking: found or arrived decks raise an alert, **Go to My Decks** or **Keep Setting Up**. Decks that arrive after setup just appear in the deck switcher.
 - Deleting the last deck, or launching with only deleted ones, shows the wizard without the welcome page.

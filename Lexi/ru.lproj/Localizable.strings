@@ -292,7 +292,7 @@
 "onboarding.private.title" = "Конфиденциально и без интернета";
 "onboarding.private.detail" = "Колоды хранятся на вашем устройстве и синхронизируются через ваш iCloud.";
 "onboarding.start" = "Начать";
-"onboarding.import" = "Импортировать существующую колоду";
+"wizard.import" = "Импортировать существующую колоду";
 "onboarding.fetching.title" = "Получаем ваши колоды";
 "onboarding.fetching.message" = "Lexi загружает ваши колоды из iCloud.";
 "onboarding.fetching.skip" = "Настроить, не дожидаясь";

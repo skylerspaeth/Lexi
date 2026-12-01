@@ -31,7 +31,7 @@ struct ContentView: View {
         ZStack {
             switch shown {
             case .welcome:
-                wizard(onImport: { isPickingDeck = true })
+                wizard(showsWelcome: true)
             case .setup:
                 wizard()
             case .fetching:
@@ -117,8 +117,10 @@ struct ContentView: View {
         }
     }
 
-    private func wizard(onImport: (() -> Void)? = nil) -> some View {
-        DeckWizardView(onImport: onImport, hasStarted: $hasStartedSetup) { show(.tabs) }
+    private func wizard(showsWelcome: Bool = false) -> some View {
+        DeckWizardView(
+            showsWelcome: showsWelcome, onImport: { isPickingDeck = true }, hasStarted: $hasStartedSetup
+        ) { show(.tabs) }
     }
 
     private var facts: RootScreen.Facts {

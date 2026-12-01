@@ -6,10 +6,12 @@
 import SwiftData
 import SwiftUI
 
-/// Makes a deck, one question a page (CLAUDE.md §9). With `onImport` it is the
-/// first launch, opening on a welcome page; otherwise it starts at the first
-/// question, as the whole screen or as the New Deck sheet.
+/// Makes a deck, one question a page (CLAUDE.md §9), as the whole screen or as
+/// the New Deck sheet. At first launch it opens on a welcome page.
 struct DeckWizardView: View {
+    var showsWelcome = false
+    /// Offers a deck file instead, on the first question, where there are no
+    /// decks yet.
     var onImport: (() -> Void)?
     /// Set once the user is past the first page.
     var hasStarted: Binding<Bool> = .constant(false)
@@ -25,8 +27,8 @@ struct DeckWizardView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let onImport {
-                    WelcomePage(onStart: { path = [.kind] }, onImport: onImport)
+                if showsWelcome {
+                    WelcomePage { path = [.kind] }
                 } else {
                     page(.kind)
                         .toolbar {
@@ -46,7 +48,9 @@ struct DeckWizardView: View {
     }
 
     private func page(_ step: DeckDraft.Step) -> some View {
-        DeckWizardPage(step: step, isFirstDeck: onImport != nil, draft: $draft, player: voiceSamples) {
+        DeckWizardPage(
+            step: step, isFirstDeck: showsWelcome, onImport: onImport, draft: $draft, player: voiceSamples
+        ) {
             if let next = draft.step(after: step) {
                 path.append(next)
             } else {
@@ -73,6 +77,7 @@ struct DeckWizardView: View {
 private struct DeckWizardPage: View {
     let step: DeckDraft.Step
     let isFirstDeck: Bool
+    let onImport: (() -> Void)?
     @Binding var draft: DeckDraft
     let player: VoiceSamplePlayer
     let onNext: () -> Void
@@ -133,6 +138,12 @@ private struct DeckWizardPage: View {
                 .padding()
             }
             .background(Color(.systemGroupedBackground))
+            .safeAreaBar(edge: .bottom) {
+                if let onImport {
+                    Button(AppStrings.wizardImport, action: onImport)
+                        .padding(.vertical, 8)
+                }
+            }
         case .language:
             List {
                 heading(AppStrings.wizardLanguageTitle, subtitle: Text(AppStrings.wizardLanguageSubtitle))
@@ -292,7 +303,6 @@ private struct WizardHeading: View {
 
 private struct WelcomePage: View {
     let onStart: () -> Void
-    let onImport: () -> Void
 
     var body: some View {
         ScrollView {
@@ -306,23 +316,19 @@ private struct WelcomePage: View {
             }
             .padding(32)
         }
-        // A system bar: text scrolls on under the buttons, blurred there, rather
-        // than being cut off short of them.
+        // A system bar: text scrolls on under the button, blurred there, rather
+        // than being cut off short of it.
         // Named for the next page's Back menu; it has no buttons, so no bar.
         .navigationTitle(AppStrings.welcomeTitle)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 16) {
-                Button(action: onStart) {
-                    Text(AppStrings.welcomeStart)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-
-                Button(AppStrings.welcomeImport, action: onImport)
+            Button(action: onStart) {
+                Text(AppStrings.welcomeStart)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
             .padding(.horizontal, 32)
             .padding(.vertical, 8)
         }
@@ -347,6 +353,6 @@ private struct WelcomePage: View {
 }
 
 #Preview {
-    DeckWizardView(onImport: {})
+    DeckWizardView(showsWelcome: true, onImport: {})
         .modelContainer(LexiModelContainer.preview)
 }

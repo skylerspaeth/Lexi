@@ -334,7 +334,7 @@ nonisolated enum AppStrings {
     static let welcomePrivateTitle: LocalizedStringKey = "onboarding.private.title"
     static let welcomePrivateDetail: LocalizedStringKey = "onboarding.private.detail"
     static let welcomeStart: LocalizedStringKey = "onboarding.start"
-    static let welcomeImport: LocalizedStringKey = "onboarding.import"
+    static let wizardImport: LocalizedStringKey = "wizard.import"
     static let fetchingTitle: LocalizedStringKey = "onboarding.fetching.title"
     static let fetchingMessage: LocalizedStringKey = "onboarding.fetching.message"
     static let fetchingSkip: LocalizedStringKey = "onboarding.fetching.skip"
