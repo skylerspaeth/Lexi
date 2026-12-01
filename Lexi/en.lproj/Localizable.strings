@@ -204,8 +204,8 @@
 "generate.textToSay.promptEmpty" = "Enter custom text (this card has no fields to choose from yet)";
 "generate.source.title" = "Source";
 "generate.source.custom" = "Custom Text";
-"generate.unavailable.noVoice" = "No voice set in deck settings";
-"generate.unavailable.notDownloaded" = "Voice model not downloaded yet";
+"generate.unavailable.noVoice" = "No voice set\nin deck settings";
+"generate.unavailable.notDownloaded" = "Not yet downloaded";
 "decks.voice.title" = "Voice for Generated Audio";
 "decks.voice.language" = "Language";
 "decks.voice.none" = "None";
