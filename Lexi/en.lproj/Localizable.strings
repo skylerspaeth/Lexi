@@ -204,15 +204,14 @@
 "generate.textToSay.promptEmpty" = "Enter custom text (this card has no fields to choose from yet)";
 "generate.source.title" = "Source";
 "generate.source.custom" = "Custom Text";
-"generate.voiceRequired.title" = "Voice Needed";
-"generate.voiceRequired.message" = "Choose a voice in this deck's settings to generate audio.";
+"generate.unavailable.noVoice" = "No voice set in deck settings";
+"generate.unavailable.notDownloaded" = "Voice model not downloaded yet";
 "decks.voice.title" = "Voice for Generated Audio";
 "decks.voice.language" = "Language";
 "decks.voice.none" = "None";
 "decks.voice.speed" = "Default Speed";
 "decks.voice.speed.footer" = "The speed used unless you adjust it when generating. This doesn't affect the model samples above.";
 "decks.voice.footer" = "The language and voice Lexi uses when you generate pronunciation audio for this deck's cards.";
-"generate.voice.download.footer" = "A deck's voice is downloaded automatically (about %@), then works offline. You can generate audio once it has finished.";
 "generate.voice.retry" = "Download Voice";
 "voiceModels.title" = "Installed Voice Models";
 "voiceModels.footer" = "Voice models are installed when a deck uses one for generating audio. To delete a model, unset it in the settings of every deck that uses it.";

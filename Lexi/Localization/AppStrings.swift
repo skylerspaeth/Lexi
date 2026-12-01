@@ -86,11 +86,6 @@ nonisolated enum AppStrings {
         String(format: localized("stat.thousands.short"), formattedNumber)
     }
 
-    /// Tells the user up front that a deck's voice is downloaded once.
-    static func generateVoiceDownloadFooter(size: String) -> String {
-        String(format: localized("generate.voice.download.footer"), size)
-    }
-
     static let voiceSettingsTitle: LocalizedStringKey = "settings.voice.title"
     static let voiceModelsUsedByTitle: LocalizedStringKey = "voiceModels.usedBy"
     static let voiceModelsMultiLanguageTitle: LocalizedStringKey = "voiceModels.multiLanguage"
@@ -287,8 +282,8 @@ nonisolated enum AppStrings {
     static let generateSourceTitle: LocalizedStringKey = "generate.source.title"
     static let generateSourceCustomTitle: LocalizedStringKey = "generate.source.custom"
     static let generateTextPromptNoSources: LocalizedStringKey = "generate.textToSay.promptEmpty"
-    static let generateVoiceRequiredTitle: LocalizedStringKey = "generate.voiceRequired.title"
-    static let generateVoiceRequiredMessage: LocalizedStringKey = "generate.voiceRequired.message"
+    static let generateNoVoiceReason: LocalizedStringKey = "generate.unavailable.noVoice"
+    static let generateNotDownloadedReason: LocalizedStringKey = "generate.unavailable.notDownloaded"
     static let deckVoiceSectionTitle: LocalizedStringKey = "decks.voice.title"
     static let deckVoiceLanguageTitle: LocalizedStringKey = "decks.voice.language"
     static let deckVoiceNoneTitle: LocalizedStringKey = "decks.voice.none"

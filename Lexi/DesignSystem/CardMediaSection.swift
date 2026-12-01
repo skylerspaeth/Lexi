@@ -95,9 +95,16 @@ struct CardMediaSection: View {
                 Button(AppStrings.audioClipChooseFileTitle, systemImage: "folder") {
                     editor.isShowingFileImporter = true
                 }
-                Button(AppStrings.audioGenerateTitle, systemImage: "sparkles") {
+                Button {
+                    guard let voice else { return }
                     editor.showGenerator(offering: speechOptions, voice: voice, speed: voiceSpeed)
+                } label: {
+                    // A menu shows a second line of text as a subtitle.
+                    Text(AppStrings.audioGenerateTitle)
+                    if let generateBlocker { Text(generateBlocker) }
+                    Image(systemName: "sparkles")
                 }
+                .disabled(generateBlocker != nil)
             } label: {
                 MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
             }
@@ -178,6 +185,12 @@ struct CardMediaSection: View {
                 }
             }
         }
+    }
+
+    /// Why a clip can't be generated right now, if it can't.
+    private var generateBlocker: LocalizedStringKey? {
+        guard let voice else { return AppStrings.generateNoVoiceReason }
+        return VoicePackStore.shared.state(of: voice) == .installed ? nil : AppStrings.generateNotDownloadedReason
     }
 
     private static let redTrashIcon: UIImage = {
@@ -357,14 +370,6 @@ private struct CardAudioEditorPresentations: ViewModifier {
                 if let voice = editor.generatorVoice {
                     GenerateAudioSheet(options: editor.generatorOptions, voice: voice, speed: editor.generatorSpeed) { editor.commit($0) }
                 }
-            }
-            .alert(
-                AppStrings.generateVoiceRequiredTitle,
-                isPresented: $editor.isShowingVoiceRequiredAlert
-            ) {
-                Button(AppStrings.okTitle, role: .cancel) {}
-            } message: {
-                Text(AppStrings.generateVoiceRequiredMessage)
             }
             .onAppear {
                 editor.commit = { [$draft] newAudio in
