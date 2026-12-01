@@ -91,9 +91,20 @@ struct CardListView: View {
         // Over the list, not a row of it, which stretched it apart.
         .overlay {
             if filteredCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
+                ContentUnavailableView {
+                    Label {
+                        // The system's gap under the icon is a little wide.
+                        Text(AppStrings.noCardsTitle)
+                            .padding(.top, -8)
+                    } icon: {
+                        Image(systemName: "rectangle.stack.badge.minus")
+                    }
+                }
             }
         }
+        // An empty list would otherwise be pulled down through the message,
+        // title and search field passing behind it.
+        .scrollDisabled(filteredCards.isEmpty)
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
         .searchable(
@@ -225,7 +236,8 @@ struct CardListView: View {
     /// padding is smaller than the top to make the two gaps look equal.
     @ViewBuilder
     private var totalCountRow: some View {
-        if !activeCards.isEmpty {
+        // With no cards to show, "No Cards" says it all.
+        if !filteredCards.isEmpty {
             Section {
                 Text(filter.isActive
                     ? AppStrings.filteredCardCountFooter(showing: filteredCards.count, total: activeCards.count)
