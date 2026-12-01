@@ -317,5 +317,5 @@
 "wizard.kind.title.first" = "Let’s Create Your First Deck";
 "wizard.kind.subtitle" = "What are you learning?";
 "wizard.name.title" = "Pick a Deck Name and Icon";
-"wizard.features.subtitle" = "Features can be changed later.";
-"wizard.features.subtitle.language" = "Features can be changed later and vary by language.";
+"wizard.features.subtitle" = "These can be adjusted later.";
+"wizard.features.subtitle.language" = "These can be adjusted later and vary by language.";

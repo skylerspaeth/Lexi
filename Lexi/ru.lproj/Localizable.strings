@@ -317,5 +317,5 @@
 "wizard.kind.title.first" = "Создадим вашу первую колоду";
 "wizard.kind.subtitle" = "Что вы изучаете?";
 "wizard.name.title" = "Выберите название и значок колоды";
-"wizard.features.subtitle" = "Функции можно изменить позже.";
-"wizard.features.subtitle.language" = "Функции можно изменить позже; их набор зависит от языка.";
+"wizard.features.subtitle" = "Их можно настроить позже.";
+"wizard.features.subtitle.language" = "Их можно настроить позже; набор функций зависит от языка.";
