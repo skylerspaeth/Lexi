@@ -62,6 +62,7 @@
 "cards.select.title" = "Выбрать карточки";
 "cards.delete.selected.message" = "Это действие нельзя отменить.";
 "cards.empty.title" = "Нет карточек";
+"cards.empty.noMatches.title" = "Нет подходящих карточек";
 "cards.view.title" = "Показать карточки";
 "cards.switchAndView.title" = "Перейти к колоде и показать карточки";
 "cards.total.title" = "Всего карточек";
@@ -102,6 +103,8 @@
 
 "practice.nextCard" = "Следующая карточка через %@";
 "practice.empty.title" = "Нечего практиковать";
+"practice.caughtUp.title" = "Вы всё повторили!";
+"practice.empty.hint" = "Добавьте карточки и возвращайтесь.";
 "practice.showAnswer.title" = "Показать ответ";
 "practice.noAnswer.title" = "Нет ответа";
 "practice.playAudio.title" = "Воспроизвести запись";

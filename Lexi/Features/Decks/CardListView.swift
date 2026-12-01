@@ -91,13 +91,17 @@ struct CardListView: View {
         // Over the list, not a row of it, which stretched it apart.
         .overlay {
             if filteredCards.isEmpty {
-                ContentUnavailableView {
-                    Label {
-                        // The system's gap under the icon is a little wide.
-                        Text(AppStrings.noCardsTitle)
-                            .padding(.top, -8)
-                    } icon: {
-                        Image(systemName: "rectangle.stack.badge.minus")
+                if !searchWords.isEmpty {
+                    ContentUnavailableView.search(text: searchText.trimmingCharacters(in: .whitespacesAndNewlines))
+                } else {
+                    ContentUnavailableView {
+                        Label {
+                            // The system's gap under the icon is a little wide.
+                            Text(activeCards.isEmpty ? AppStrings.noCardsTitle : AppStrings.noMatchingCardsTitle)
+                                .padding(.top, -8)
+                        } icon: {
+                            Image(systemName: "rectangle.stack.badge.minus")
+                        }
                     }
                 }
             }

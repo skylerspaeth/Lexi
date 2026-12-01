@@ -148,6 +148,7 @@ nonisolated enum AppStrings {
     static let learnMoreConfirmationMessage: LocalizedStringKey = "practice.learnMore.confirmation.message"
     static let deleteCardsConfirmationMessage: LocalizedStringKey = "cards.delete.selected.message"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
+    static let noMatchingCardsTitle: LocalizedStringKey = "cards.empty.noMatches.title"
     static let viewCardsTitle: LocalizedStringKey = "cards.view.title"
     static let switchAndViewCardsTitle: LocalizedStringKey = "cards.switchAndView.title"
     static let totalCardsTitle: LocalizedStringKey = "cards.total.title"
@@ -187,6 +188,8 @@ nonisolated enum AppStrings {
         String(format: localized("practice.nextCard"), interval)
     }
     static let practiceEmptyTitle: LocalizedStringKey = "practice.empty.title"
+    static let practiceCaughtUpTitle: LocalizedStringKey = "practice.caughtUp.title"
+    static let practiceEmptyDeckHint: LocalizedStringKey = "practice.empty.hint"
     static let showAnswerTitle: LocalizedStringKey = "practice.showAnswer.title"
     static let noAnswerTitle: LocalizedStringKey = "practice.noAnswer.title"
     static let practicePlayAudioTitle: LocalizedStringKey = "practice.playAudio.title"

@@ -773,6 +773,8 @@ The queue order (`PracticeQueueService`, decided 2026-11-27; `PRACTICE.md` is th
 
 The navigation subtitle says how many cards are left: those ready now, including the one on screen. A card on a learning step isn't counted until it is ready again, so the number can go back up.
 
+When nothing is ready, Practice says "You're All Caught Up!" with a countdown to the next card, or, for a deck with no cards, "Nothing to Practice" with "Add cards and come back." The countdown never says a card is later than it is: a learning card comes back exactly on time, and a review card at most an hour early (§24). The Cards list's empty states follow Apple's wording: "No Cards" for an empty deck, the system's "No Results for …" for a search, "No Matching Cards" for a filter.
+
 The practice UI should remain focused and uncluttered.
 
 The user should not need to navigate through multiple screens to grade a card.

@@ -34,6 +34,8 @@ struct PracticeView: View {
     @State private var editedItem: PracticeQueueItem?
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
+    /// Whether the deck has any cards, to tell "nothing to practice" from "all done".
+    @State private var deckHasCards = false
     /// New cards today's limit is holding back, while there is nothing to practice.
     @State private var heldBackNewCards = 0
     @State private var isConfirmingMoreNewCards = false
@@ -68,9 +70,17 @@ struct PracticeView: View {
 
             } else {
                 ContentUnavailableView {
-                    Label(AppStrings.practiceEmptyTitle, systemImage: "checkmark.circle")
+                    Label {
+                        // Matches "No Cards": the system's gap under the icon is a little wide.
+                        Text(deckHasCards ? AppStrings.practiceCaughtUpTitle : AppStrings.practiceEmptyTitle)
+                            .padding(.top, -8)
+                    } icon: {
+                        Image(systemName: "checkmark.circle")
+                    }
                 } description: {
-                    if let nextCardDate {
+                    if !deckHasCards {
+                        Text(AppStrings.practiceEmptyDeckHint)
+                    } else if let nextCardDate {
                         // Re-evaluated exactly when the whole minute left changes.
                         TimelineView(.explicit(ReviewIntervalFormatter.countdownTicks(from: .now, to: nextCardDate))) { timeline in
                             if let interval = ReviewIntervalFormatter.string(from: timeline.date, to: nextCardDate, roundsUp: true) {
@@ -479,6 +489,7 @@ struct PracticeView: View {
         nextCardDate = queue.isEmpty
             ? try? PracticeQueueService.nextAvailableDate(for: activeDeck, in: modelContext)
             : nil
+        deckHasCards = !LexiDataService.activeCards(in: cards, for: activeDeck).isEmpty
         heldBackNewCards = queue.isEmpty
             ? (try? PracticeQueueService.heldBackNewCardCount(for: activeDeck, in: modelContext)) ?? 0
             : 0

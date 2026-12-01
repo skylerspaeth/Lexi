@@ -62,6 +62,7 @@
 "cards.select.title" = "Select Cards";
 "cards.delete.selected.message" = "This can't be undone.";
 "cards.empty.title" = "No Cards";
+"cards.empty.noMatches.title" = "No Matching Cards";
 "cards.view.title" = "View Cards";
 "cards.switchAndView.title" = "Switch to Deck and View Cards";
 "cards.total.title" = "Total Cards";
@@ -102,6 +103,8 @@
 
 "practice.nextCard" = "Next card in %@";
 "practice.empty.title" = "Nothing to Practice";
+"practice.caughtUp.title" = "You’re All Caught Up!";
+"practice.empty.hint" = "Add cards and come back.";
 "practice.showAnswer.title" = "Show Answer";
 "practice.noAnswer.title" = "No answer";
 "practice.playAudio.title" = "Play Recording";
