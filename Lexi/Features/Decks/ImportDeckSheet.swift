@@ -74,6 +74,7 @@ struct ImportDeckSheet: View {
                 Section {
                     if canImportProgress {
                         Toggle(AppStrings.pullInProgressDataTitle, isOn: $includeProgress)
+                            .tint(.accentColor)
                     } else {
                         Text(AppStrings.importNoProgress)
                             .foregroundStyle(.secondary)
@@ -87,6 +88,7 @@ struct ImportDeckSheet: View {
                 Section {
                     if canImportAudio {
                         Toggle(AppStrings.pullInAudioTitle, isOn: $includeAudio)
+                            .tint(.accentColor)
                     } else {
                         Text(AppStrings.importNoAudio)
                             .foregroundStyle(.secondary)
@@ -97,6 +99,7 @@ struct ImportDeckSheet: View {
                 if let voice = DeckImportService.supportedVoice(of: state.exportedDeck) {
                     Section {
                         Toggle(AppStrings.wizardAudioTitle, isOn: $includeVoice)
+                            .tint(.accentColor)
                     } footer: {
                         // No voice rows here, so the note gives the download's size.
                         Text(AppStrings.importVoiceFooter(size: voice.downloadBytes.formatted(.byteCount(style: .file))))

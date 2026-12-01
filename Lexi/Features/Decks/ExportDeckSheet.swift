@@ -40,6 +40,7 @@ struct ExportDeckSheet: View {
             Form {
                 Section {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                        .tint(.accentColor)
                 } footer: {
                     Text(AppStrings.includeProgressDataFooter)
                 }
@@ -47,6 +48,7 @@ struct ExportDeckSheet: View {
                 Section {
                     if deckHasAudio {
                         Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
+                            .tint(.accentColor)
                     } else {
                         Text(AppStrings.exportNoAudio)
                             .foregroundStyle(.secondary)

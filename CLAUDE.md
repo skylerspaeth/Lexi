@@ -957,7 +957,7 @@ The deployment target is **iOS 26** (decided 2026-11-24), so Lexi also runs on d
 
 The home screen's drag-to-reorder is the app's own (`HomeStatGrid`), on both versions: iOS 27's `reorderContainer`/`reorderable()` was glitchy, and system drag and drop can't control the lifted preview or report when a drag ends. Its long press is a UIKit recognizer because SwiftUI's blocked scrolling.
 
-**One accent color, taken from the app icon** (decided 2026-11-29): `AccentColor` is the midpoint of the icon's purple and pink (chosen by the owner over the purple, which was too dark, and the pink). Everything tinted uses it, including every control and icon on the welcome page: **no second color there, and no gradient inside the app**. Color stays an accent: large choices are neutral cards with colored glyphs (owner: filled or gradient surfaces were too much).
+**One accent color, taken from the app icon** (decided 2026-11-29): `AccentColor` is the midpoint of the icon's purple and pink (chosen by the owner over the purple, which was too dark, and the pink). Everything tinted uses it, including every control and icon on the welcome page, and every switch (decided 2026-11-30: the owner prefers standard switch colors, but the rest of the app is already in the accent). SwiftUI switches don't take it by themselves, so each has `.tint(.accentColor)`; don't use `UISwitch.appearance()`, which turned the whole app blue: **no second color there, and no gradient inside the app**. Color stays an accent: large choices are neutral cards with colored glyphs (owner: filled or gradient surfaces were too much).
 
 Use modern SwiftUI capabilities where they improve the application.
 

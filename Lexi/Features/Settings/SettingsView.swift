@@ -18,6 +18,7 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle(AppStrings.showFrontTextOnBackTitle, isOn: showFrontTextOnBackBinding)
+                    .tint(.accentColor)
             } header: {
                 Text(AppStrings.practiceSettingsTitle)
             } footer: {
@@ -26,6 +27,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
+                    .tint(.accentColor)
             } footer: {
                 Text(AppStrings.autoPlayAudioFooter)
             }
@@ -71,6 +73,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
+                    .tint(.accentColor)
             } header: {
                 Text(AppStrings.debugTitle)
             } footer: {
