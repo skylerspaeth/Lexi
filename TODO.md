@@ -20,6 +20,7 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
   - Not a bug: a clip interrupted by Siri or a call does not resume where it left off; `AVAudioPlayer` does not do that on its own.
 - Generated audio: increasing the speech speed much above 1x starts to cut off the endings of the clip. Not investigated yet. Related existing machinery to check first: the Supertonic abrupt-ending seed search (`SherpaEngine.bestTake`, CLAUDE.md §12), which judges a take by how loud it is where it stops and was tuned at 1.0x, and the -46 dB silence trim around each sentence.
 - Move deck-specific stats into a submenu of the edit deck (deck settings) page, and global stats into a submenu towards the bottom of Settings.
+- Hide the greyed-out "Add Photo" button (`photoRow` in `CardMediaSection.swift`) and the card list's "Has Image" filter (`CardFilterKind.hasImage`). Photo support is not planned before the official release.
 
 # After publishing
 
@@ -34,3 +35,6 @@ Features and refactors. Nice to have, not blocking a release.
 - Look into replacing custom code with native SwiftUI (prototype in the simulator first; the API names are from memory and unverified):
   - `DismissesKeyboardOnBackgroundTap.swift`: a window-level tap recognizer. `@FocusState` with `.scrollDismissesKeyboard` may cover most of it, but test tapping from one text field straight to another (the keyboard must not dip), which is what it was written for.
 - Ask a Norwegian speaker whether the Norwegian voice (Piper `talesyntese`, trained on Bokmål) reads Nynorsk text (e.g. "eg", "ikkje", "kva") correctly. If it does, drop the "(Bokmål)" qualifier from the language name (`variantLanguages` in `VoicePack.swift`).
+- Home Screen quick actions (force press or long press on the app icon) for Practice and Add Word.
+- Home Screen widgets.
+- Photo support for cards (CLAUDE.md §13): bring back the "Add Photo" button and the "Has Image" filter, include images in deck export/import (a spec version bump, §14 and §35), and change the welcome page's first point to say "audio or a picture" in every language.
