@@ -345,6 +345,8 @@ When the user launches Lexi, the two most important actions should be immediatel
 
 These are the two primary product actions.
 
+They are neutral glass buttons (`HomeActionButton`) with an accent icon, and Practice's icon sits in a solid accent circle (decided 2026-12-01). The stat tiles are the home screen's color and its visual feature, so no button gets a colored surface: a filled button or a tinted wash was tried and competed with them, and a taller Practice button was rejected. Adding is also one tap away on the center tab, which stays, so adding is reachable from anywhere; Practice starts from Home.
+
 The active deck should also be apparent from the navigation area.
 
 ---

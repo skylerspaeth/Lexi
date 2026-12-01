@@ -118,7 +118,6 @@ struct HomeView: View {
                     HomeActionButton(
                         title: AppStrings.addWordTitle,
                         systemImage: "rectangle.stack.badge.plus",
-                        tint: .accentColor,
                         iconSize: 22
                     )
                 }
@@ -132,7 +131,8 @@ struct HomeView: View {
                     HomeActionButton(
                         title: AppStrings.practiceTitle,
                         systemImage: "play.fill",
-                        tint: .green
+                        iconSize: 18,
+                        isPrimary: true
                     )
                 }
                 .buttonStyle(.plain)
