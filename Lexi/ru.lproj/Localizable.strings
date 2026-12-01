@@ -203,8 +203,8 @@
 "generate.textToSay.promptEmpty" = "Введите свой текст (на карточке пока нет полей для выбора)";
 "generate.source.title" = "Источник";
 "generate.source.custom" = "Свой текст";
-"generate.unavailable.noVoice" = "Голос не выбран\nв настройках колоды";
-"generate.unavailable.notDownloaded" = "Модель ещё не скачана";
+"generate.unavailable.noVoice" = "Голос колоды не выбран";
+"generate.unavailable.notDownloaded" = "Голос ещё не скачан";
 "decks.voice.title" = "Голос для создания аудио";
 "decks.voice.language" = "Язык";
 "decks.voice.none" = "Нет";
