@@ -347,6 +347,8 @@ These are the two primary product actions.
 
 They are neutral glass buttons (`HomeActionButton`) with an accent icon, and Practice's icon sits in a solid accent circle (decided 2026-12-01). The stat tiles are the home screen's color and its visual feature, so no button gets a colored surface: a filled button or a tinted wash was tried and competed with them, and a taller Practice button was rejected. Adding is also one tap away on the center tab, which stays, so adding is reachable from anywhere; Practice starts from Home.
 
+**Stat tile style** (`HomeTileStyle`, Settings → Home Screen → Tile Style, decided 2026-12-02): the tiles can be the original bright glass gradients or one of three neutral looks on bare glass (a colored icon; a colored icon and text; the icon on a gradient badge). Every style is glass, so it matches the Add Card and Practice rows; a flat card color with the rows made flat too was tried and the owner preferred glass throughout. White text on the glass tiles measures about 2:1 once rendered (Apple asks for 3:1 to 4.5:1), and darker text on them was tried and judged worse, so the neutral styles are the accessible choice, not a change to the default. The picker is swipeable pages (system page dots), each showing the user's own tiles at real size; nothing changes until **Use This Style**. The choice is `AppSettings.homeTileStyle`, so it syncs and the field needs the CloudKit schema deployed before a release (§5).
+
 The active deck should also be apparent from the navigation area.
 
 ---

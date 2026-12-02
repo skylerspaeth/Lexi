@@ -119,10 +119,15 @@ struct CardListView: View {
         .navigationTitle(AppStrings.cardsTitle)
         .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if isSelecting {
+            // Each state is its own item rather than one item whose content
+            // changes: swapping a toolbar button's content in place sometimes
+            // left an empty gap where the last button should be.
+            if isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
                     deleteSelectedButton
-                } else {
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isImportingCards = true
                     } label: {
@@ -149,15 +154,21 @@ struct CardListView: View {
                 .accessibilityLabel(AppStrings.sortTitle)
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(
-                    isSelecting ? AppStrings.cancelTitle : AppStrings.selectCardsTitle,
-                    systemImage: isSelecting ? "xmark" : "checkmark.circle"
-                ) {
-                    setSelecting(!isSelecting)
+            if isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.cancelTitle, systemImage: "xmark") {
+                        setSelecting(false)
+                    }
+                    .labelStyle(.iconOnly)
                 }
-                .labelStyle(.iconOnly)
-                .disabled(!isSelecting && activeCards.isEmpty)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.selectCardsTitle, systemImage: "checkmark.circle") {
+                        setSelecting(true)
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(activeCards.isEmpty)
+                }
             }
         }
     }

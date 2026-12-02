@@ -171,6 +171,13 @@ enum LexiDataService {
         try context.save()
     }
 
+    static func setHomeTileStyle(_ rawValue: String, in context: ModelContext) throws {
+        let settings = try settings(in: context)
+        settings.homeTileStyle = rawValue
+        settings.updatedAt = Date()
+        try context.save()
+    }
+
     static func setAutoPlaysAudio(_ isEnabled: Bool, in context: ModelContext) throws {
         let settings = try settings(in: context)
         settings.autoPlaysAudio = isEnabled

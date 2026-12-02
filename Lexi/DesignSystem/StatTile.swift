@@ -28,6 +28,9 @@ struct StatTile: View {
     /// Whether the glass reacts to touches.
     var isInteractive = true
 
+    @Environment(\.homeTileStyle) private var style
+    @Environment(\.colorScheme) private var colorScheme
+
     /// The tile's outer padding. Internal (not private) so other home
     /// screen views — like the "add stat" placeholder — can match this
     /// tile's layout rhythm exactly instead of guessing at magic numbers.
@@ -54,21 +57,19 @@ struct StatTile: View {
 
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(labelColor)
                     .lineLimit(1)
                     .allowsTightening(true)
                     .minimumScaleFactor(0.6)
             }
 
-            Image(systemName: symbol)
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(.white)
+            icon
                 .frame(width: Self.iconSlotSize, height: Self.iconSlotSize)
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             Text(Self.formattedValue(value, style: valueStyle))
                 .font(.system(size: Self.iconSlotSize, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(numberColor)
                 .lineLimit(1)
                 .offset(y: -2)
         }
@@ -78,12 +79,67 @@ struct StatTile: View {
         // so it keeps its color even where the system drops glass styling
         // (e.g. the app switcher). The glass supplies the border and the
         // interactive press scale, same as `HomeActionButton`.
-        .background(
-            LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 24)
-        )
+        .background(surface, in: .rect(cornerRadius: 24))
         .glassEffect(.regular.interactive(isInteractive), in: .rect(cornerRadius: 24))
         .contentShape(.rect(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: Styles
+
+    /// The color of a neutral tile's icon and text: the gradient's light end on
+    /// a dark screen, its dark end on a light one, so it stays readable.
+    private var accent: Color {
+        (colorScheme == .dark ? gradient.first : gradient.last) ?? .primary
+    }
+
+    private var numberColor: Color {
+        switch style {
+        case .glass: .white
+        case .icon, .badge: .primary
+        case .iconAndText: accent
+        }
+    }
+
+    private var labelColor: Color {
+        switch style {
+        case .glass: .white
+        case .icon, .badge: .secondary
+        case .iconAndText: accent
+        }
+    }
+
+    /// The colorful style fills the tile with its gradient; the others leave
+    /// the glass bare.
+    private var surface: AnyShapeStyle {
+        style == .glass
+            ? AnyShapeStyle(LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+            : AnyShapeStyle(Color.clear)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        switch style {
+        case .glass:
+            Image(systemName: symbol)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(.white)
+        case .icon, .iconAndText:
+            Image(systemName: symbol)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(accent)
+        case .badge:
+            Image(systemName: badgeGlyph)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing), in: .circle)
+        }
+    }
+
+    /// A circle badge can't hold a symbol that is already a circle.
+    private var badgeGlyph: String {
+        [symbol.replacing(".circle.fill", with: ".fill"), symbol.replacing(".circle.fill", with: "")]
+            .first { UIImage(systemName: $0) != nil } ?? symbol
     }
 
     static func formattedValue(_ value: Int, style: HomeStatValueStyle) -> String {

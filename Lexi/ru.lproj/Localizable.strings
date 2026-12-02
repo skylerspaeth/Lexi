@@ -322,3 +322,18 @@
 "wizard.name.title" = "Выберите название и значок колоды";
 "wizard.features.subtitle" = "Их можно настроить позже.";
 "wizard.features.subtitle.language" = "Их можно настроить позже; набор функций зависит от языка.";
+
+/* Home screen tile style */
+"settings.homeScreen.title" = "Главный экран";
+"tileStyle.title" = "Стиль плиток";
+"tileStyle.sampleNote" = "Показано с вашими плитками главного экрана и примерами чисел.";
+"tileStyle.use" = "Использовать этот стиль";
+"tileStyle.inUse" = "Текущий стиль";
+"tileStyle.glass.title" = "Яркие";
+"tileStyle.glass.detail" = "Яркие плитки с белым текстом";
+"tileStyle.icon.title" = "Цветной значок";
+"tileStyle.icon.detail" = "Простые плитки с цветными значками";
+"tileStyle.iconAndText.title" = "Цветные значок и текст";
+"tileStyle.iconAndText.detail" = "Простые плитки с цветными значками и текстом";
+"tileStyle.badge.title" = "Бейдж";
+"tileStyle.badge.detail" = "Простые плитки со значками на цветных бейджах";

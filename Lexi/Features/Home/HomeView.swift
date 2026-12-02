@@ -101,6 +101,7 @@ struct HomeView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+        .environment(\.homeTileStyle, HomeTileStyle.current(in: settings))
     }
 
     private var content: some View {

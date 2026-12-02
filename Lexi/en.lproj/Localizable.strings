@@ -322,3 +322,18 @@
 "wizard.name.title" = "Pick a Deck Name and Icon";
 "wizard.features.subtitle" = "These can be adjusted later.";
 "wizard.features.subtitle.language" = "These can be adjusted later and vary by language.";
+
+/* Home screen tile style */
+"settings.homeScreen.title" = "Home Screen";
+"tileStyle.title" = "Tile Style";
+"tileStyle.sampleNote" = "Shown with your home screen tiles and sample numbers.";
+"tileStyle.use" = "Use This Style";
+"tileStyle.inUse" = "Current Style";
+"tileStyle.glass.title" = "Colorful";
+"tileStyle.glass.detail" = "Bright tiles with white text";
+"tileStyle.icon.title" = "Colored Icon";
+"tileStyle.icon.detail" = "Plain tiles with colored icons";
+"tileStyle.iconAndText.title" = "Colored Icon and Text";
+"tileStyle.iconAndText.detail" = "Plain tiles with colored icons and text";
+"tileStyle.badge.title" = "Badge";
+"tileStyle.badge.detail" = "Plain tiles with icons on colorful badges";
