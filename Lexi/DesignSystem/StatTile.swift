@@ -158,7 +158,11 @@ struct StatTile: View {
 
         let thousands = Double(count) / 1000
         let decimals = thousands < 10 ? 1 : 0
-        return AppStrings.shortThousands(thousands.formatted(.number.precision(.fractionLength(0...decimals))))
+        // Halves round up (2050 is "2.1k"); the default rounds them to even.
+        let rounded = thousands.formatted(
+            .number.precision(.fractionLength(0...decimals)).rounded(rule: .toNearestOrAwayFromZero)
+        )
+        return AppStrings.shortThousands(rounded)
     }
 
     static func formattedDuration(minutes: Int) -> String {
