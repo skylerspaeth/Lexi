@@ -8,14 +8,22 @@
 import SwiftData
 import SwiftUI
 
-/// Where Home sends the user to see its stats: the sheet itself, optionally
-/// with the row for a tapped stat tile highlighted.
+/// Where Home sends the user when a stat tile is tapped: the stats page that
+/// holds that tile's stat, with its row highlighted.
 struct StatsDestination: Hashable, Identifiable {
-    var id: HomeStatKind? { highlightedKind }
-    var highlightedKind: HomeStatKind?
+    var id: HomeStatKind { kind }
+    var kind: HomeStatKind
 }
 
+/// The deck's own stats live in its settings page and the app-wide ones in
+/// Settings, so each page shows only one kind.
 struct StatsView: View {
+    enum Scope {
+        case app
+        case deck(Deck)
+    }
+
+    var scope: Scope
     var highlightedKind: HomeStatKind?
 
     @Query private var decks: [Deck]
@@ -23,33 +31,22 @@ struct StatsView: View {
     @Query private var reviewStates: [ReviewState]
     @Query private var reviewEvents: [ReviewEvent]
     @Query private var settings: [AppSettings]
-    @Environment(\.dismiss) private var dismiss
     @State private var highlightedRow: HomeStatKind?
-
-    private static let appKinds = HomeStatKind.allCases.filter(\.isAppWide)
-    private static let deckKinds = HomeStatKind.allCases.filter { !$0.isAppWide }
 
     var body: some View {
         ScrollViewReader { proxy in
             List {
                 let now = Date.now
-                let deck = LexiDataService.activeDeck(from: decks, settings: settings)
-
-                Section(AppStrings.statsAppSectionTitle) {
-                    ForEach(Self.appKinds) { kind in
-                        statRow(kind, deck: deck, now: now)
-                    }
-                }
 
                 Section {
-                    ForEach(Self.deckKinds) { kind in
+                    ForEach(kinds) { kind in
                         statRow(kind, deck: deck, now: now)
                     }
-                } header: {
-                    Text(AppStrings.statsDeckSectionTitle)
                 } footer: {
                     if let deck {
                         Text(AppStrings.statsDeckFooter(deckName: deck.name))
+                    } else {
+                        Text(AppStrings.globalStatsFooter)
                     }
                 }
             }
@@ -70,7 +67,16 @@ struct StatsView: View {
         }
         .navigationTitle(AppStrings.statsTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(AppStrings.doneTitle) { dismiss() } } }
+    }
+
+    private var deck: Deck? {
+        if case .deck(let deck) = scope { deck } else { nil }
+    }
+
+    private var kinds: [HomeStatKind] {
+        HomeStatKind.allCases.filter { kind in
+            if case .app = scope { kind.isAppWide } else { !kind.isAppWide }
+        }
     }
 
     private func statRow(_ kind: HomeStatKind, deck: Deck?, now: Date) -> some View {
@@ -145,7 +151,7 @@ struct StatsView: View {
 
 #Preview {
     NavigationStack {
-        StatsView(highlightedKind: .timeWeek)
+        StatsView(scope: .app, highlightedKind: .totalReviews)
     }
     .modelContainer(LexiModelContainer.preview)
 }

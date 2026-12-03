@@ -69,15 +69,6 @@ struct HomeView: View {
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            statsDestination = StatsDestination()
-                        } label: {
-                            Image(systemName: "chart.bar.xaxis")
-                        }
-                        .accessibilityLabel(AppStrings.statsAccessibility)
-                    }
-
-                    ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
                             SettingsView()
                         } label: {
@@ -90,7 +81,15 @@ struct HomeView: View {
             .deckSwitcherDestinations(for: .home, navigation: navigation)
             .sheet(item: $statsDestination) { destination in
                 NavigationStack {
-                    StatsView(highlightedKind: destination.highlightedKind)
+                    StatsView(
+                        scope: destination.kind.isAppWide ? .app : activeDeck.map { .deck($0) } ?? .app,
+                        highlightedKind: destination.kind
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(AppStrings.doneTitle) { statsDestination = nil }
+                        }
+                    }
                 }
             }
             .sheet(isPresented: $isShowingAddStatSheet) {
@@ -222,7 +221,7 @@ struct HomeView: View {
         case nil:
             // No action of its own: show where this number comes from.
             Button {
-                statsDestination = StatsDestination(highlightedKind: item.kind)
+                statsDestination = StatsDestination(kind: item.kind)
             } label: {
                 tile
             }

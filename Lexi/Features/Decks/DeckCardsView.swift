@@ -42,6 +42,14 @@ struct DeckCardsView: View {
                 ViewCardsButton(deck: deck)
             }
 
+            Section {
+                NavigationLink(AppStrings.viewDeckStatsTitle) {
+                    StatsView(scope: .deck(deck))
+                }
+            } header: {
+                Text(AppStrings.statsTitle)
+            }
+
             NewCardsPerDaySection(count: Binding(
                 get: { deck.newCardsPerDay },
                 set: { try? LexiDataService.setNewCardsPerDay($0, for: deck, in: modelContext) }
