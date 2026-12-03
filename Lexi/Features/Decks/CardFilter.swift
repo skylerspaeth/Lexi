@@ -22,6 +22,11 @@ enum CardFilterKind: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// What the filter menu offers. The rest are only reached from the home
+    /// stat tiles (Later Today, Cards Studied) or are not offered yet: Has
+    /// Image and Has Any Media wait for photo support (see TODO.md).
+    static let menuCases: [CardFilterKind] = [.new, .hasAudio]
+
     var title: LocalizedStringKey {
         switch self {
         case .dueNow: AppStrings.nowTitle

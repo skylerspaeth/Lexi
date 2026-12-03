@@ -21,7 +21,7 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
 - Generated audio: increasing the speech speed much above 1x starts to cut off the endings of the clip. Not investigated yet. Related existing machinery to check first: the Supertonic abrupt-ending seed search (`SherpaEngine.bestTake`, CLAUDE.md §12), which judges a take by how loud it is where it stops and was tuned at 1.0x, and the -46 dB silence trim around each sentence.
 - Move deck-specific stats into a submenu of the edit deck (deck settings) page, and global stats into a submenu towards the bottom of Settings.
 - The home stat tiles' white text and icons measure about 2:1 on the rendered gradients (Apple asks for 3:1 for large or bold text and 4.5:1 for small), because the glass lightens them. Very dark text tinted to each tile's color was tried (2026-12-02) and passed everywhere but was judged worse looking (muddy, and the icons lost their bright badge look), so it was reverted. Settings → Home Screen → Tile Style now offers neutral tiles with a colored icon, which are the accessible choice, but the default is still the bright gradients. Options not yet tried for those: a faint shadow behind the white text, or gradients about 10% darker.
-- Hide the greyed-out "Add Photo" button (`photoRow` in `CardMediaSection.swift`) and the card list's "Has Image" filter (`CardFilterKind.hasImage`). Photo support is not planned before the official release.
+- Hide the greyed-out "Add Photo" button (`photoRow` in `CardMediaSection.swift`). Photo support is not planned before the official release.
 
 # After publishing
 
@@ -38,4 +38,4 @@ Features and refactors. Nice to have, not blocking a release.
 - Ask a Norwegian speaker whether the Norwegian voice (Piper `talesyntese`, trained on Bokmål) reads Nynorsk text (e.g. "eg", "ikkje", "kva") correctly. If it does, drop the "(Bokmål)" qualifier from the language name (`variantLanguages` in `VoicePack.swift`).
 - Home Screen quick actions (force press or long press on the app icon) for Practice and Add Word.
 - Home Screen widgets.
-- Photo support for cards (CLAUDE.md §13): bring back the "Add Photo" button and the "Has Image" filter, include images in deck export/import (a spec version bump, §14 and §35), and change the welcome page's first point to say "audio or a picture" in every language.
+- Photo support for cards (CLAUDE.md §13): bring back the "Add Photo" button and the "Has Image" and "Has Any Media" filters (add `.hasImage` and `.hasAnyMedia` back to `CardFilterKind.menuCases`), include images in deck export/import (a spec version bump, §14 and §35), and change the welcome page's first point to say "audio or a picture" in every language.

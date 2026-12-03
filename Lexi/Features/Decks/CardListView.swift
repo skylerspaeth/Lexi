@@ -137,21 +137,10 @@ struct CardListView: View {
                 }
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                filterMenu
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker(AppStrings.sortTitle, selection: $sortMode) {
-                        ForEach(CardSortMode.allCases) { mode in
-                            Label(mode.title, systemImage: mode.systemImage).tag(mode)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
+            if !isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    viewOptionsMenu
                 }
-                .accessibilityLabel(AppStrings.sortTitle)
             }
 
             if isSelecting {
@@ -201,31 +190,50 @@ struct CardListView: View {
         }
     }
 
-    /// Whether cards must match the chosen condition or must not, then the
-    /// condition itself; "All Cards" clears it.
-    private var filterMenu: some View {
+    /// Sorting and filtering in one menu, to save room in the navigation bar.
+    /// For the filter: whether cards must match the chosen condition or must
+    /// not, then the condition itself; "All Cards" clears it.
+    private var viewOptionsMenu: some View {
+        // Toggles rather than pickers: a section's heading only shows above
+        // plain items, as in the deck switcher.
         Menu {
-            Picker(AppStrings.filterTitle, selection: $filter.isExcluded) {
-                Text(AppStrings.filterIncludeTitle).tag(false)
-                Text(AppStrings.filterExcludeTitle).tag(true)
-            }
-            .pickerStyle(.inline)
-
-            Picker(AppStrings.filterTitle, selection: $filter.kind) {
-                Label(AppStrings.filterAllCardsTitle, systemImage: "rectangle.stack")
-                    .tag(CardFilterKind?.none)
-                ForEach(CardFilterKind.allCases) { kind in
-                    Label(kind.title, systemImage: kind.systemImage).tag(CardFilterKind?.some(kind))
+            Section(AppStrings.sortTitle) {
+                ForEach(CardSortMode.allCases) { mode in
+                    Toggle(isOn: Binding(get: { sortMode == mode }, set: { _ in sortMode = mode })) {
+                        Label(mode.title, systemImage: mode.systemImage)
+                    }
                 }
             }
-            .pickerStyle(.inline)
+
+            Section(AppStrings.filterTitle) {
+                Toggle(isOn: Binding(get: { filter.kind == nil }, set: { _ in filter.kind = nil })) {
+                    Label(AppStrings.filterAllCardsTitle, systemImage: "rectangle.stack")
+                }
+                ForEach(CardFilterKind.menuCases) { kind in
+                    Toggle(isOn: Binding(get: { filter.kind == kind }, set: { _ in filter.kind = kind })) {
+                        Label(kind.title, systemImage: kind.systemImage)
+                    }
+                }
+            }
+
+            Section(AppStrings.filterModeTitle) {
+                Toggle(isOn: Binding(get: { filter.isActive && !filter.isExcluded }, set: { _ in filter.isExcluded = false })) {
+                    Label(AppStrings.filterIncludeTitle, systemImage: "eye")
+                }
+                Toggle(isOn: Binding(get: { filter.isActive && filter.isExcluded }, set: { _ in filter.isExcluded = true })) {
+                    Label(AppStrings.filterExcludeTitle, systemImage: "eye.slash")
+                }
+            }
+            // With All Cards there is nothing to match, so the mode has no effect
+            // and neither is checked, though the last choice is kept.
+            .disabled(!filter.isActive)
         } label: {
             Image(systemName: filter.isActive
                 ? "line.3.horizontal.decrease.circle.fill"
                 : "line.3.horizontal.decrease.circle")
                 .foregroundStyle(filter.isActive ? (filter.isExcluded ? Color.red : Color.blue) : Color.primary)
         }
-        .accessibilityLabel(AppStrings.filterTitle)
+        .accessibilityLabel(AppStrings.sortAndFilterTitle)
     }
 
     private var sortedList: some View {
