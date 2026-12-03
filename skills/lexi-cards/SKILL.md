@@ -17,7 +17,7 @@ single-purpose and easy to recall.
 A `.lexicards` file is a zip with one entry, `manifest.json`. Importing it in Lexi (the import button on the Cards tab, or by opening the file in Lexi from Files or AirDrop) shows every
 card with a checkbox (all on), lets the user pick the target deck, and **only adds new cards**: nothing already in the
 deck is changed, merged or removed. Lexi greys out cards the deck already has word for word and flags ones with the same front,
-but it can't judge meaning, so **you still deduplicate** (see below).
+but it can't judge meaning, so when the user gives you their deck as a `.lexideck`, **you deduplicate against it too** (step 2).
 
 ```json
 {
@@ -86,16 +86,16 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
 
 ```json
 [
-  { "frontText": "писа́ть (impf.)\nнаписа́ть (pf.)", "backText": "to write", "note": "Я пишу́ карандашо́м.\nОн написа́л письмо́ ру́чкой." },
-  { "frontText": "де́лать (impf.)\nсде́лать (pf.)", "backText": "to do, to make", "note": "Что ты де́лаешь ве́чером?\nЯ сде́лал дома́шнее зада́ние." },
-  { "frontText": "чита́ть (impf.)\nпрочита́ть (pf.)", "backText": "to read", "note": "Я чита́ю ка́ждый ве́чер.\nОна́ прочита́ла кни́гу за день." },
+  { "frontText": "писа́ть (impf.)", "backText": "to write (pf.: написа́ть)", "note": "Я пишу́ карандашо́м.\nОн написа́л письмо́ ру́чкой." },
+  { "frontText": "де́лать (impf.)", "backText": "to do, to make (pf.: сде́лать)", "note": "Что ты де́лаешь ве́чером?\nЯ сде́лал дома́шнее зада́ние." },
+  { "frontText": "чита́ть (impf.)", "backText": "to read (pf.: прочита́ть)", "note": "Я чита́ю ка́ждый ве́чер.\nОна́ прочита́ла кни́гу за день." },
   { "frontText": "приве́т",        "backText": "hi/hello (informal)",       "note": "Приве́т, брата́н! Как ты?" },
   { "frontText": "¿de dónde eres?", "backText": "where are you from?",       "note": "Soy de Estados Unidos." },
   { "frontText": "жить",           "backText": "to live",                   "note": "я живу́; ты живёшь; они живу́т" },
 
   { "frontText": "кни́га",         "backText": "book",                      "note": "Я чита́ю интере́сную кни́гу." },
   { "frontText": "Как дела́?",     "backText": "how are you?",              "note": "Хорошо́, спаси́бо. А у тебя́?" },
-  { "frontText": "говори́ть (impf.)\nсказа́ть (pf.)", "backText": "to speak, to say/tell", "note": "Он говори́т бы́стро.\nОна сказа́ла мне пра́вду." },
+  { "frontText": "говори́ть (impf.)", "backText": "to speak, to say/tell (pf.: сказа́ть)", "note": "Он говори́т бы́стро.\nОна сказа́ла мне пра́вду." },
   { "frontText": "poder",          "backText": "to be able to, can",        "note": "yo puedo; tú puedes; nosotros podemos" },
   { "frontText": "la pelota",      "backText": "ball",                      "note": "Los niños juegan con la pelota." }
 ]
@@ -114,19 +114,22 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
      status bars, similar words in suggestion lists).
    - One card per word or phrase. If a dictionary entry has several senses, use the primary one for `backText` and put
      the next most useful in `note`; don't make one card per sense unless the user asks.
-   - Check the target language's section under "Language-specific rules" for what to do with this kind of word (Russian, for instance, turns a verb
-     into a pair card).
+   - Check the target language's section under "Language-specific rules" for what to do with this kind of word (Russian, for instance, turns an
+     aspect pair into one card and a verb of motion into one card per verb).
    - Keep the original script and spelling (diacritics, articles, gender markers) as shown in the source.
    - Every card gets a `backText`; never write a front-only card. Don't invent translations or example sentences you are not
      confident of: if you can't give a meaning with confidence, ask the user, or leave that word out of the file and list it in your
      report so they can decide.
-2. **Deduplicate before writing the file.** Ask the user for the words already in the deck (a pasted list, or a
-   `.lexideck` export whose `frontText` values you can read), then drop or flag:
-   - cards whose normalized `frontText` already exists in the deck (normalize: lowercase, trim, collapse whitespace, ignore
-     leading articles only if the user says so or the language is in the article list above, and compare with diacritics both
-     kept and stripped). Nouns that differ only in article can be different words (`der See`, lake; `die See`, sea), so check the meaning;
-   - repeats inside this batch (keep the one with the best `backText`/`note`).
-   Report what you skipped and why. If the user won't or can't provide the deck's contents, say that the file isn't checked against the deck.
+2. **Deduplicate before writing the file.**
+   - Always drop repeats inside this batch (keep the one with the best `backText`/`note`).
+   - Only if the user has supplied a `.lexideck` file (uploaded or attached to the request), also check against it: the upload
+     means they want this check. Drop or flag cards whose normalized `frontText` already exists in its `frontText` values
+     (normalize: lowercase, trim, collapse whitespace, ignore leading articles only if the user says so or the language is in
+     the article list above, and compare with diacritics both kept and stripped). Nouns that differ only in article can be
+     different words (`der See`, lake; `die See`, sea), so check the meaning. A card is a duplicate only if its own front is
+     in the deck: a Russian verb of motion whose partner is there is not. Report what you skipped and why.
+   - Without a `.lexideck`, skip the deck check and don't mention it. Never ask for the deck's contents, to paste its words or
+     to export it: Lexi itself flags and greys out cards whose front the deck already has when the file is imported.
 3. **Write `manifest.json`** with the cards that remain, then **pack** it (the zip must contain `manifest.json` at its root):
 
    ```bash
@@ -134,7 +137,7 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
    ```
 4. **Validate** if you have the Lexi repository's `scripts/validate-lexideck.sh`: `scripts/validate-lexideck.sh words.lexicards`
    must print `RESULT: VALID` (it also reports the card count). Otherwise re-check the rules in the table by hand.
-5. **Hand the file to the user** and tell them how many cards it has, what you skipped as duplicates, which words you left out and why, and that they can untick any card in Lexi before adding.
+5. **Hand the file to the user** and tell them how many cards it has, what you skipped as duplicates of the deck (only if you checked against one), which words you left out and why, and that they can untick any card in Lexi before adding.
 6. **Show what is in the file, as a table.** Always end with a table of every card in the file, in this fixed column order:
    `#`, `Front`, `Meaning`, `Context`, `Notes (not added to file)`. The first four come from the packed file, never from memory. `Notes (not added to file)` is **not in
    the file**: it is for the user, one entry per card in card order, empty when there is nothing to say. Use it to flag what is
@@ -169,62 +172,59 @@ deduplicating against the deck, ignore the label.
 ### Verbs that come in a pair
 
 Many Russian verbs are one of two kinds of pair: **verbs of motion** (unidirectional / multidirectional) and **aspect pairs**
-(imperfective / perfective). If the verb the user gives belongs to a pair, **make one card for the whole pair, even if the user
-only gave one of the two.** Supply the other verb yourself when you are confident of it. Put the pair in one card with this
-layout, two lines in `frontText` and two lines in `note` (separate lines with `\n` in the JSON), the same verb order in both:
+(imperfective / perfective). If the verb the user gives belongs to a pair, **cover the whole pair, even if the user only gave
+one of the two.** Supply the other verb yourself when you are confident of it.
 
-- `frontText`: one verb per line, each followed by its label in parentheses.
-- `backText`: the shared meaning (plus the motion explanation below, for verbs of motion).
-- `note`: one short example sentence per verb, in the same order as `frontText`. Use these sentences in place of the usual
-  `я; ты; они` forms.
-
-Do not make two separate cards for the two halves of a pair. If the batch contains both halves as separate entries, merge them
-into the one card. When deduplicating against the deck, a pair is already there if **either** verb is.
+The two kinds are laid out differently, because what there is to learn differs. The two verbs of motion **mean different
+things** (one trip in one direction, often right now; or habitual or round trips), so each gets a card of its own that asks
+for its direction. The two verbs of an aspect pair **mean the same**, and what aspect means is grammar learned once for every
+verb. What is specific to each pair is which perfective goes with the imperfective (`на-`, `с-`, `про-`, or an unrelated verb,
+as `сказа́ть` is for `говори́ть`), so an aspect pair shares one card that asks for its perfective. Splitting it would make two
+cards with the same back, the second almost free once the first is recalled, and since nearly every verb has an aspect
+partner, it would roughly double the verb cards in a deck. Only about 14 pairs of verbs of motion exist.
 
 #### Verbs of motion
 
-The pair is **unidirectional first, multidirectional second**, labelled `(uni.)` and `(multi.)`. The `backText` is the
-meaning followed by a parenthesis that names both verbs and what the two kinds mean:
-`(<unidirectional>: one trip in one direction, often right now; <multidirectional>: habitual or round trips)`.
-The first example sentence uses the unidirectional verb (something happening now), the second the multidirectional one
-(something habitual).
+Make **one card per verb**: идти́ and ходи́ть are two cards. A card showing both verbs with their labels gives the answer away;
+a bare verb makes the learner recall its direction, and naming the partner on the back keeps the two associated.
+
+- `frontText`: the bare verb, with no `(uni.)`/`(multi.)` label and no partner.
+- `backText`: the meaning, then the direction, then the partner in parentheses:
+  `<meaning>: one direction, right now (partner: <multidirectional verb>)` for the unidirectional verb,
+  `<meaning>: habitual or round trips (partner: <unidirectional verb>)` for the multidirectional one.
+- `note`: line 1 is one short example sentence using the verb, showing something happening right now for the unidirectional
+  verb, and a habit or round trips for the multidirectional one. Line 2 is the forms `я …; ты …; они …`, only if the verb is
+  irregular or has a consonant or stress shift. Leave it out for a regular verb such as бе́гать, лета́ть or пла́вать.
+- Mark stress on every word of two or more syllables in all three fields.
+
+Reflexive pairs such as кати́ться / ката́ться and гна́ться / гоня́ться are verbs of motion like any other. The two verbs always
+stay separate cards: never merge them, and never drop one because its partner is in the batch or the deck.
 
 ```json
-{
-  "frontText": "везти́ (uni.)\nвози́ть (multi.)",
-  "backText": "To carry/take someone/thing by transport (везти: one trip in one direction, often right now; возить: habitual or round trips)",
-  "note": "Сейча́с я везу́ ма́му в магази́н.\nПапа вози́т меня́ в шко́лу ка́ждый день."
-}
-```
-
-```json
-{
-  "frontText": "нести́ (uni.)\nноси́ть (multi.)",
-  "backText": "To carry someone/thing on foot or by hand (нести: one trip in one direction, often right now; носить: habitual or round trips)",
-  "note": "Сейча́с я несу́ су́мки домо́й.\nЯ всегда́ ношу́ с собо́й кни́гу."
-}
+{ "frontText": "идти́", "backText": "to go on foot: one direction, right now (partner: ходи́ть)", "note": "Сейча́с я иду́ в магази́н.\nя иду́; ты идёшь; они́ иду́т" }
+{ "frontText": "ходи́ть", "backText": "to go on foot: habitual or round trips (partner: идти́)", "note": "Я хожу́ в шко́лу пешко́м ка́ждый день.\nя хожу́; ты хо́дишь; они́ хо́дят" }
 ```
 
 #### Aspect pairs
 
-The pair is **imperfective first, perfective second**, labelled `(impf.)` and `(pf.)`. The `backText` is just the shared meaning
-(plus a clarification in parentheses if useful), with no explanation of the aspects. The first example sentence uses the
-imperfective verb, the second the perfective one.
+Put the pair on one card, with the imperfective alone on the front and the perfective on the back, so that each review asks
+the learner to recall the perfective:
+
+- `frontText`: the imperfective verb, labelled `(impf.)`, even if the user only gave the perfective.
+- `backText`: the shared meaning, then the perfective in parentheses: `<meaning> (pf.: <perfective>)`. A clarification of the
+  meaning, if useful, goes in the same parentheses before it: `(celebration, picnic, party; pf.: устро́ить)`. Don't explain
+  the aspects.
+- `note`: two lines (separate them with `\n` in the JSON), one short example sentence per verb, the imperfective first. Use
+  these sentences in place of the usual `я; ты; они` forms.
+
+Do not make two separate cards for the two halves of an aspect pair. If the batch contains both halves as separate entries,
+merge them into the one card. When deduplicating against a deck, ignore the `(impf.)` label, and treat an aspect pair as
+already there if **either** verb is in a card's front (cards made by an earlier version of this skill have both verbs on the
+front).
 
 ```json
-{
-  "frontText": "заставля́ть (impf.)\nзаста́вить (pf.)",
-  "backText": "To make/force someone to do something",
-  "note": "Ма́ма заставля́ет меня́ чита́ть.\nОн заста́вил меня́ ждать."
-}
-```
-
-```json
-{
-  "frontText": "устра́ивать (impf.)\nустро́ить (pf.)",
-  "backText": "To organize/arrange a fun event (celebration, picnic, party)",
-  "note": "Мы устра́иваем вече́ринку ка́ждый год.\nОна устро́ила сюрпри́з для ма́мы."
-}
+{ "frontText": "заставля́ть (impf.)", "backText": "to make/force someone to do something (pf.: заста́вить)", "note": "Ма́ма заставля́ет меня́ чита́ть.\nОн заста́вил меня́ ждать." }
+{ "frontText": "устра́ивать (impf.)", "backText": "to organize/arrange a fun event (celebration, picnic, party; pf.: устро́ить)", "note": "Мы устра́иваем вече́ринку ка́ждый год.\nОна́ устро́ила сюрпри́з для ма́мы." }
 ```
 
 A verb with no partner (one that exists in a single aspect only), or with no universally agreed-on partner, is an ordinary card in the general style: use the verb the user asked for directly, with the usual `note`.
