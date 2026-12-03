@@ -86,16 +86,16 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
 
 ```json
 [
-  { "frontText": "писа́ть (несов.)\nнаписа́ть (сов.)", "backText": "to write", "note": "Я пишу́ карандашо́м.\nОн написа́л письмо́ ру́чкой." },
-  { "frontText": "де́лать (несов.)\nсде́лать (сов.)", "backText": "to do, to make", "note": "Что ты де́лаешь ве́чером?\nЯ сде́лал дома́шнее зада́ние." },
-  { "frontText": "чита́ть (несов.)\nпрочита́ть (сов.)", "backText": "to read", "note": "Я чита́ю ка́ждый ве́чер.\nОна́ прочита́ла кни́гу за день." },
+  { "frontText": "писа́ть (impf.)\nнаписа́ть (pf.)", "backText": "to write", "note": "Я пишу́ карандашо́м.\nОн написа́л письмо́ ру́чкой." },
+  { "frontText": "де́лать (impf.)\nсде́лать (pf.)", "backText": "to do, to make", "note": "Что ты де́лаешь ве́чером?\nЯ сде́лал дома́шнее зада́ние." },
+  { "frontText": "чита́ть (impf.)\nпрочита́ть (pf.)", "backText": "to read", "note": "Я чита́ю ка́ждый ве́чер.\nОна́ прочита́ла кни́гу за день." },
   { "frontText": "приве́т",        "backText": "hi/hello (informal)",       "note": "Приве́т, брата́н! Как ты?" },
   { "frontText": "¿de dónde eres?", "backText": "where are you from?",       "note": "Soy de Estados Unidos." },
   { "frontText": "жить",           "backText": "to live",                   "note": "я живу́; ты живёшь; они живу́т" },
 
   { "frontText": "кни́га",         "backText": "book",                      "note": "Я чита́ю интере́сную кни́гу." },
   { "frontText": "Как дела́?",     "backText": "how are you?",              "note": "Хорошо́, спаси́бо. А у тебя́?" },
-  { "frontText": "говори́ть (несов.)\nсказа́ть (сов.)", "backText": "to speak, to say/tell", "note": "Он говори́т бы́стро.\nОна сказа́ла мне пра́вду." },
+  { "frontText": "говори́ть (impf.)\nсказа́ть (pf.)", "backText": "to speak, to say/tell", "note": "Он говори́т бы́стро.\nОна сказа́ла мне пра́вду." },
   { "frontText": "poder",          "backText": "to be able to, can",        "note": "yo puedo; tú puedes; nosotros podemos" },
   { "frontText": "la pelota",      "backText": "ball",                      "note": "Los niños juegan con la pelota." }
 ]
@@ -183,7 +183,7 @@ into the one card. When deduplicating against the deck, a pair is already there 
 
 #### Verbs of motion
 
-The pair is **unidirectional first, multidirectional second**, labelled `(однонапр.)` and `(разнонапр.)`. The `backText` is the
+The pair is **unidirectional first, multidirectional second**, labelled `(uni.)` and `(multi.)`. The `backText` is the
 meaning followed by a parenthesis that names both verbs and what the two kinds mean:
 `(<unidirectional>: one trip in one direction, often right now; <multidirectional>: habitual or round trips)`.
 The first example sentence uses the unidirectional verb (something happening now), the second the multidirectional one
@@ -191,7 +191,7 @@ The first example sentence uses the unidirectional verb (something happening now
 
 ```json
 {
-  "frontText": "везти́ (однонапр.)\nвози́ть (разнонапр.)",
+  "frontText": "везти́ (uni.)\nвози́ть (multi.)",
   "backText": "To carry/take someone/thing by transport (везти: one trip in one direction, often right now; возить: habitual or round trips)",
   "note": "Сейча́с я везу́ ма́му в магази́н.\nПапа вози́т меня́ в шко́лу ка́ждый день."
 }
@@ -199,7 +199,7 @@ The first example sentence uses the unidirectional verb (something happening now
 
 ```json
 {
-  "frontText": "нести́ (однонапр.)\nноси́ть (разнонапр.)",
+  "frontText": "нести́ (uni.)\nноси́ть (multi.)",
   "backText": "To carry someone/thing on foot or by hand (нести: one trip in one direction, often right now; носить: habitual or round trips)",
   "note": "Сейча́с я несу́ су́мки домо́й.\nЯ всегда́ ношу́ с собо́й кни́гу."
 }
@@ -207,13 +207,13 @@ The first example sentence uses the unidirectional verb (something happening now
 
 #### Aspect pairs
 
-The pair is **imperfective first, perfective second**, labelled `(несов.)` and `(сов.)`. The `backText` is just the shared meaning
+The pair is **imperfective first, perfective second**, labelled `(impf.)` and `(pf.)`. The `backText` is just the shared meaning
 (plus a clarification in parentheses if useful), with no explanation of the aspects. The first example sentence uses the
 imperfective verb, the second the perfective one.
 
 ```json
 {
-  "frontText": "заставля́ть (несов.)\nзаста́вить (сов.)",
+  "frontText": "заставля́ть (impf.)\nзаста́вить (pf.)",
   "backText": "To make/force someone to do something",
   "note": "Ма́ма заставля́ет меня́ чита́ть.\nОн заста́вил меня́ ждать."
 }
@@ -221,7 +221,7 @@ imperfective verb, the second the perfective one.
 
 ```json
 {
-  "frontText": "устра́ивать (несов.)\nустро́ить (сов.)",
+  "frontText": "устра́ивать (impf.)\nустро́ить (pf.)",
   "backText": "To organize/arrange a fun event (celebration, picnic, party)",
   "note": "Мы устра́иваем вече́ринку ка́ждый год.\nОна устро́ила сюрпри́з для ма́мы."
 }
