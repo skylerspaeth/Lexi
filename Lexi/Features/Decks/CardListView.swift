@@ -111,11 +111,9 @@ struct CardListView: View {
         .scrollDisabled(filteredCards.isEmpty)
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
-        .searchable(
-            text: $searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: AppStrings.searchCardsPrompt
-        )
+        // Not `displayMode: .always`: on a cold launch the first switch to this
+        // tab then left the large title collapsed with the list not scrolled.
+        .searchable(text: $searchText, prompt: AppStrings.searchCardsPrompt)
         .navigationTitle(AppStrings.cardsTitle)
         .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
