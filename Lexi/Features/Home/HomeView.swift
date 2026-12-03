@@ -264,8 +264,8 @@ struct HomeView: View {
         let counts = practiceCounts(now: now)
         let deckStats = practiceStats
         // The Cards tab for the active deck, narrowed to the cards a stat counts.
-        func cardListRoute(_ filterKind: CardFilterKind? = nil) -> HomeStatRoute? {
-            activeDeck.map { .cardList(deckID: $0.id, filter: CardFilter(kind: filterKind)) }
+        func cardListRoute(_ filterKind: CardFilterKind? = nil, hidingMatches: Bool = false) -> HomeStatRoute? {
+            activeDeck.map { .cardList(deckID: $0.id, filter: CardFilter(kind: filterKind, isExcluded: hidingMatches)) }
         }
 
         return order.map { kind in
@@ -279,7 +279,7 @@ struct HomeView: View {
             case .totalCards:
                 HomeStatItem(kind: kind, value: activeCardCount, route: cardListRoute())
             case .cardsStudied:
-                HomeStatItem(kind: kind, value: deckStats.cardsStudied, route: cardListRoute(.studied))
+                HomeStatItem(kind: kind, value: deckStats.cardsStudied, route: cardListRoute(.new, hidingMatches: true))
             case .newCards:
                 HomeStatItem(kind: kind, value: deckStats.newCards, route: cardListRoute(.new))
             case .deckCompletion:

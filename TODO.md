@@ -20,6 +20,7 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
   - Not a bug: a clip interrupted by Siri or a call does not resume where it left off; `AVAudioPlayer` does not do that on its own.
 - Generated audio: increasing the speech speed much above 1x starts to cut off the endings of the clip. Not investigated yet. Related existing machinery to check first: the Supertonic abrupt-ending seed search (`SherpaEngine.bestTake`, CLAUDE.md §12), which judges a take by how loud it is where it stops and was tuned at 1.0x, and the -46 dB silence trim around each sentence.
 - Hide the greyed-out "Add Photo" button (`photoRow` in `CardMediaSection.swift`). Photo support is not planned before the official release.
+- Add version/build info somewhere in app
 
 # After publishing
 
@@ -38,3 +39,4 @@ Features and refactors. Nice to have, not blocking a release.
 - Home Screen quick actions (force press or long press on the app icon) for Practice and Add Word.
 - Home Screen widgets.
 - Photo support for cards (CLAUDE.md §13): bring back the "Add Photo" button and the "Has Image" and "Has Any Media" filters (add `.hasImage` and `.hasAnyMedia` back to `CardFilterKind.menuCases`), include images in deck export/import (a spec version bump, §14 and §35), and change the welcome page's first point to say "audio or a picture" in every language.
+- Make settings organize under different pages to better resemble iOS system settings now that there are so many settings. Each item on the root settings page should have an icon next to it too to visually cue the user in to what that section contains, just like how iOS settings has
