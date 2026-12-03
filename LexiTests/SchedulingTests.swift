@@ -727,7 +727,7 @@ struct SchedulingTests {
         #expect(seen != cards.map(\.id))
     }
 
-    @Test func learningCardsDoNotComeBackInTheOrderTheyWereRated() throws {
+    @Test func learningCardsComeBackExactlyOnTimeAndShuffledWhenSeveralAreReady() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
         let cards = try (0..<40).map { try LexiDataService.createCard(front: "\($0)", back: nil, deck: deck, in: context) }
@@ -739,21 +739,23 @@ struct SchedulingTests {
             )
         }
 
-        // The order they turn up in for someone waiting on Practice.
+        // Waiting on Practice: each turns up the second its button said, one after another.
         var now = localNoon
         var seen: [UUID] = []
         while let next = try PracticeQueueService.nextAvailableDate(for: deck, in: context, now: now) {
             now = next
-            let available = try PracticeQueueService.queue(for: deck, in: context, now: now).map(\.cardID)
-            for id in available where !seen.contains(id) {
+            for id in try PracticeQueueService.queue(for: deck, in: context, now: now).map(\.cardID) where !seen.contains(id) {
                 seen.append(id)
                 let rated = Double(try #require(cards.firstIndex { $0.id == id })) * 5
-                let waited = now.timeIntervalSince(localNoon) - rated
-                #expect(waited >= 10 * minute && waited <= 12.5 * minute)
+                #expect(now.timeIntervalSince(localNoon) - rated == 10 * minute)
             }
         }
         #expect(seen.count == 40)
-        #expect(seen != cards.map(\.id))
+
+        // Coming in after they have stacked up: all ready, and not in the order they were rated.
+        let stacked = try PracticeQueueService.queue(for: deck, in: context, now: localNoon.addingTimeInterval(20 * minute)).map(\.cardID)
+        #expect(stacked.count == 40)
+        #expect(stacked != cards.map(\.id))
     }
 
     // MARK: -

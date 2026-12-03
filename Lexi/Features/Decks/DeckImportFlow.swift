@@ -13,6 +13,7 @@ private struct DeckImportFlow: ViewModifier {
     @Environment(AppNavigation.self) private var navigation
     @Binding var isPicking: Bool
     @Binding var openedURL: URL?
+    let onImport: () -> Void
     @State private var state: ImportDeckState?
     @State private var errorMessage: String?
     @State private var didImport = false
@@ -38,10 +39,10 @@ private struct DeckImportFlow: ViewModifier {
                     navigation.isShowingImportToast = true
                 }
             }) { state in
-                ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio, newCardsPerDay in
+                ImportDeckSheet(state: state) { name, emoji, includeProgress, includeAudio, includeVoice, newCardsPerDay in
                     confirmImport(
                         state: state, name: name, emoji: emoji, includeProgress: includeProgress,
-                        includeAudio: includeAudio, newCardsPerDay: newCardsPerDay
+                        includeAudio: includeAudio, includeVoice: includeVoice, newCardsPerDay: newCardsPerDay
                     )
                 }
             }
@@ -77,7 +78,8 @@ private struct DeckImportFlow: ViewModifier {
     }
 
     private func confirmImport(
-        state: ImportDeckState, name: String, emoji: String, includeProgress: Bool, includeAudio: Bool, newCardsPerDay: Int
+        state: ImportDeckState, name: String, emoji: String, includeProgress: Bool, includeAudio: Bool,
+        includeVoice: Bool, newCardsPerDay: Int
     ) {
         do {
             try DeckImportService.importDeck(
@@ -86,11 +88,13 @@ private struct DeckImportFlow: ViewModifier {
                 emoji: emoji,
                 includeProgress: includeProgress,
                 includeAudio: includeAudio,
+                includeVoice: includeVoice,
                 archiveData: state.archiveData,
                 newCardsPerDay: newCardsPerDay,
                 in: modelContext
             )
             didImport = true
+            onImport()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -98,7 +102,10 @@ private struct DeckImportFlow: ViewModifier {
 }
 
 extension View {
-    func deckImportFlow(isPicking: Binding<Bool>, openedURL: Binding<URL?> = .constant(nil)) -> some View {
-        modifier(DeckImportFlow(isPicking: isPicking, openedURL: openedURL))
+    /// `onImport` runs as soon as a deck has been added.
+    func deckImportFlow(
+        isPicking: Binding<Bool>, openedURL: Binding<URL?> = .constant(nil), onImport: @escaping () -> Void = {}
+    ) -> some View {
+        modifier(DeckImportFlow(isPicking: isPicking, openedURL: openedURL, onImport: onImport))
     }
 }

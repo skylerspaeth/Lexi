@@ -40,15 +40,23 @@ struct ExportDeckSheet: View {
             Form {
                 Section {
                     Toggle(AppStrings.includeProgressDataTitle, isOn: $includeProgress)
+                        .tint(.accentColor)
                 } footer: {
                     Text(AppStrings.includeProgressDataFooter)
                 }
 
                 Section {
-                    Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
-                        .disabled(!deckHasAudio)
+                    if deckHasAudio {
+                        Toggle(AppStrings.includeAudioTitle, isOn: $includeAudio)
+                            .tint(.accentColor)
+                    } else {
+                        Text(AppStrings.exportNoAudio)
+                            .foregroundStyle(.secondary)
+                    }
                 } footer: {
-                    Text(AppStrings.includeAudioFooter)
+                    if deckHasAudio {
+                        Text(AppStrings.includeAudioFooter)
+                    }
                 }
             }
             .contentMargins(.top, 0, for: .scrollContent)

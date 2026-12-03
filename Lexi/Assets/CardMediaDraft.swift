@@ -25,7 +25,7 @@ enum CardAudioDraft {
 /// A recorded-or-picked clip that hasn't been saved to a card yet. `fileURL`
 /// points at a temp `.m4a` file. If the draft is abandoned (cancel, dismiss),
 /// the caller should remove it; any left behind are swept at next launch by
-/// `AppBootstrapService`.
+/// `AudioRecorderService.clearStagedAudio`.
 struct StagedAudioClip {
     static let mimeType = "audio/mp4"
 

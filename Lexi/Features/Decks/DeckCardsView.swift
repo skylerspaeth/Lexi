@@ -72,7 +72,7 @@ struct DeckCardsView: View {
         .scrollDismissesKeyboard(.immediately)
         .dismissesKeyboardOnBackgroundTap()
         .navigationTitle(AppStrings.editDeckTitle)
-        .onDisappear { voiceSamples.finish() }
+        .onDisappear { voiceSamples.stop() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

@@ -150,6 +150,15 @@ enum DeckImportService {
         return added
     }
 
+    /// The voice an exported deck can be imported with: nil if it had none, or
+    /// names a language or a voice this build doesn't have. A deck that named
+    /// no particular voice takes its language's default.
+    static func supportedVoice(of exportedDeck: ExportedDeck) -> VoicePack? {
+        guard let language = exportedDeck.voiceLanguage else { return nil }
+        guard let id = exportedDeck.voice else { return VoicePack.defaultPack(forLanguage: language) }
+        return VoicePack.voices(forLanguage: language).first { $0.id == id }
+    }
+
     @discardableResult
     static func importDeck(
         from exportedDeck: ExportedDeck,
@@ -157,26 +166,19 @@ enum DeckImportService {
         emoji: String,
         includeProgress: Bool,
         includeAudio: Bool = false,
+        includeVoice: Bool = true,
         archiveData: Data? = nil,
         newCardsPerDay: Int = Deck.defaultNewCardsPerDay,
         in context: ModelContext
     ) throws -> Deck {
-        // A language this build has no voice for would leave generating audio
-        // stuck on a deck setting nobody can change to it, and a voice that
-        // doesn't speak the deck's language falls back to the default one.
-        let voiceLanguage = exportedDeck.voiceLanguage.flatMap { VoicePack.languages.contains($0) ? $0 : nil }
-        let voice = voiceLanguage.flatMap { language in
-            exportedDeck.voice.flatMap { id in
-                VoicePack.voices(forLanguage: language).contains { $0.id == id } ? id : nil
-            }
-        }
+        let voice = includeVoice ? supportedVoice(of: exportedDeck) : nil
         let deck = Deck(
             name: LexiDataService.sanitizedName(name, fallback: AppStrings.localized("decks.defaultName")),
             emoji: LexiDataService.sanitizedEmoji(emoji),
             labelSlots: exportedDeck.labelSlots,
-            voiceLanguageCode: voiceLanguage,
-            voiceID: voice,
-            voiceSpeed: voiceLanguage == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
+            voiceLanguageCode: voice?.baseLanguage,
+            voiceID: voice.flatMap { _ in exportedDeck.voice },
+            voiceSpeed: voice == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
         )
         deck.newCardsPerDay = newCardsPerDay
         context.insert(deck)

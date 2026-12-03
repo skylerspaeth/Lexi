@@ -1,14 +1,33 @@
 # Lexi
 
+## Language Support
+
+The features that depend on a deck's language. Everything else in Lexi works with any language, even if it's not listed below.
+
+| Language | Voice model (pronunciation audio) |
+| --- | --- |
+| Albanian | Piper (CC0) |
+| Arabic | Supertonic (OpenRAIL-M) |
+| Chinese (Mandarin) | Kokoro (Apache 2.0) |
+| Dutch | Supertonic (OpenRAIL-M) |
+| English | Kokoro (Apache 2.0) by default, or Supertonic (OpenRAIL-M) |
+| French | Supertonic (OpenRAIL-M) |
+| German | Supertonic (OpenRAIL-M) |
+| Hindi | Supertonic (OpenRAIL-M) |
+| Hungarian | Supertonic (OpenRAIL-M) |
+| Italian | Supertonic (OpenRAIL-M) |
+| Japanese | Supertonic (OpenRAIL-M) |
+| Korean | Supertonic (OpenRAIL-M) |
+| Norwegian (Bokmål) | Piper (CC0) |
+| Portuguese | Supertonic (OpenRAIL-M) |
+| Russian | Supertonic (OpenRAIL-M) |
+| Spanish | Supertonic (OpenRAIL-M) |
+| Swedish | Supertonic (OpenRAIL-M) |
+| Turkish | Supertonic (OpenRAIL-M) |
+
 ## Voice models
 
-Lexi generates pronunciation audio on-device with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Which model speaks a language:
-
-| Model | License | Languages |
-| --- | --- | --- |
-| Kokoro | Apache 2.0 | English (default), Mandarin Chinese |
-| Supertonic | OpenRAIL-M | Arabic, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Swedish, Turkish |
-| Piper | CC0 (per voice) | Norwegian (Bokmål), Albanian |
+Lexi generates pronunciation audio on-device with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 
 Voice models are downloaded on demand from [Lexi-VoiceModels](https://github.com/skylerspaeth/Lexi-VoiceModels) ([releases](https://github.com/skylerspaeth/Lexi-VoiceModels/releases)), Lexi's own static mirror. The upstream archives are `.tar.bz2`, which iOS can't natively unpack, so each model is repacked as a `.zip` with its license text added, and Lexi needs no backend to serve them. This avoids extra dependencies: zips are unpacked with ZIPFoundation, which Lexi already uses for deck import and export, instead of adding a bzip2 and tar reader.
 
@@ -67,6 +86,11 @@ Unit tests cover the merge rules, but CloudKit itself needs real devices (or a d
 - Create decks, cards and a recording on one; they appear on the other.
 - Turn on airplane mode on both, edit different cards (and a review of the *same* card) on each, then reconnect: both reviews count, nothing is lost.
 - Delete a deck on one while adding a card to it on the other: the card goes with the deck.
-- Install on a second device with existing iCloud data: one starting deck, one set of settings, and the active deck is the one from the first device.
+- Reinstall, or install on a second device, with existing iCloud data: welcome, then by itself "Getting Your Decks", then the decks, with no extra one, one set of settings, and the same active deck.
+- Delete every deck, let that sync, and reinstall: it ends in setup, never stuck.
+- First launch signed in with no data, signed out, and in airplane mode: welcome at once, and Get Started opens the wizard without a pause.
+- Tap Get Started on a slow connection before iCloud answers: an alert offers the decks, and both choices work.
+- Make a deck while signed out, then sign in: it uploads and sits beside the account's decks.
+- The `sync` log says how long iCloud took to say whether it holds data.
 - Airplane mode shows "Waiting for connection" in Settings; signing out of iCloud shows "Sync unavailable" and the app keeps working.
 - The console shows each import and export (subsystem `net.skyspa.Lexi`, category `sync`).

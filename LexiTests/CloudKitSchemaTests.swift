@@ -81,7 +81,7 @@ struct CloudKitSchemaTests {
             "id": "UUID", "activeDeckID": "Optional<UUID>", "isDebugModeEnabled": "Bool",
             "showsFrontTextOnCardBack": "Bool", "autoPlaysAudio": "Bool", "dayStartHour": "Int",
             "primaryCardFontSize": "Double", "secondaryCardFontSize": "Double",
-            "homeStatOrder": "Array<String>", "hasCustomizedHomeStats": "Bool",
+            "homeStatOrder": "Array<String>", "hasCustomizedHomeStats": "Bool", "homeTileStyle": "String",
             "createdAt": "Date", "updatedAt": "Date"
         ]
     ]

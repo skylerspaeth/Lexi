@@ -88,6 +88,27 @@ struct CardListView: View {
             }
         }
         .environment(\.editMode, $editMode)
+        // Over the list, not a row of it, which stretched it apart.
+        .overlay {
+            if filteredCards.isEmpty {
+                if !searchWords.isEmpty {
+                    ContentUnavailableView.search(text: searchText.trimmingCharacters(in: .whitespacesAndNewlines))
+                } else {
+                    ContentUnavailableView {
+                        Label {
+                            // The system's gap under the icon is a little wide.
+                            Text(activeCards.isEmpty ? AppStrings.noCardsTitle : AppStrings.noMatchingCardsTitle)
+                                .padding(.top, -8)
+                        } icon: {
+                            Image(systemName: "rectangle.stack.badge.minus")
+                        }
+                    }
+                }
+            }
+        }
+        // An empty list would otherwise be pulled down through the message,
+        // title and search field passing behind it.
+        .scrollDisabled(filteredCards.isEmpty)
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
         .searchable(
@@ -98,45 +119,45 @@ struct CardListView: View {
         .navigationTitle(AppStrings.cardsTitle)
         .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if isSelecting {
+            // Each state is its own item rather than one item whose content
+            // changes: swapping a toolbar button's content in place sometimes
+            // left an empty gap where the last button should be.
+            if isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
                     deleteSelectedButton
-                } else {
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isImportingCards = true
                     } label: {
-                        Image(systemName: "square.and.arrow.down")
+                        Image(systemName: "tray.and.arrow.down")
                     }
                     .accessibilityLabel(AppStrings.importCardsAccessibility)
                 }
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                filterMenu
+            if !isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    viewOptionsMenu
+                }
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker(AppStrings.sortTitle, selection: $sortMode) {
-                        ForEach(CardSortMode.allCases) { mode in
-                            Label(mode.title, systemImage: mode.systemImage).tag(mode)
-                        }
+            if isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.cancelTitle, systemImage: "xmark") {
+                        setSelecting(false)
                     }
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
+                    .labelStyle(.iconOnly)
                 }
-                .accessibilityLabel(AppStrings.sortTitle)
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(
-                    isSelecting ? AppStrings.cancelTitle : AppStrings.selectCardsTitle,
-                    systemImage: isSelecting ? "xmark" : "checkmark.circle"
-                ) {
-                    setSelecting(!isSelecting)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(AppStrings.selectCardsTitle, systemImage: "checkmark.circle") {
+                        setSelecting(true)
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(activeCards.isEmpty)
                 }
-                .labelStyle(.iconOnly)
-                .disabled(!isSelecting && activeCards.isEmpty)
             }
         }
     }
@@ -169,41 +190,56 @@ struct CardListView: View {
         }
     }
 
-    /// Whether cards must match the chosen condition or must not, then the
-    /// condition itself; "All Cards" clears it.
-    private var filterMenu: some View {
+    /// Sorting and filtering in one menu, to save room in the navigation bar.
+    /// For the filter: whether cards must match the chosen condition or must
+    /// not, then the condition itself; "All Cards" clears it.
+    private var viewOptionsMenu: some View {
+        // Toggles rather than pickers: a section's heading only shows above
+        // plain items, as in the deck switcher.
         Menu {
-            Picker(AppStrings.filterTitle, selection: $filter.isExcluded) {
-                Text(AppStrings.filterIncludeTitle).tag(false)
-                Text(AppStrings.filterExcludeTitle).tag(true)
-            }
-            .pickerStyle(.inline)
-
-            Picker(AppStrings.filterTitle, selection: $filter.kind) {
-                Label(AppStrings.filterAllCardsTitle, systemImage: "rectangle.stack")
-                    .tag(CardFilterKind?.none)
-                ForEach(CardFilterKind.allCases) { kind in
-                    Label(kind.title, systemImage: kind.systemImage).tag(CardFilterKind?.some(kind))
+            Section(AppStrings.sortTitle) {
+                ForEach(CardSortMode.allCases) { mode in
+                    Toggle(isOn: Binding(get: { sortMode == mode }, set: { _ in sortMode = mode })) {
+                        Label(mode.title, systemImage: mode.systemImage)
+                    }
                 }
             }
-            .pickerStyle(.inline)
+
+            Section(AppStrings.filterTitle) {
+                Toggle(isOn: Binding(get: { filter.kind == nil }, set: { _ in filter.kind = nil })) {
+                    Label(AppStrings.filterAllCardsTitle, systemImage: "rectangle.stack")
+                }
+                ForEach(CardFilterKind.menuCases) { kind in
+                    Toggle(isOn: Binding(get: { filter.kind == kind }, set: { _ in filter.kind = kind })) {
+                        Label(kind.title, systemImage: kind.systemImage)
+                    }
+                }
+            }
+
+            Section(AppStrings.filterModeTitle) {
+                Toggle(isOn: Binding(get: { filter.isActive && !filter.isExcluded }, set: { _ in filter.isExcluded = false })) {
+                    Label(AppStrings.filterIncludeTitle, systemImage: "eye")
+                }
+                Toggle(isOn: Binding(get: { filter.isActive && filter.isExcluded }, set: { _ in filter.isExcluded = true })) {
+                    Label(AppStrings.filterExcludeTitle, systemImage: "eye.slash")
+                }
+            }
+            // With All Cards there is nothing to match, so the mode has no effect
+            // and neither is checked, though the last choice is kept.
+            .disabled(!filter.isActive)
         } label: {
             Image(systemName: filter.isActive
                 ? "line.3.horizontal.decrease.circle.fill"
                 : "line.3.horizontal.decrease.circle")
                 .foregroundStyle(filter.isActive ? (filter.isExcluded ? Color.red : Color.blue) : Color.primary)
         }
-        .accessibilityLabel(AppStrings.filterTitle)
+        .accessibilityLabel(AppStrings.sortAndFilterTitle)
     }
 
     private var sortedList: some View {
         List(selection: listSelection) {
             ForEach(sortedCards) { card in
                 cardRow(for: card)
-            }
-
-            if sortedCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
 
             totalCountRow
@@ -223,7 +259,8 @@ struct CardListView: View {
     /// padding is smaller than the top to make the two gaps look equal.
     @ViewBuilder
     private var totalCountRow: some View {
-        if !activeCards.isEmpty {
+        // With no cards to show, "No Cards" says it all.
+        if !filteredCards.isEmpty {
             Section {
                 Text(filter.isActive
                     ? AppStrings.filteredCardCountFooter(showing: filteredCards.count, total: activeCards.count)
@@ -249,10 +286,6 @@ struct CardListView: View {
                     }
                 }
                 .sectionIndexLabel(section.letter)
-            }
-
-            if filteredCards.isEmpty {
-                ContentUnavailableView(AppStrings.noCardsTitle, systemImage: "rectangle.stack.badge.minus")
             }
 
             totalCountRow

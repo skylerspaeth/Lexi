@@ -313,21 +313,19 @@ enum PracticeQueueService {
         return showableAt <= now
     }
 
-    /// When a scheduled card can be shown, a random bit off its due date, or a
-    /// batch would come back in the order it was rated and the order would get
-    /// memorized instead of the cards. A card on a (re)learning step waits up
-    /// to a quarter of the step longer, 5 minutes at most (Anki does the same).
-    /// A review card is ready up to an hour early, never late, so practicing at
-    /// the same time each day still finds it. The stored due date is untouched.
+    /// When a scheduled card can be shown. A card on a (re)learning step is
+    /// shown exactly when its button said, so a countdown is true. A review
+    /// card is ready up to an hour early, never late, by a random amount, so
+    /// practicing at the same time each day still finds it and a batch rated
+    /// together doesn't come back in the order it was rated. The stored due
+    /// date is untouched.
     private static func showableAt(_ state: ReviewState) -> Date? {
         guard let dueAt = state.dueAt else { return nil }
-        guard let ratedAt = state.lastReviewedAt else { return dueAt }
-        let isReview = state.phase == .review
-        let longest = min(max(dueAt.timeIntervalSince(ratedAt), 0) / 4, isReview ? 3_600 : 300)
+        guard let ratedAt = state.lastReviewedAt, state.phase == .review else { return dueAt }
+        let longest = min(max(dueAt.timeIntervalSince(ratedAt), 0) / 4, 3_600)
         // The same for every look at this review of this card, and different after the next.
         let fraction = Double(scramble(state.cardID, with: bits(ratedAt)) % 1_000) / 1_000
-        let offset = (longest * fraction).rounded(.down)
-        return dueAt.addingTimeInterval(isReview ? -offset : offset)
+        return dueAt.addingTimeInterval(-(longest * fraction).rounded(.down))
     }
 
     /// A pseudo-random number for a card and a seed. Unlike `Hasher`, it is the

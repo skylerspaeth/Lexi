@@ -84,27 +84,12 @@ struct GeneratedAudioEditorTests {
         editor.tearDown()
     }
 
-    @Test func generatingWithoutADeckVoiceAsksForOneInsteadOfOpeningTheSheet() {
-        let editor = CardAudioEditor()
-
-        editor.showGenerator(offering: [], voice: nil)
-        #expect(editor.isShowingVoiceRequiredAlert)
-        #expect(!editor.isShowingGenerator)
-
-        // A language this build has no voice for resolves to no voice.
-        editor.isShowingVoiceRequiredAlert = false
-        editor.showGenerator(offering: [], voice: VoicePack.resolve(languageCode: "tlh", voiceID: nil))
-        #expect(editor.isShowingVoiceRequiredAlert)
-        #expect(!editor.isShowingGenerator)
-    }
-
     @Test func generatingWithADeckVoiceOpensTheSheetWithThatVoice() {
         let editor = CardAudioEditor()
 
-        editor.showGenerator(offering: .cardFields(front: "привет", back: "", note: ""), voice: VoicePack.voices(forLanguage: "nl").first)
+        editor.showGenerator(offering: .cardFields(front: "привет", back: "", note: ""), voice: VoicePack.voices(forLanguage: "nl")[0])
 
         #expect(editor.isShowingGenerator)
-        #expect(!editor.isShowingVoiceRequiredAlert)
         #expect(editor.generatorVoice?.baseLanguage == "nl")
         #expect(editor.generatorOptions.count == 3)
     }

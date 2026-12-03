@@ -34,6 +34,9 @@ final class AppSettings {
     /// choice (the user removed every stat) — without this flag we couldn't
     /// tell that apart from "never customized, use the default order".
     var hasCustomizedHomeStats: Bool = false
+    /// Raw value of `HomeTileStyle`. Kept as a string, like `homeStatOrder`, so
+    /// this layer doesn't depend on a Features-layer type.
+    var homeTileStyle: String = "glass"
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
@@ -48,6 +51,7 @@ final class AppSettings {
         secondaryCardFontSize: Double = CardTypography.secondaryDefaultSize,
         homeStatOrder: [String] = [],
         hasCustomizedHomeStats: Bool = false,
+        homeTileStyle: String = "glass",
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -61,6 +65,7 @@ final class AppSettings {
         self.secondaryCardFontSize = secondaryCardFontSize
         self.homeStatOrder = homeStatOrder
         self.hasCustomizedHomeStats = hasCustomizedHomeStats
+        self.homeTileStyle = homeTileStyle
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

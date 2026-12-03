@@ -46,8 +46,6 @@ struct GenerateAudioSheet: View {
     /// Its own editor, separate from the card form's: the form behind the
     /// sheet stays as it was while a take is being adjusted here.
     @State private var editor = CardAudioEditor()
-    /// The voice is downloaded by the app because this deck uses it, not by
-    /// this sheet; the sheet only reports how that is going.
     private let packStore = VoicePackStore.shared
     @State private var text: String
     /// The field the text came from; nil is custom text.
@@ -201,40 +199,10 @@ struct GenerateAudioSheet: View {
                     if isGenerating { ProgressView() }
                 }
             }
-            .disabled(trimmedText.isEmpty || isBusy || packStore.state(of: voice) != .installed)
-
-            switch packStore.state(of: voice) {
-            case .downloading(let fraction):
-                HStack {
-                    ProgressView(value: fraction)
-                    Text(fraction, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-            case .installing:
-                Label(AppStrings.generateUnpackingTitle, systemImage: "shippingbox")
-                    .foregroundStyle(.secondary)
-            case .failed:
-                Text(AppStrings.generateDownloadError).foregroundStyle(.red)
-                Button(AppStrings.generateVoiceRetryTitle, systemImage: "arrow.clockwise") {
-                    packStore.retry(voice)
-                }
-            case .notInstalled:
-                Button(AppStrings.generateVoiceRetryTitle, systemImage: "arrow.down.circle") {
-                    packStore.retry(voice)
-                }
-            case .installed:
-                EmptyView()
-            }
+            .disabled(trimmedText.isEmpty || isBusy)
 
             if didFailToSynthesize {
                 Text(AppStrings.generateSynthesisError).foregroundStyle(.red)
-            }
-        } footer: {
-            if packStore.state(of: voice) != .installed {
-                Text(AppStrings.generateVoiceDownloadFooter(
-                    size: voice.downloadBytes.formatted(.byteCount(style: .file))
-                ))
             }
         }
     }
@@ -247,7 +215,12 @@ struct GenerateAudioSheet: View {
         let settings = settings
         guard !text.isEmpty else { return }
 
-        guard let directory = packStore.directory(of: pack) else { return }
+        // The sheet only opens with the voice installed, but a change synced
+        // from another device can remove it.
+        guard let directory = packStore.directory(of: pack) else {
+            didFailToSynthesize = true
+            return
+        }
 
         didFailToSynthesize = false
         isGenerating = true

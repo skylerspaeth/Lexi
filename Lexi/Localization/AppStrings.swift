@@ -20,6 +20,16 @@ nonisolated enum AppStrings {
         String(format: localized("home.voiceDownload.title"), modelName)
     }
 
+    static func homeVoiceDownloadOffline(_ modelName: String) -> String {
+        String(format: localized("home.voiceDownload.offline"), modelName)
+    }
+
+    static func homeVoiceDownloadUnreachable(_ modelName: String) -> String {
+        String(format: localized("home.voiceDownload.unreachable"), modelName)
+    }
+
+    static let homeVoiceDownloadDismiss: LocalizedStringKey = "home.voiceDownload.dismiss"
+
     static func deleteDeckConfirmationMessage(deckName: String) -> String {
         String(format: localized("decks.delete.confirmation.message"), deckName)
     }
@@ -76,11 +86,6 @@ nonisolated enum AppStrings {
         String(format: localized("stat.thousands.short"), formattedNumber)
     }
 
-    /// Tells the user up front that a deck's voice is downloaded once.
-    static func generateVoiceDownloadFooter(size: String) -> String {
-        String(format: localized("generate.voice.download.footer"), size)
-    }
-
     static let voiceSettingsTitle: LocalizedStringKey = "settings.voice.title"
     static let voiceModelsUsedByTitle: LocalizedStringKey = "voiceModels.usedBy"
     static let voiceModelsMultiLanguageTitle: LocalizedStringKey = "voiceModels.multiLanguage"
@@ -96,6 +101,7 @@ nonisolated enum AppStrings {
     static let deckVoiceStateFailed: LocalizedStringKey = "decks.voice.state.failed"
     static let deckVoiceStateRetry: LocalizedStringKey = "decks.voice.state.retry"
     static let deckVoiceStateWaiting: LocalizedStringKey = "decks.voice.state.waiting"
+    static let deckVoiceStateAfterCreation: LocalizedStringKey = "decks.voice.state.afterCreation"
     static let deckVoicePlaySampleTitle: LocalizedStringKey = "decks.voice.sample.play"
     static let deckVoiceStopSampleTitle: LocalizedStringKey = "decks.voice.sample.stop"
 
@@ -123,11 +129,8 @@ nonisolated enum AppStrings {
     static let cardInfoTitle: LocalizedStringKey = "cardInfo.title"
     static let editCardTitle: LocalizedStringKey = "editCard.title"
     static let settingsTitle: LocalizedStringKey = "settings.title"
-    static let noDecksTitle: LocalizedStringKey = "decks.empty.title"
-    static let noDecksAvailable: LocalizedStringKey = "decks.empty.available"
     static let allDecksTitle: LocalizedStringKey = "decks.all.title"
     static let recentDecksTitle: LocalizedStringKey = "decks.recent.title"
-    static let addDeckTitle: LocalizedStringKey = "decks.add.title"
     static let deleteDeckTitle: LocalizedStringKey = "decks.delete.title"
     static let deleteDeckConfirmationTitle: LocalizedStringKey = "decks.delete.confirmation.title"
     static let deckNameTitle: LocalizedStringKey = "decks.name.title"
@@ -139,11 +142,13 @@ nonisolated enum AppStrings {
     static let selectCardsTitle: LocalizedStringKey = "cards.select.title"
     static let newCardsPerDayTitle: LocalizedStringKey = "decks.newCardsPerDay.title"
     static let newCardsPerDayFooter: LocalizedStringKey = "decks.newCardsPerDay.footer"
+    static let newCardsPerDayPausedFooter: LocalizedStringKey = "decks.newCardsPerDay.footer.paused"
     static let learnMoreTitle: LocalizedStringKey = "practice.learnMore.title"
     static let learnMoreConfirmationTitle: LocalizedStringKey = "practice.learnMore.confirmation.title"
     static let learnMoreConfirmationMessage: LocalizedStringKey = "practice.learnMore.confirmation.message"
     static let deleteCardsConfirmationMessage: LocalizedStringKey = "cards.delete.selected.message"
     static let noCardsTitle: LocalizedStringKey = "cards.empty.title"
+    static let noMatchingCardsTitle: LocalizedStringKey = "cards.empty.noMatches.title"
     static let viewCardsTitle: LocalizedStringKey = "cards.view.title"
     static let switchAndViewCardsTitle: LocalizedStringKey = "cards.switchAndView.title"
     static let totalCardsTitle: LocalizedStringKey = "cards.total.title"
@@ -151,6 +156,7 @@ nonisolated enum AppStrings {
     static let deckManagementTitle: LocalizedStringKey = "decks.management.title"
     static let searchCardsPrompt: LocalizedStringKey = "cards.search.prompt"
     static let filterTitle: LocalizedStringKey = "cards.filter.title"
+    static let filterModeTitle: LocalizedStringKey = "cards.filter.mode"
     static let filterIncludeTitle: LocalizedStringKey = "cards.filter.include"
     static let filterExcludeTitle: LocalizedStringKey = "cards.filter.exclude"
     static let filterAllCardsTitle: LocalizedStringKey = "cards.filter.all"
@@ -158,6 +164,7 @@ nonisolated enum AppStrings {
     static let hasImageTitle: LocalizedStringKey = "cards.filter.hasImage"
     static let hasAnyMediaTitle: LocalizedStringKey = "cards.filter.hasAnyMedia"
     static let sortTitle: LocalizedStringKey = "cards.sort.title"
+    static let sortAndFilterTitle: LocalizedStringKey = "cards.sortAndFilter.title"
     static let sortAlphabeticalTitle: LocalizedStringKey = "cards.sort.alphabetical.title"
     static let sortLastPracticedTitle: LocalizedStringKey = "cards.sort.lastPracticed.title"
     static let sortDateCreatedTitle: LocalizedStringKey = "cards.sort.dateCreated.title"
@@ -183,6 +190,8 @@ nonisolated enum AppStrings {
         String(format: localized("practice.nextCard"), interval)
     }
     static let practiceEmptyTitle: LocalizedStringKey = "practice.empty.title"
+    static let practiceCaughtUpTitle: LocalizedStringKey = "practice.caughtUp.title"
+    static let practiceEmptyDeckHint: LocalizedStringKey = "practice.empty.hint"
     static let showAnswerTitle: LocalizedStringKey = "practice.showAnswer.title"
     static let noAnswerTitle: LocalizedStringKey = "practice.noAnswer.title"
     static let practicePlayAudioTitle: LocalizedStringKey = "practice.playAudio.title"
@@ -196,6 +205,11 @@ nonisolated enum AppStrings {
     static let discardTitle: LocalizedStringKey = "action.discard"
     static let okTitle: LocalizedStringKey = "action.ok"
     static let debugTitle: LocalizedStringKey = "settings.debug.title"
+    static let homeScreenSettingsTitle: LocalizedStringKey = "settings.homeScreen.title"
+    static let tileStyleTitle: LocalizedStringKey = "tileStyle.title"
+    static let tileStyleSampleNote: LocalizedStringKey = "tileStyle.sampleNote"
+    static let tileStyleUse: LocalizedStringKey = "tileStyle.use"
+    static let tileStyleInUse: LocalizedStringKey = "tileStyle.inUse"
     static let debugModeTitle: LocalizedStringKey = "settings.debugMode.title"
     static let debugModeFooter: LocalizedStringKey = "settings.debugMode.footer"
     static let practiceSettingsTitle: LocalizedStringKey = "settings.practice.title"
@@ -236,6 +250,9 @@ nonisolated enum AppStrings {
     static let pullInProgressDataFooter: LocalizedStringKey = "decks.pullInProgressData.footer"
     static let pullInAudioTitle: LocalizedStringKey = "decks.pullInAudio.title"
     static let includeAudioFooter: LocalizedStringKey = "decks.includeAudio.footer"
+    static let importNoProgress: LocalizedStringKey = "decks.import.noProgress"
+    static let importNoAudio: LocalizedStringKey = "decks.import.noAudio"
+    static let exportNoAudio: LocalizedStringKey = "decks.export.noAudio"
     static let exportActionTitle: LocalizedStringKey = "action.export"
     static let importActionTitle: LocalizedStringKey = "action.import"
     static let importErrorTitle: LocalizedStringKey = "decks.import.error.title"
@@ -275,8 +292,8 @@ nonisolated enum AppStrings {
     static let generateSourceTitle: LocalizedStringKey = "generate.source.title"
     static let generateSourceCustomTitle: LocalizedStringKey = "generate.source.custom"
     static let generateTextPromptNoSources: LocalizedStringKey = "generate.textToSay.promptEmpty"
-    static let generateVoiceRequiredTitle: LocalizedStringKey = "generate.voiceRequired.title"
-    static let generateVoiceRequiredMessage: LocalizedStringKey = "generate.voiceRequired.message"
+    static let generateNoVoiceReason: LocalizedStringKey = "generate.unavailable.noVoice"
+    static let generateNotDownloadedReason: LocalizedStringKey = "generate.unavailable.notDownloaded"
     static let deckVoiceSectionTitle: LocalizedStringKey = "decks.voice.title"
     static let deckVoiceLanguageTitle: LocalizedStringKey = "decks.voice.language"
     static let deckVoiceNoneTitle: LocalizedStringKey = "decks.voice.none"
@@ -319,6 +336,40 @@ nonisolated enum AppStrings {
     static let trimEndHandleAccessibility: LocalizedStringKey = "media.trim.endHandle.accessibility"
     static let discardChangesTitle: LocalizedStringKey = "addWord.discard.title"
     static let discardChangesMessage: LocalizedStringKey = "addWord.discard.message"
+    static let welcomeTitle: LocalizedStringKey = "onboarding.welcome.title"
+    static let welcomeCaptureTitle: LocalizedStringKey = "onboarding.capture.title"
+    static let welcomeCaptureDetail: LocalizedStringKey = "onboarding.capture.detail"
+    static let welcomePracticeTitle: LocalizedStringKey = "onboarding.practice.title"
+    static let welcomePracticeDetail: LocalizedStringKey = "onboarding.practice.detail"
+    static let welcomePrivateTitle: LocalizedStringKey = "onboarding.private.title"
+    static let welcomePrivateDetail: LocalizedStringKey = "onboarding.private.detail"
+    static let welcomeStart: LocalizedStringKey = "onboarding.start"
+    static let wizardImport: LocalizedStringKey = "wizard.import"
+    static let fetchingTitle: LocalizedStringKey = "onboarding.fetching.title"
+    static let fetchingMessage: LocalizedStringKey = "onboarding.fetching.message"
+    static let fetchingSkip: LocalizedStringKey = "onboarding.fetching.skip"
+    static let arrivedDecksTitle: LocalizedStringKey = "onboarding.arrived.title"
+    static let arrivedDecksGo: LocalizedStringKey = "onboarding.arrived.go"
+    static let arrivedDecksKeep: LocalizedStringKey = "onboarding.arrived.keep"
+    static let wizardKindTitle: LocalizedStringKey = "wizard.kind.title"
+    static let wizardKindLanguage: LocalizedStringKey = "wizard.kind.language"
+    static let wizardKindOther: LocalizedStringKey = "wizard.kind.other"
+    static let wizardLanguageTitle: LocalizedStringKey = "wizard.language.title"
+    static let wizardLanguageSubtitle: LocalizedStringKey = "wizard.language.subtitle"
+    static let wizardOtherLanguage: LocalizedStringKey = "wizard.language.other"
+    static let wizardOtherLanguageNote: LocalizedStringKey = "wizard.language.other.note"
+    static let wizardFeaturesTitle: LocalizedStringKey = "wizard.features.title"
+    static let wizardAudioTitle: LocalizedStringKey = "wizard.features.audio"
+    static let wizardAudioFooter: LocalizedStringKey = "wizard.features.audio.footer"
+    static let wizardFeaturesSubtitle: LocalizedStringKey = "wizard.features.subtitle"
+    static let wizardLanguageFeaturesSubtitle: LocalizedStringKey = "wizard.features.subtitle.language"
+    static let wizardCreate: LocalizedStringKey = "wizard.create"
+    static let nextTitle: LocalizedStringKey = "action.next"
+    static let welcomeSubjectTitle: LocalizedStringKey = "onboarding.subject.title"
+    static let welcomeSubjectDetail: LocalizedStringKey = "onboarding.subject.detail"
+    static let wizardKindFirstTitle: LocalizedStringKey = "wizard.kind.title.first"
+    static let wizardKindSubtitle: LocalizedStringKey = "wizard.kind.subtitle"
+    static let wizardNameTitle: LocalizedStringKey = "wizard.name.title"
 
     static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
@@ -327,6 +378,11 @@ nonisolated enum AppStrings {
     static func voiceEditorMaxLengthFooter(formattedDuration: String) -> String {
         String(format: localized("media.voiceEditor.maxLength.footer"), formattedDuration)
     }
+
+    static func importVoiceFooter(size: String) -> String {
+        String(format: localized("decks.import.voice.footer"), size)
+    }
+
 
     static func importErrorMessage(for error: DeckImportError) -> String {
         switch error {

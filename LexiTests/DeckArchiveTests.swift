@@ -162,15 +162,24 @@ struct DeckArchiveTests {
         #expect(imported.voiceID == rdh)
         #expect(imported.voicePack?.id == rdh)
 
-        // A voice for some other language is dropped, so the deck falls back to
-        // the language's default voice until it chooses again.
-        var mismatched = bundle.document.decks[0]
-        mismatched.voice = "vits-piper-no_NO-talesyntese-medium"
-        let fallback = try DeckImportService.importDeck(
-            from: mismatched, name: "Dutch", emoji: "🇳🇱", includeProgress: false, in: try makeContext()
+        // A voice this build doesn't have for the language (gone, or another
+        // language's) leaves the deck with none, rather than a substitute.
+        for unsupported in ["vits-piper-no_NO-talesyntese-medium", "a-voice-since-removed"] {
+            var changed = bundle.document.decks[0]
+            changed.voice = unsupported
+            let without = try DeckImportService.importDeck(
+                from: changed, name: "Dutch", emoji: "🇳🇱", includeProgress: false, in: try makeContext()
+            )
+            #expect(without.voiceLanguageCode == nil)
+            #expect(without.voiceID == nil)
+        }
+
+        let refused = try DeckImportService.importDeck(
+            from: bundle.document.decks[0], name: "Dutch", emoji: "🇳🇱", includeProgress: false, includeVoice: false,
+            in: try makeContext()
         )
-        #expect(fallback.voiceID == nil)
-        #expect(fallback.voicePack?.id == VoicePack.defaultPack(forLanguage: "nl")?.id)
+        #expect(refused.voiceLanguageCode == nil)
+        #expect(refused.voiceID == nil)
     }
 
     @Test func importingALanguageWithNoVoiceLeavesTheDeckWithoutOne() throws {

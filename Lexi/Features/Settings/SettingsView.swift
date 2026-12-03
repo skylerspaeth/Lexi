@@ -18,6 +18,7 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle(AppStrings.showFrontTextOnBackTitle, isOn: showFrontTextOnBackBinding)
+                    .tint(.accentColor)
             } header: {
                 Text(AppStrings.practiceSettingsTitle)
             } footer: {
@@ -26,6 +27,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(AppStrings.autoPlayAudioTitle, isOn: autoPlaysAudioBinding)
+                    .tint(.accentColor)
             } footer: {
                 Text(AppStrings.autoPlayAudioFooter)
             }
@@ -62,6 +64,18 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    TileStyleView()
+                } label: {
+                    LabeledContent(AppStrings.tileStyleTitle) {
+                        Text(HomeTileStyle.current(in: settings).title)
+                    }
+                }
+            } header: {
+                Text(AppStrings.homeScreenSettingsTitle)
+            }
+
+            Section {
                 NavigationLink(AppStrings.voiceModelsTitle) {
                     VoiceModelsView()
                 }
@@ -71,6 +85,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
+                    .tint(.accentColor)
             } header: {
                 Text(AppStrings.debugTitle)
             } footer: {
@@ -91,6 +106,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle(AppStrings.settingsTitle)
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private var debugModeBinding: Binding<Bool> {
