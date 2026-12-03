@@ -32,11 +32,11 @@
 "decks.export.error.title" = "Couldn't Export Deck";
 "decks.import.title" = "Import Deck";
 "decks.import.error.title" = "Couldn't Import Deck";
-"accessibility.stats" = "Stats";
 "stats.title" = "Stats";
-"stats.section.app" = "App-Wide";
-"stats.section.deck" = "Deck-Specific";
-"stats.section.deck.footer" = "Showing stats for “%@”.";
+"stats.section.deck.footer" = "These stats are specific to the deck “%@”.";
+"stats.global.title" = "Global Stats";
+"stats.global.footer" = "These stats are app-wide, across all your decks.";
+"stats.deck.title" = "View Deck Stats";
 "stats.totalDecks" = "Total Decks";
 "stats.totalCardsAllDecks" = "Total Cards (All Decks)";
 "stats.totalReviews" = "Total Reviews";

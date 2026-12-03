@@ -84,6 +84,14 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink(AppStrings.globalStatsTitle) {
+                    StatsView(scope: .app)
+                }
+            } header: {
+                Text(AppStrings.statsTitle)
+            }
+
+            Section {
                 Toggle(AppStrings.debugModeTitle, isOn: debugModeBinding)
                     .tint(.accentColor)
             } header: {

@@ -32,11 +32,11 @@
 "decks.export.error.title" = "Не удалось экспортировать колоду";
 "decks.import.title" = "Импорт колоды";
 "decks.import.error.title" = "Не удалось импортировать колоду";
-"accessibility.stats" = "Статистика";
 "stats.title" = "Статистика";
-"stats.section.app" = "Всё приложение";
-"stats.section.deck" = "Активная колода";
-"stats.section.deck.footer" = "Статистика колоды «%@».";
+"stats.section.deck.footer" = "Эта статистика относится только к колоде «%@».";
+"stats.global.title" = "Общая статистика";
+"stats.global.footer" = "Эта статистика относится ко всему приложению и ко всем вашим колодам.";
+"stats.deck.title" = "Статистика колоды";
 "stats.totalDecks" = "Всего колод";
 "stats.totalCardsAllDecks" = "Всего карточек (все колоды)";
 "stats.totalReviews" = "Всего повторений";
