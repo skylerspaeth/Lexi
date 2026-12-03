@@ -61,7 +61,7 @@ struct ImportCardsSheet: View {
         return entries.indices.filter { index in
             let entry = entries[index]
             let haystacks = [entry.frontText, entry.backText ?? "", entry.note ?? ""].map(\.searchKey)
-            return searchWords.contains { word in haystacks.contains { $0.contains(word) } }
+            return searchWords.allSatisfy { word in haystacks.contains { $0.contains(word) } }
         }
     }
 

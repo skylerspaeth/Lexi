@@ -45,7 +45,6 @@ struct CardListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var cards: [Card]
     @Query private var reviewStates: [ReviewState]
-    @Query private var settings: [AppSettings]
     /// This deck's assets, narrowed in `init` (fetching every deck's was about 3.5 times slower, and loaded their audio too). Because
     /// that query is built in `init`, this view must not be created inside a `NavigationLink` destination: the stack re-runs the
     /// closure, the query never settles, and opening a card froze the app in a render loop (it did from Deck Settings). The Cards
@@ -114,6 +113,8 @@ struct CardListView: View {
         // Not `displayMode: .always`: on a cold launch the first switch to this
         // tab then left the large title collapsed with the list not scrolled.
         .searchable(text: $searchText, prompt: AppStrings.searchCardsPrompt)
+        // Keeps the toolbar (Select above all) on screen while searching.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .navigationTitle(AppStrings.cardsTitle)
         .cardsImportFlow(isPicking: $isImportingCards, defaultDeck: deck)
         .toolbar {
@@ -296,7 +297,6 @@ struct CardListView: View {
         let row = CardRowView(
             frontText: card.frontText,
             backText: card.backText,
-            debugMetrics: isDebugModeEnabled ? ReviewDebugMetricsService.metrics(for: reviewState(for: card)) : nil,
             highlightWords: searchWords
         )
         Group {
@@ -305,10 +305,7 @@ struct CardListView: View {
                 row
             } else {
                 NavigationLink {
-                    CardDetailView(
-                        card: card,
-                        reviewState: reviewState(for: card)
-                    )
+                    CardDetailView(card: card)
                 } label: {
                     row
                 }
@@ -375,7 +372,8 @@ struct CardListView: View {
         guard !searchWords.isEmpty else { return candidates }
         return candidates.filter { card in
             let haystacks = [card.frontText, card.backText ?? "", card.note].map(\.searchKey)
-            return searchWords.contains { word in
+            // Every word must appear somewhere, so "word 300" narrows rather than widens.
+            return searchWords.allSatisfy { word in
                 haystacks.contains { $0.contains(word) }
             }
         }
@@ -386,7 +384,9 @@ struct CardListView: View {
         case .dateCreated:
             return filteredCards.sorted { $0.createdAt < $1.createdAt }
         case .lastPracticed:
-            return filteredCards.sorted { lastPracticedDate(for: $0) > lastPracticedDate(for: $1) }
+            let states = PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: deck.id)
+            let lastPracticed = { (card: Card) in states[card.id]?.lastReviewedAt ?? .distantPast }
+            return filteredCards.sorted { lastPracticed($0) > lastPracticed($1) }
         case .alphabetical:
             return filteredCards.sorted { $0.frontText.localizedCaseInsensitiveCompare($1.frontText) == .orderedAscending }
         }
@@ -408,34 +408,18 @@ struct CardListView: View {
         }
     }
 
-    private func lastPracticedDate(for card: Card) -> Date {
-        reviewState(for: card)?.lastReviewedAt ?? .distantPast
-    }
-
-    private var isDebugModeEnabled: Bool {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.isDebugModeEnabled ?? false
-    }
-
-    private func reviewState(for card: Card) -> ReviewState? {
-        reviewStates
-            .filter { $0.cardID == card.id && $0.deletedAt == nil }
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .first
-    }
-
     private func delete(_ card: Card) {
         try? LexiDataService.deleteCard(card, in: modelContext)
     }
 }
 
-/// A card as one list row: the front, the back under it, and (in debug mode) its scheduling numbers. Takes plain
+/// A card as one list row: the front, the back under it, and its context line. Takes plain
 /// text, not a `Card`, so the same row shows cards that are not stored yet (the `.lexicards` import list).
 struct CardRowView: View {
     let frontText: String
     let backText: String?
     /// The card's context line, shown under the back when there is one.
     var noteText: String?
-    var debugMetrics: ReviewDebugMetrics?
     var highlightWords: [String] = []
 
     var body: some View {
@@ -455,30 +439,13 @@ struct CardRowView: View {
                     .foregroundStyle(.tertiary)
                     .lineLimit(2)
             }
-
-            if let metrics = debugMetrics {
-                HStack(spacing: 10) {
-                    Text(metrics.phase.rawValue.capitalized)
-                    Text(metrics.retrievabilityText)
-                    Text("S \(formatted(metrics.stability))")
-                    Text("D \(formatted(metrics.difficulty))")
-                }
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
-            }
         }
         .padding(.vertical, 4)
-    }
-
-    private func formatted(_ value: Double?) -> String {
-        guard let value else { return "--" }
-        return value.formatted(.number.precision(.fractionLength(2)))
     }
 }
 
 struct CardDetailView: View {
     let card: Card
-    let reviewState: ReviewState?
     /// Set when presented modally (e.g. from Practice): opens straight into
     /// editing and dismisses itself after saving or cancelling.
     var isModal = false
@@ -487,6 +454,9 @@ struct CardDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Query private var settings: [AppSettings]
     @Query private var audioAssets: [CardAsset]
+    /// Looked up here, not passed in: the card list builds every row's
+    /// destination up front, and a lookup per row made it quadratic.
+    @Query private var reviewStates: [ReviewState]
     @State private var isEditing: Bool
     @State private var frontText = ""
     @State private var backText = ""
@@ -502,13 +472,17 @@ struct CardDetailView: View {
         CardMediaService.activeAudio(among: audioAssets)
     }
 
-    init(card: Card, reviewState: ReviewState?, isModal: Bool = false) {
+    init(card: Card, isModal: Bool = false) {
         self.card = card
-        self.reviewState = reviewState
         self.isModal = isModal
         _isEditing = State(initialValue: isModal)
         let cardID = card.id
         _audioAssets = Query(filter: #Predicate<CardAsset> { $0.cardID == cardID && $0.deletedAt == nil })
+        _reviewStates = Query(filter: #Predicate<ReviewState> { $0.cardID == cardID })
+    }
+
+    private var reviewState: ReviewState? {
+        PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: card.deckID)[card.id]
     }
 
     var body: some View {

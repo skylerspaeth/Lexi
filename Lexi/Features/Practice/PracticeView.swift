@@ -177,11 +177,7 @@ struct PracticeView: View {
         }
         .sheet(item: $editedItem) { item in
             NavigationStack {
-                CardDetailView(
-                    card: item.card,
-                    reviewState: item.reviewState,
-                    isModal: true
-                )
+                CardDetailView(card: item.card, isModal: true)
                 .navigationBarTitleDisplayMode(.inline)
             }
             .presentationDetents([.medium, .large])
