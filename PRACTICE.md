@@ -127,7 +127,7 @@ Typed and imported cards are treated alike; only the date added counts. A `.lexi
 | Home, **Due Now** | Ready learning cards and reviews, plus today's remaining new cards |
 | Home, **Later Today** | Practiced cards that become ready before **midnight** |
 | Practice, "**x cards left**" | The queue, including the card on screen |
-| Card list, **Due Now** filter | The same cards as Home |
+| Card list, **Later Today** filter | The same cards as Home's Later Today (there is no Due Now filter: Practice shows those) |
 
 ## 7. Pros and cons
 

@@ -349,22 +349,8 @@ struct CardListView: View {
         return filter.apply(
             to: activeCards,
             statesByCardID: PracticeQueueService.canonicalStatesByCardID(reviewStates, deckID: deck.id),
-            mediaByCardID: mediaByCardID,
-            dueNowCardIDs: filter.kind == .dueNow ? dueNowCardIDs : []
+            mediaByCardID: mediaByCardID
         )
-    }
-
-    /// What Practice would show now, which depends on today's new cards.
-    private var dueNowCardIDs: Set<UUID> {
-        guard let today = try? PracticeQueueService.today(for: deck, in: modelContext) else { return [] }
-        let queue = PracticeQueueService.queue(
-            cards: cards,
-            reviewStates: reviewStates,
-            reviewEvents: today.events,
-            deck: deck,
-            dayStartHour: today.dayStartHour
-        )
-        return Set(queue.map(\.cardID))
     }
 
     private var filteredCards: [Card] {
