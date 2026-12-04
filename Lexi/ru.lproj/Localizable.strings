@@ -238,7 +238,7 @@
 "decks.voice.gender.female" = "Женский";
 "generate.voice.unpacking" = "Подготовка голоса…";
 "generate.speed.title" = "Скорость";
-"generate.pause.footer" = "Многоточие (…) делает паузу вдвое длиннее, чем между предложениями.";
+"generate.pause.footer" = "Точка, вопросительный знак или новая строка добавляют короткую паузу. Многоточие (…) — более длинную.";
 "generate.action" = "Создать";
 "generate.again" = "Создать заново";
 "generate.result.title" = "Результат";
