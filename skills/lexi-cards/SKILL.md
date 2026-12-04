@@ -92,7 +92,7 @@ Plain text only (no HTML, markdown or images). No ids, dates or review data: Lex
   { "frontText": "прочита́ть",     "backText": "to read, pf. (impf. чита́ть)",    "note": "Я прочита́л кни́гу за день." },
   { "frontText": "приве́т",        "backText": "hi/hello (informal)",       "note": "Приве́т, брата́н! Как ты?" },
   { "frontText": "¿de dónde eres?", "backText": "where are you from?",       "note": "Soy de Estados Unidos." },
-  { "frontText": "жить",           "backText": "to live",                   "note": "я живу́; ты живёшь; они живу́т" },
+  { "frontText": "жить",           "backText": "to live, impf.",            "note": "я живу́; ты живёшь; они́ живу́т" },
 
   { "frontText": "кни́га",         "backText": "book",                      "note": "Я чита́ю интере́сную кни́гу." },
   { "frontText": "Как дела́?",     "backText": "how are you?",              "note": "Хорошо́, спаси́бо. А у тебя́?" },
@@ -163,7 +163,7 @@ general style above. Add a section only when a language needs additional rules o
 Rules for cards whose `frontText` is Russian. They override the general card style in `SKILL.md` where they differ. The user's
 own instructions still win over this file.
 
-Mark stress on every word, as `SKILL.md` says, including in the example sentences.
+Mark stress on every word of two or more syllables, as `SKILL.md` says, including in the example sentences.
 
 ### Nouns ending in a soft sign
 
