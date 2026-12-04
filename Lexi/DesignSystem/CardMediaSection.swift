@@ -104,8 +104,11 @@ struct CardMediaSection: View {
                 }
                 .disabled(generateBlocker != nil)
             } label: {
+                // The row's padding moves inside the label, so a tap anywhere in the row opens the menu.
                 MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
+                    .padding(.vertical, 15)
             }
+            .listRowInsets(.vertical, 0)
             .disabled(!isEditable || editor.isProcessing)
 
         case .present(let duration):
