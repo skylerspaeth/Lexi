@@ -57,6 +57,30 @@ struct SpeechTextSplitterTests {
         #expect(split("see example.com now") == [.init(text: "see example.com now.", pauseUnits: 1)])
     }
 
+    @Test func chineseAndJapaneseMarksSplitWithoutSpaces() {
+        #expect(split("你好。我叫晓妮！你呢？") == [
+            .init(text: "你好。", pauseUnits: 1),
+            .init(text: "我叫晓妮！", pauseUnits: 1),
+            .init(text: "你呢？", pauseUnits: 1),
+        ])
+        #expect(split("こんにちは。ゆいです。") == [
+            .init(text: "こんにちは。", pauseUnits: 1),
+            .init(text: "ゆいです。", pauseUnits: 1),
+        ])
+    }
+
+    @Test func hindiAndArabicMarksSplit() {
+        #expect(split("नमस्ते। मेरा नाम प्रिया है।") == [
+            .init(text: "नमस्ते।", pauseUnits: 1),
+            .init(text: "मेरा नाम प्रिया है।", pauseUnits: 1),
+        ])
+        #expect(split("مرحباً. كيف حالك؟ جيد") == [
+            .init(text: "مرحباً.", pauseUnits: 1),
+            .init(text: "كيف حالك؟", pauseUnits: 1),
+            .init(text: "جيد.", pauseUnits: 1),
+        ])
+    }
+
     @Test func newlinesSeparateSentences() {
         #expect(split("first line\nsecond line") == [
             .init(text: "first line.", pauseUnits: 1),
