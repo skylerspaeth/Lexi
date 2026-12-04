@@ -382,7 +382,8 @@ struct CardListView: View {
         let grouped = Dictionary(grouping: filteredCards) { card -> String in
             let firstCharacter = card.frontText.trimmingCharacters(in: .whitespacesAndNewlines).first
             guard let firstCharacter, firstCharacter.isLetter else { return "#" }
-            return String(firstCharacter).uppercased()
+            // searchKey drops a stress mark, so "А́" files under "А".
+            return String(firstCharacter).searchKey.uppercased()
         }
         return grouped.keys.sorted().map { letter in
             AlphabetSection(
