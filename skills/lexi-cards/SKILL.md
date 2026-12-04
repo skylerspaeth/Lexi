@@ -160,23 +160,23 @@ general style above. Add a section only when a language needs additional rules o
 
 ### Russian
 
-Rules for cards whose `frontText` is Russian. They override the general card style in `SKILL.md` where they differ. The user's
-own instructions still win over this file.
+Rules for cards whose `frontText` is Russian. They override the general card style above where they differ. The user's
+own instructions still win over them.
 
-Mark stress on every word of two or more syllables, as `SKILL.md` says, including in the example sentences.
+Mark stress on every word of two or more syllables, as the general card style says, including in the example sentences.
 
 **Always write `ё` wherever the dictionary spells the word with it** (`ещё`, `её`, `идёт`, `всё`), in every field, even if the
 source writes `е` in its place, as everyday Russian text usually does. `ё` shows the learner both the sound and the stress, and
 sometimes the word itself (`всё`, everything; `все`, everyone).
 
-### Nouns ending in a soft sign
+#### Nouns ending in a soft sign
 
 The ending `ь` doesn't reliably show a noun's gender, so when the card is a noun whose dictionary form ends in `ь`, label it in
 `frontText` with `(м.)` or `(ж.)`: `слова́рь (м.)`, `тетра́дь (ж.)`. Label every such noun, even where a spelling pattern gives the
 gender away. If you are not sure of the gender, leave the label off and say so in the report's Notes column. When
 deduplicating against the deck, ignore the label.
 
-### Verbs that come in a pair
+#### Verbs that come in a pair
 
 Many Russian verbs are one of two kinds of pair: **verbs of motion** (unidirectional `uni.` / multidirectional `multi.`) and
 **aspect pairs** (imperfective `impf.` / perfective `pf.`). If the verb the user gives belongs to a pair, **make a card for
