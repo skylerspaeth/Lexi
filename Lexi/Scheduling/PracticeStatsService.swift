@@ -101,10 +101,21 @@ enum PracticeStatsService {
         }
     }
 
+    /// Reviews across all decks. A deck imported with its progress keeps its
+    /// events' IDs, so a review that exists in two copies of a deck counts once.
+    static func totalReviewsAllDecks(reviewEvents: [ReviewEvent]) -> Int {
+        uniqueEvents(reviewEvents).count
+    }
+
     /// Time spent across all decks, rounded to whole minutes like
-    /// `timeSpentMinutes`.
+    /// `timeSpentMinutes`, counting each review once like `totalReviewsAllDecks`.
     static func timeSpentMinutesAllDecks(reviewEvents: [ReviewEvent]) -> Int {
-        let seconds = reviewEvents.reduce(0.0) { $0 + $1.durationSeconds }
+        let seconds = uniqueEvents(reviewEvents).reduce(0.0) { $0 + $1.durationSeconds }
         return Int((seconds / 60).rounded())
+    }
+
+    private static func uniqueEvents(_ events: [ReviewEvent]) -> [ReviewEvent] {
+        var seen = Set<UUID>()
+        return events.filter { seen.insert($0.id).inserted }
     }
 }

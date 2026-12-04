@@ -73,7 +73,7 @@ enum DeckImportService {
         }
     }
 
-    private static func numbers(in card: ExportedCard) -> [Double] {
+    private nonisolated static func numbers(in card: ExportedCard) -> [Double] {
         var numbers = card.assets.compactMap(\.durationSeconds)
         for event in card.reviewEvents {
             numbers += [Double(event.elapsedDays), event.durationSeconds]
@@ -153,12 +153,13 @@ enum DeckImportService {
     /// The voice an exported deck can be imported with: nil if it had none, or
     /// names a language or a voice this build doesn't have. A deck that named
     /// no particular voice takes its language's default.
-    static func supportedVoice(of exportedDeck: ExportedDeck) -> VoicePack? {
+    nonisolated static func supportedVoice(of exportedDeck: ExportedDeck) -> VoicePack? {
         guard let language = exportedDeck.voiceLanguage else { return nil }
         guard let id = exportedDeck.voice else { return VoicePack.defaultPack(forLanguage: language) }
         return VoicePack.voices(forLanguage: language).first { $0.id == id }
     }
 
+    /// Imports `exportedDeck` as a new deck, saves it and makes it the active one.
     @discardableResult
     static func importDeck(
         from exportedDeck: ExportedDeck,
@@ -171,6 +172,53 @@ enum DeckImportService {
         newCardsPerDay: Int = Deck.defaultNewCardsPerDay,
         in context: ModelContext
     ) throws -> Deck {
+        let deck = try insertDeck(
+            from: exportedDeck, name: name, emoji: emoji, includeProgress: includeProgress, includeAudio: includeAudio,
+            includeVoice: includeVoice, archiveData: archiveData, newCardsPerDay: newCardsPerDay, in: context
+        )
+        LexiDataService.activate(deck, in: try LexiDataService.settings(in: context))
+        try context.save()
+        return deck
+    }
+
+    /// `importDeck` off the main actor, in a context of its own, so a large deck doesn't freeze the app (6,000 cards
+    /// with audio take seconds). It returns the deck's ID once it is saved, and leaves making it active to the caller.
+    /// `progress` gets the share of cards done.
+    @concurrent
+    nonisolated static func importDeckInBackground(
+        from exportedDeck: ExportedDeck,
+        name: String,
+        emoji: String,
+        includeProgress: Bool,
+        includeAudio: Bool,
+        includeVoice: Bool,
+        archiveData: Data,
+        newCardsPerDay: Int,
+        into container: ModelContainer,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> UUID {
+        let context = ModelContext(container)
+        let deck = try insertDeck(
+            from: exportedDeck, name: name, emoji: emoji, includeProgress: includeProgress, includeAudio: includeAudio,
+            includeVoice: includeVoice, archiveData: archiveData, newCardsPerDay: newCardsPerDay, in: context,
+            progress: progress
+        )
+        try context.save()
+        return deck.id
+    }
+
+    private nonisolated static func insertDeck(
+        from exportedDeck: ExportedDeck,
+        name: String,
+        emoji: String,
+        includeProgress: Bool,
+        includeAudio: Bool,
+        includeVoice: Bool,
+        archiveData: Data?,
+        newCardsPerDay: Int,
+        in context: ModelContext,
+        progress: (Double) -> Void = { _ in }
+    ) throws -> Deck {
         let voice = includeVoice ? supportedVoice(of: exportedDeck) : nil
         let deck = Deck(
             name: LexiDataService.sanitizedName(name, fallback: AppStrings.localized("decks.defaultName")),
@@ -178,13 +226,16 @@ enum DeckImportService {
             labelSlots: exportedDeck.labelSlots,
             voiceLanguageCode: voice?.baseLanguage,
             voiceID: voice.flatMap { _ in exportedDeck.voice },
-            voiceSpeed: voice == nil ? nil : exportedDeck.voiceSpeed.flatMap { GenerateAudioSheet.speedRange.contains($0) ? $0 : nil }
+            voiceSpeed: voice == nil ? nil : exportedDeck.voiceSpeed.flatMap { Deck.voiceSpeedRange.contains($0) ? $0 : nil }
         )
         deck.newCardsPerDay = newCardsPerDay
         context.insert(deck)
         let readAsset = includeAudio ? archiveData.map(DeckArchive.assetReader) : nil
 
-        for exportedCard in exportedDeck.cards {
+        // A hundred reports at most, not one per card.
+        let reportEvery = max(1, exportedDeck.cards.count / 100)
+        for (index, exportedCard) in exportedDeck.cards.enumerated() {
+            if index % reportEvery == 0 { progress(Double(index) / Double(exportedDeck.cards.count)) }
             let frontText = exportedCard.frontText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !frontText.isEmpty else { continue }
 
@@ -214,6 +265,7 @@ enum DeckImportService {
             if includeProgress {
                 for exportedEvent in exportedCard.reviewEvents.sorted(by: { $0.reviewedAt < $1.reviewedAt }) {
                     let event = ReviewEvent(
+                        id: exportedEvent.id ?? UUID(),
                         deckID: deck.id,
                         cardID: card.id,
                         rating: exportedEvent.rating,
@@ -236,10 +288,7 @@ enum DeckImportService {
             }
             context.insert(reviewState)
         }
-
-        LexiDataService.activate(deck, in: try LexiDataService.settings(in: context))
-
-        try context.save()
+        progress(1)
         return deck
     }
 
@@ -247,7 +296,7 @@ enum DeckImportService {
     /// fatal — a missing, oversized, unsafe-pathed, or empty entry just
     /// means the card comes in without its recording rather than failing
     /// the whole import.
-    private static func importAudioAsset(
+    private nonisolated static func importAudioAsset(
         _ exportedAsset: ExportedCardAsset,
         cardID: UUID,
         deckID: UUID,
@@ -279,7 +328,7 @@ enum DeckImportService {
     /// a hand-crafted `fileName` from resolving somewhere unintended, since
     /// the validator is only advisory tooling, not something malicious
     /// input is guaranteed to have passed through.
-    private static func isSafeAssetPath(_ path: String) -> Bool {
+    private nonisolated static func isSafeAssetPath(_ path: String) -> Bool {
         guard path.hasPrefix("assets/"), !path.hasPrefix("/") else { return false }
         return !path.split(separator: "/").contains("..")
     }

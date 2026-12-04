@@ -8,10 +8,12 @@
 import Foundation
 import UniformTypeIdentifiers
 
+/// Version 4 added `ExportedReviewEvent.id`, so a deck imported with its progress keeps its reviews' IDs and
+/// they count once in the all-decks stats; the card spec did not change (review history is only in `.lexideck`).
 /// Version 3 added `ExportedDeck.voiceSpeed`; the card spec did not change, so cards keep their own version.
 /// Version 2 added `ExportedCardAsset.isGenerated`, `ExportedDeck.voiceLanguage` and `ExportedDeck.voice`. The importer still accepts
 /// every version back to 1 (`lexiOldestSupportedExportSpecVersion`).
-nonisolated let lexiExportSpecVersion = 3
+nonisolated let lexiExportSpecVersion = 4
 nonisolated let lexiOldestSupportedExportSpecVersion = 1
 
 /// The card spec versions the shape of a card (`ExportedCard` and its assets), separately from the deck/document spec
@@ -46,7 +48,7 @@ nonisolated struct LexiDeckExportDocument: Codable {
     }
 }
 
-nonisolated struct ExportedDeck: Codable {
+nonisolated struct ExportedDeck: Codable, Sendable {
     var specVersion: Int
     var id: UUID
     var name: String
@@ -91,7 +93,7 @@ nonisolated struct ExportedDeck: Codable {
     }
 }
 
-nonisolated struct ExportedCard: Codable {
+nonisolated struct ExportedCard: Codable, Sendable {
     var specVersion: Int
     var id: UUID
     var frontText: String
@@ -130,7 +132,10 @@ nonisolated struct ExportedCard: Codable {
     }
 }
 
-nonisolated struct ExportedReviewEvent: Codable {
+nonisolated struct ExportedReviewEvent: Codable, Sendable {
+    /// The event's own ID (spec version 4), kept on import. Absent in older
+    /// files, whose events get new IDs.
+    var id: UUID?
     var rating: ReviewRating
     var schedulerKind: SchedulerKind
     var schedulerVersion: String?

@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class ReviewEvent {
+nonisolated final class ReviewEvent {
     var id: UUID = UUID()
     var deckID: UUID = UUID()
     var cardID: UUID = UUID()

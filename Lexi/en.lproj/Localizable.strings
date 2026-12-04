@@ -148,6 +148,7 @@
 "settings.cardFontSize.secondary.title" = "Secondary Text";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
+"settings.version.title" = "Version";
 "settings.icloudSync.footer" = "Signing out of iCloud, or turning iCloud off for Lexi, removes your synced decks from this device until you sign back in.";
 
 "debug.fsrs.phase.title" = "Phase";
@@ -270,6 +271,9 @@
 "home.voiceDownload.offline" = "You’re offline. The %@ voice model will download once you’re connected.";
 "home.voiceDownload.unreachable" = "Can’t reach the download server. Lexi will keep trying to get the %@ voice model.";
 "home.voiceDownload.dismiss" = "Dismiss";
+"home.deckImport.title" = "Importing “%@”";
+"home.deckImport.saving" = "Saving “%@”…";
+"home.deckImport.failed" = "“%1$@” couldn’t be imported. %2$@";
 "language.name.no" = "Norwegian (Bokmål)";
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";

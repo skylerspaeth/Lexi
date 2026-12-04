@@ -148,6 +148,7 @@
 "settings.cardFontSize.secondary.title" = "Дополнительный текст";
 "settings.icloudSync.title" = "Синхронизация iCloud";
 "settings.syncStatus.title" = "Статус";
+"settings.version.title" = "Версия";
 "settings.icloudSync.footer" = "Если выйти из iCloud или отключить iCloud для Lexi, синхронизированные колоды исчезнут с этого устройства до следующего входа.";
 
 "debug.fsrs.phase.title" = "Фаза";
@@ -270,6 +271,9 @@
 "home.voiceDownload.offline" = "Нет подключения к интернету. Голосовая модель %@ скачается, когда оно появится.";
 "home.voiceDownload.unreachable" = "Не удаётся связаться с сервером загрузки. Lexi продолжит попытки скачать голосовую модель %@.";
 "home.voiceDownload.dismiss" = "Скрыть";
+"home.deckImport.title" = "Импорт колоды «%@»";
+"home.deckImport.saving" = "Сохранение колоды «%@»…";
+"home.deckImport.failed" = "Не удалось импортировать колоду «%1$@». %2$@";
 "language.name.no" = "Норвежский (букмол)";
 "decks.importCards.title" = "Добавить карточки";
 "decks.importCards.deck" = "Добавить в колоду";

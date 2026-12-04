@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Deck {
+nonisolated final class Deck {
     var id: UUID = UUID()
     var name: String = ""
     var emoji: String = "🌎"
@@ -35,9 +35,18 @@ final class Deck {
     /// The speed generated audio starts at in the Generate sheet (1 is the
     /// voice's natural pace). Nil means the default.
     var voiceSpeed: Double?
+    /// A little slower than natural, which suits learners.
+    static let defaultVoiceSpeed = 0.8
+    /// Nothing faster than natural: speeding up cut off the ends of clips, and a learner wants it slower if anything.
+    static let voiceSpeedRange = 0.5...1.0
     /// How many cards not yet practiced are brought into Practice each day.
     var newCardsPerDay: Int = Deck.defaultNewCardsPerDay
     static let defaultNewCardsPerDay = 10
+
+    /// The speed the Generate sheet starts at. A deck saved faster than the range allows (before speeds were capped) starts at 1.
+    var startingVoiceSpeed: Double {
+        min(voiceSpeed ?? Deck.defaultVoiceSpeed, Deck.voiceSpeedRange.upperBound)
+    }
     /// New cards allowed on top of that, on the study day of
     /// `extraNewCardsGrantedAt` only ("Learn More New Cards").
     var extraNewCards: Int = 0

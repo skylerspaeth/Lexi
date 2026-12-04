@@ -87,7 +87,7 @@ struct GeneratedAudioEditorTests {
     @Test func generatingWithADeckVoiceOpensTheSheetWithThatVoice() {
         let editor = CardAudioEditor()
 
-        editor.showGenerator(offering: .cardFields(front: "привет", back: "", note: ""), voice: VoicePack.voices(forLanguage: "nl")[0])
+        editor.showGenerator(offering: .cardFields(front: "привет", back: "", note: ""), voice: VoicePack.voices(forLanguage: "nl")[0], speed: Deck.defaultVoiceSpeed)
 
         #expect(editor.isShowingGenerator)
         #expect(editor.generatorVoice?.baseLanguage == "nl")

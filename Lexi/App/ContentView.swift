@@ -15,6 +15,7 @@ struct ContentView: View {
     @Environment(SyncMonitor.self) private var syncMonitor
     @Query private var decks: [Deck]
     @State private var navigation = AppNavigation()
+    @State private var deckImports = DeckImports()
     /// A file the system opened in Lexi (AirDrop, Files, Mail); each import flow shows its own sheet right where the user is.
     @State private var openedDeckURL: URL?
     @State private var openedCardsURL: URL?
@@ -55,11 +56,15 @@ struct ContentView: View {
         .deckImportFlow(isPicking: $isPickingDeck, openedURL: $openedDeckURL) { show(.tabs) }
         // A cards file needs a deck to go into, so until there is one it waits.
         .cardsImportFlow(isPicking: .constant(false), openedURL: shown == .tabs ? $openedCardsURL : .constant(nil))
-        // Last of the modifiers that read it, so the import flows above can see it too.
+        // Last of the modifiers that read them, so the import flows above can see them too.
         .environment(navigation)
+        .environment(deckImports)
         .alert(
             AppStrings.arrivedDecksTitle,
-            isPresented: .constant(!hasAnsweredArrival && RootScreen.offersArrivedDecks(on: shown, facts))
+            // A deck being imported lands before its import moves on to the tabs; it hasn't arrived from iCloud.
+            isPresented: .constant(
+                !hasAnsweredArrival && !deckImports.isImporting && RootScreen.offersArrivedDecks(on: shown, facts)
+            )
         ) {
             Button(AppStrings.arrivedDecksGo) {
                 hasAnsweredArrival = true

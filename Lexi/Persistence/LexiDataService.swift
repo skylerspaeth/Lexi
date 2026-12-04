@@ -56,7 +56,7 @@ enum LexiDataService {
     /// Sets the speed the deck's generated audio starts at. Nil, or the
     /// default, clears it.
     static func setVoiceSpeed(_ speed: Double?, for deck: Deck, in context: ModelContext) throws {
-        let speed = speed.flatMap { $0 == Double(SherpaEngine.Settings().speed) ? nil : $0 }
+        let speed = speed.flatMap { $0 == Deck.defaultVoiceSpeed ? nil : $0 }
         guard deck.voiceSpeed != speed else { return }
         deck.voiceSpeed = speed
         deck.updatedAt = Date()
@@ -346,12 +346,12 @@ enum LexiDataService {
         state.updatedAt = deletedAt
     }
 
-    static func sanitizedName(_ name: String, fallback: String) -> String {
+    nonisolated static func sanitizedName(_ name: String, fallback: String) -> String {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedName.isEmpty ? fallback : trimmedName
     }
 
-    static func sanitizedEmoji(_ emoji: String) -> String {
+    nonisolated static func sanitizedEmoji(_ emoji: String) -> String {
         let trimmedEmoji = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmedEmoji.isEmpty ? "🌎" : String(trimmedEmoji.prefix(1))
     }

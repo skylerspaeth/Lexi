@@ -70,6 +70,7 @@ enum DeckExportService {
                 assets: exportedAssets,
                 reviewEvents: events.map { event in
                     ExportedReviewEvent(
+                        id: event.id,
                         rating: event.rating,
                         schedulerKind: event.schedulerKind,
                         schedulerVersion: event.schedulerVersion,

@@ -97,7 +97,7 @@ struct DeckArchiveTests {
         )
         #expect(exportedFlags["привет"] == true)
         #expect(exportedFlags["пока"] == false)
-        #expect(bundle.document.specVersion == 3)
+        #expect(bundle.document.specVersion == lexiExportSpecVersion)
 
         let zipData = try await DeckArchive.makeZipData(for: bundle)
         let destinationContext = try makeContext()
@@ -119,6 +119,54 @@ struct DeckArchiveTests {
         #expect(try CardMediaService.activeAudio(for: importedGenerated.id, in: destinationContext)?.isGenerated == true)
         #expect(try CardMediaService.activeAudio(for: importedRecorded.id, in: destinationContext)?.isGenerated == false)
         _ = (generatedCard, recordedCard)
+    }
+
+    @Test func reimportingADeckWithProgressDoesNotDoubleCountItsReviews() async throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let card = try LexiDataService.createCard(front: "hola", back: "hello", deck: deck, in: context)
+        let state = try #require(try context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id })
+        let review = try ReviewSessionService.recordReview(card: card, reviewState: state, rating: .good, duration: 90, in: context)
+
+        let bundle = try DeckExportService.buildDocument(for: deck, includeProgress: true, includeAudio: false, in: context)
+        let decoded = try DeckImportService.decode(try await DeckArchive.makeZipData(for: bundle))
+        try DeckImportService.importDeck(from: decoded.decks[0], name: "Copy", emoji: "🇪🇸", includeProgress: true, in: context)
+
+        let events = try context.fetch(FetchDescriptor<ReviewEvent>())
+        #expect(events.count == 2)
+        #expect(events.allSatisfy { $0.id == review.id })
+        #expect(PracticeStatsService.totalReviewsAllDecks(reviewEvents: events) == 1)
+        #expect(PracticeStatsService.timeSpentMinutesAllDecks(reviewEvents: events) == 2)
+    }
+
+    @Test func importingInTheBackgroundSavesEveryCardAndReportsProgress() async throws {
+        let container = try LexiModelContainer.make(isStoredInMemoryOnly: true)
+        let source = ModelContext(container)
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: source)
+        for word in ["uno", "dos", "tres"] {
+            try LexiDataService.createCard(front: word, back: nil, deck: deck, in: source)
+        }
+        let bundle = try DeckExportService.buildDocument(for: deck, includeProgress: false, includeAudio: false, in: source)
+        let zipData = try await DeckArchive.makeZipData(for: bundle)
+        let decoded = try DeckImportService.decode(zipData)
+
+        let reports = Reports()
+        let id = try await DeckImportService.importDeckInBackground(
+            from: decoded.decks[0], name: "Copy", emoji: "🇪🇸", includeProgress: false, includeAudio: false,
+            includeVoice: false, archiveData: zipData, newCardsPerDay: 10, into: container
+        ) { reports.add($0) }
+
+        let cards = try ModelContext(container).fetch(FetchDescriptor<Card>()).filter { $0.deckID == id }
+        #expect(Set(cards.map(\.frontText)) == ["uno", "dos", "tres"])
+        #expect(reports.values.first == 0)
+        #expect(reports.values.last == 1)
+    }
+
+    private final class Reports: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: [Double] = []
+        var values: [Double] { lock.withLock { stored } }
+        func add(_ value: Double) { lock.withLock { stored.append(value) } }
     }
 
     @Test func aDecksVoiceLanguageSurvivesExportAndImport() async throws {

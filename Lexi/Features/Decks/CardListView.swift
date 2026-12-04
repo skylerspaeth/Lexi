@@ -491,7 +491,7 @@ struct CardDetailView: View {
                     isEditable: isEditing,
                     speechOptions: .cardFields(front: frontText, back: backText, note: noteText),
                     voice: card.deck?.voicePack,
-                    voiceSpeed: card.deck?.voiceSpeed ?? 1,
+                    voiceSpeed: card.deck?.startingVoiceSpeed ?? Deck.defaultVoiceSpeed,
                     loadExistingAudioData: { existingAudioAsset?.data },
                     editor: audioEditor
                 )

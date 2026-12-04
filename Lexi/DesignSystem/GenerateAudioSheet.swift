@@ -51,16 +51,17 @@ struct GenerateAudioSheet: View {
     /// The field the text came from; nil is custom text.
     @State private var selectedOptionID: String?
     @State private var settings = SherpaEngine.Settings()
+    /// The deck's own speed, which the slider marks as the default.
+    private let deckSpeed: Double
     @State private var isGenerating = false
     @State private var didFailToSynthesize = false
 
-    private static let defaultSettings = SherpaEngine.Settings()
-    static let speedRange = 0.5...1.5
-
-    init(options: [SpeechTextOption], voice: VoicePack, speed: Double = 1, onSave: @escaping (CardAudioDraft) -> Void) {
+    /// `speed` is the deck's (`Deck.startingVoiceSpeed`).
+    init(options: [SpeechTextOption], voice: VoicePack, speed: Double, onSave: @escaping (CardAudioDraft) -> Void) {
         self.options = options
         self.voice = voice
         self.onSave = onSave
+        deckSpeed = speed
         _settings = State(initialValue: SherpaEngine.Settings(speed: Float(speed)))
 
         // The word or phrase itself (the card's front) is what to say unless
@@ -159,8 +160,8 @@ struct GenerateAudioSheet: View {
             slider(
                 AppStrings.generateSpeedTitle,
                 value: Binding(get: { Double(settings.speed) }, set: { settings.speed = Float($0) }),
-                in: Self.speedRange,
-                defaultValue: Double(Self.defaultSettings.speed),
+                in: Deck.voiceSpeedRange,
+                defaultValue: deckSpeed,
                 display: { $0.formatted(.number.precision(.fractionLength(2))) + "×" }
             )
         } footer: {
@@ -256,6 +257,7 @@ struct GenerateAudioSheet: View {
             SpeechTextOption(id: "back", title: "Meaning", text: "hello"),
         ],
         voice: VoicePack.catalog[0],
+        speed: Deck.defaultVoiceSpeed,
         onSave: { _ in }
     )
 }

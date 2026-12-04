@@ -140,8 +140,12 @@ private struct DeckWizardPage: View {
             .background(Color(.systemGroupedBackground))
             .safeAreaBar(edge: .bottom) {
                 if let onImport {
-                    Button(AppStrings.wizardImport, action: onImport)
-                        .padding(.vertical, 8)
+                    VStack(spacing: 16) {
+                        DeckImportBanners()
+                        Button(AppStrings.wizardImport, action: onImport)
+                            .padding(.vertical, 8)
+                    }
+                    .padding(.horizontal)
                 }
             }
         case .language:
@@ -354,5 +358,6 @@ private struct WelcomePage: View {
 
 #Preview {
     DeckWizardView(showsWelcome: true, onImport: {})
+        .environment(DeckImports())
         .modelContainer(LexiModelContainer.preview)
 }

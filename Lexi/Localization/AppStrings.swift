@@ -30,6 +30,20 @@ nonisolated enum AppStrings {
 
     static let homeVoiceDownloadDismiss: LocalizedStringKey = "home.voiceDownload.dismiss"
 
+    /// "Importing “<deck>”"
+    static func homeDeckImportTitle(_ deckName: String) -> String {
+        String(format: localized("home.deckImport.title"), deckName)
+    }
+
+    static func homeDeckImportSaving(_ deckName: String) -> String {
+        String(format: localized("home.deckImport.saving"), deckName)
+    }
+
+    /// The deck's name, then the reason.
+    static func homeDeckImportFailed(_ deckName: String, _ reason: String) -> String {
+        String(format: localized("home.deckImport.failed"), deckName, reason)
+    }
+
     static func deleteDeckConfirmationMessage(deckName: String) -> String {
         String(format: localized("decks.delete.confirmation.message"), deckName)
     }
@@ -227,6 +241,7 @@ nonisolated enum AppStrings {
     static let iCloudSyncTitle: LocalizedStringKey = "settings.icloudSync.title"
     static let syncStatusTitle: LocalizedStringKey = "settings.syncStatus.title"
     static let iCloudSyncFooter: LocalizedStringKey = "settings.icloudSync.footer"
+    static let versionTitle: LocalizedStringKey = "settings.version.title"
     static let fsrsPhaseTitle: LocalizedStringKey = "debug.fsrs.phase.title"
     static let fsrsDueTitle: LocalizedStringKey = "debug.fsrs.due.title"
     static let fsrsScheduledDaysTitle: LocalizedStringKey = "debug.fsrs.scheduledDays.title"
@@ -310,7 +325,6 @@ nonisolated enum AppStrings {
     static let generateSynthesisError: LocalizedStringKey = "generate.error.synthesis"
     static let mediaSectionTitle: LocalizedStringKey = "media.section.title"
     static let mediaVoiceTitle: LocalizedStringKey = "media.voice.title"
-    static let mediaPhotoTitle: LocalizedStringKey = "media.photo.title"
     static let audioClipPlayAccessibility: LocalizedStringKey = "media.audioClip.play.accessibility"
     static let audioClipMenuAccessibility: LocalizedStringKey = "media.audioClip.menu.accessibility"
     static let audioClipTrimTitle: LocalizedStringKey = "media.audioClip.trim.title"
@@ -371,7 +385,7 @@ nonisolated enum AppStrings {
     static let wizardKindSubtitle: LocalizedStringKey = "wizard.kind.subtitle"
     static let wizardNameTitle: LocalizedStringKey = "wizard.name.title"
 
-    static func localized(_ key: String) -> String {
+    nonisolated static func localized(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
     }
 
