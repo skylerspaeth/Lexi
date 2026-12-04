@@ -165,6 +165,10 @@ own instructions still win over this file.
 
 Mark stress on every word of two or more syllables, as `SKILL.md` says, including in the example sentences.
 
+**Always write `ё` wherever the dictionary spells the word with it** (`ещё`, `её`, `идёт`, `всё`), in every field, even if the
+source writes `е` in its place, as everyday Russian text usually does. `ё` shows the learner both the sound and the stress, and
+sometimes the word itself (`всё`, everything; `все`, everyone).
+
 ### Nouns ending in a soft sign
 
 The ending `ь` doesn't reliably show a noun's gender, so when the card is a noun whose dictionary form ends in `ь`, label it in
@@ -190,7 +194,7 @@ it. Both kinds are laid out the same way:
   lines with `\n` in the JSON) is the forms `я …; ты …; они …`, only if the verb is irregular or has a consonant or stress
   shift, followed by the masculine and feminine past if the past is irregular (`я иду́; ты идёшь; они́ иду́т; шёл, шла`). Leave
   the line out for a regular verb such as бе́гать, лета́ть or чита́ть.
-- Mark stress on every word of two or more syllables in all three fields.
+- Mark stress on every word of two or more syllables in all three fields (`ё` needs no mark).
 
 Why: neither the direction nor the aspect can be reliably told from a verb's form. A prefix often means perfective, but
 `понима́ть`, `помога́ть`, `приходи́ть` and `перепи́сывать` are imperfective, `дать`, `купи́ть` and `сказа́ть` are perfective, and
