@@ -239,7 +239,7 @@
 "decks.voice.gender.female" = "Female";
 "generate.voice.unpacking" = "Preparing voice…";
 "generate.speed.title" = "Speed";
-"generate.pause.footer" = "A period, question mark or new line adds a short pause. An ellipsis (…) adds a longer one.";
+"generate.pause.footer" = "A period, question mark, exclamation mark or new line adds a short pause. An ellipsis (…) adds a longer one.";
 "generate.action" = "Generate";
 "generate.again" = "Generate Again";
 "generate.result.title" = "Result";

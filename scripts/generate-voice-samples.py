@@ -2,7 +2,7 @@
 """Renders the bundled sample clip for every voice in the catalog.
 
 The deck voice picker plays these so a voice can be heard without downloading
-it. Each clip is the voice saying a short greeting in its own language, made
+it. Each clip is the voice introducing itself in its own language, made
 with the same engine and settings the app uses to generate audio: sherpa-onnx,
 noise scales fixed at 0.0, speed 1.0, first speaker, and for Supertonic the
 same seed search (a fixed seed per sentence, tried in order until one ends
@@ -41,45 +41,104 @@ CATALOG = ROOT / "Lexi" / "Speech" / "VoicePack.swift"
 OUTPUT = ROOT / "Lexi" / "Speech" / "Samples"
 RELEASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
 
-# A short greeting in each language, as two sentences ("Hello." and "How are
-# you today?") that are rendered separately with a pause between them, as the
-# app does for generated audio.
+# Each voice introduces itself in its own language: its name, that it is a
+# female or male voice for the language, and that it looks forward to
+# starting. A greeting and two sentences per gender, rendered separately with
+# a pause between them, as the app does for generated audio; {name} is the voice's name as
+# NATIVE_NAMES spells it (or as the catalog does).
 SENTENCES = {
-    "cs": ("Dobrý den.", "Jak se máte?"),
-    "cy": ("Bore da.", "Sut ydych chi heddiw?"),
-    "da": ("Goddag.", "Hvordan har du det i dag?"),
-    "de": ("Guten Tag.", "Wie geht es Ihnen heute?"),
-    "el": ("Καλημέρα.", "Πώς είστε σήμερα;"),
-    "en": ("Hello.", "How are you today?"),
-    "es": ("Hola.", "¿Cómo estás hoy?"),
-    "eu": ("Egunon.", "Zer moduz zaude gaur?"),
-    "fa": ("سلام.", "امروز حالتان چطور است؟"),
-    "fi": ("Hyvää päivää.", "Mitä kuuluu tänään?"),
-    "fr": ("Bonjour.", "Comment allez-vous aujourd'hui ?"),
-    "hi": ("नमस्ते।", "आज आप कैसे हैं?"),
-    "hu": ("Jó napot.", "Hogy van ma?"),
-    "ja": ("こんにちは。", "今日はお元気ですか？"),
-    "ko": ("안녕하세요.", "오늘 어떠세요?"),
-    "ar": ("مرحباً.", "كيف حالك اليوم؟"),
-    "tr": ("Merhaba.", "Bugün nasılsınız?"),
-    "it": ("Ciao.", "Come stai oggi?"),
-    "kk": ("Сәлеметсіз бе.", "Бүгін қалайсыз?"),
-    "lv": ("Labdien.", "Kā jums šodien klājas?"),
-    "ne": ("नमस्ते।", "तपाईंलाई आज कस्तो छ?"),
-    "nl": ("Hallo.", "Hoe gaat het vandaag met je?"),
-    "no": ("God dag.", "Hvordan har du det i dag?"),
-    "pl": ("Dzień dobry.", "Jak się dzisiaj masz?"),
-    "pt": ("Olá.", "Como você está hoje?"),
-    "ro": ("Bună ziua.", "Ce mai faceți astăzi?"),
-    "ru": ("Здравствуйте.", "Как у вас дела сегодня?"),
-    "sk": ("Dobrý deň.", "Ako sa dnes máte?"),
-    "sl": ("Dober dan.", "Kako ste danes?"),
-    "sq": ("Përshëndetje.", "Si jeni sot?"),
-    "sv": ("Hej.", "Hur mår du idag?"),
-    "uk": ("Добрий день.", "Як ви сьогодні?"),
-    "ur": ("السلام علیکم.", "آپ آج کیسے ہیں؟"),
-    "vi": ("Xin chào.", "Hôm nay bạn khỏe không?"),
-    "zh": ("你好。", "你今天过得怎么样？"),
+    "ar": {
+        "f": ("مرحباً.", "اسمي {name}.", "أنا صوت نسائي عربي، وأنا متحمسة جداً للبدء!"),
+        "m": ("مرحباً.", "اسمي {name}.", "أنا صوت رجالي عربي، وأنا متحمس جداً للبدء!"),
+    },
+    "de": {
+        "f": ("Hallo.", "Ich heiße {name}.", "Ich bin eine weibliche deutsche Stimme und freue mich schon darauf, loszulegen!"),
+        "m": ("Hallo.", "Ich heiße {name}.", "Ich bin eine männliche deutsche Stimme und freue mich schon darauf, loszulegen!"),
+    },
+    "en": {
+        "f": ("Hi.", "My name is {name}.", "I'm a female English voice, and I'm excited to get started!"),
+        "m": ("Hi.", "My name is {name}.", "I'm a male English voice, and I'm excited to get started!"),
+    },
+    "es": {
+        "f": ("Hola.", "Me llamo {name}.", "Soy una voz femenina en español, ¡y estoy muy emocionada por empezar!"),
+        "m": ("Hola.", "Me llamo {name}.", "Soy una voz masculina en español, ¡y estoy muy emocionado por empezar!"),
+    },
+    "fr": {
+        "f": ("Bonjour.", "Je m'appelle {name}.", "Je suis une voix féminine française, et j'ai hâte de commencer !"),
+        "m": ("Bonjour.", "Je m'appelle {name}.", "Je suis une voix masculine française, et j'ai hâte de commencer !"),
+    },
+    "hi": {
+        "f": ("नमस्ते।", "मेरा नाम {name} है।", "मैं हिंदी की एक महिला आवाज़ हूँ, और मैं शुरू करने के लिए बहुत उत्साहित हूँ!"),
+        "m": ("नमस्ते।", "मेरा नाम {name} है।", "मैं हिंदी की एक पुरुष आवाज़ हूँ, और मैं शुरू करने के लिए बहुत उत्साहित हूँ!"),
+    },
+    "hu": {
+        "f": ("Szia.", "{name} vagyok.", "Magyar női hang vagyok, és már alig várom, hogy elkezdjük!"),
+        "m": ("Szia.", "{name} vagyok.", "Magyar férfihang vagyok, és már alig várom, hogy elkezdjük!"),
+    },
+    "it": {
+        "f": ("Ciao.", "Mi chiamo {name}.", "Sono una voce femminile italiana e non vedo l'ora di cominciare!"),
+        "m": ("Ciao.", "Mi chiamo {name}.", "Sono una voce maschile italiana e non vedo l'ora di cominciare!"),
+    },
+    "ja": {
+        "f": ("こんにちは。", "{name}です。", "日本語の女性の声で、始めるのをとても楽しみにしています！"),
+        "m": ("こんにちは。", "{name}です。", "日本語の男性の声で、始めるのをとても楽しみにしています！"),
+    },
+    "ko": {
+        "f": ("안녕하세요.", "저는 {name}이에요.", "한국어 여성 목소리이고, 시작하게 되어 정말 설레요!"),
+        "m": ("안녕하세요.", "저는 {name}이에요.", "한국어 남성 목소리이고, 시작하게 되어 정말 설레요!"),
+    },
+    "nl": {
+        "f": ("Hallo.", "Ik heet {name}.", "Ik ben een vrouwelijke Nederlandse stem, en ik heb er veel zin in om te beginnen!"),
+        "m": ("Hallo.", "Ik heet {name}.", "Ik ben een mannelijke Nederlandse stem, en ik heb er veel zin in om te beginnen!"),
+    },
+    "no": {
+        "f": ("Hei.", "Jeg heter {name}.", "Jeg er en norsk kvinnestemme, og jeg gleder meg til å begynne!"),
+        "m": ("Hei.", "Jeg heter {name}.", "Jeg er en norsk mannsstemme, og jeg gleder meg til å begynne!"),
+    },
+    "pt": {
+        "f": ("Olá.", "O meu nome é {name}.", "Sou uma voz feminina em português, e estou muito entusiasmada para começar!"),
+        "m": ("Olá.", "O meu nome é {name}.", "Sou uma voz masculina em português, e estou muito entusiasmado para começar!"),
+    },
+    "ru": {
+        "f": ("Привет.", "Меня зовут {name}.", "Я женский голос для русского языка, и я очень рада, что мы начинаем!"),
+        "m": ("Привет.", "Меня зовут {name}.", "Я мужской голос для русского языка, и я очень рад, что мы начинаем!"),
+    },
+    "sq": {
+        "f": ("Përshëndetje.", "Unë quhem {name}.", "Jam një zë femëror shqip, dhe mezi pres të fillojmë!"),
+        "m": ("Përshëndetje.", "Unë quhem {name}.", "Jam një zë mashkullor shqip, dhe mezi pres të fillojmë!"),
+    },
+    "sv": {
+        "f": ("Hej.", "Jag heter {name}.", "Jag är en svensk kvinnoröst, och jag ser verkligen fram emot att börja!"),
+        "m": ("Hej.", "Jag heter {name}.", "Jag är en svensk mansröst, och jag ser verkligen fram emot att börja!"),
+    },
+    "tr": {
+        "f": ("Merhaba.", "Benim adım {name}.", "Türkçe konuşan bir kadın sesiyim ve başlamak için sabırsızlanıyorum!"),
+        "m": ("Merhaba.", "Benim adım {name}.", "Türkçe konuşan bir erkek sesiyim ve başlamak için sabırsızlanıyorum!"),
+    },
+    "zh": {
+        "f": ("你好。", "我叫{name}。", "我是一个中文女声，很高兴和你一起开始！"),
+        "m": ("你好。", "我叫{name}。", "我是一个中文男声，很高兴和你一起开始！"),
+    },
+}
+
+# The catalog's names in the script the voice reads (it would mispronounce
+# or skip a Latin spelling). Names in a Latin script are spoken as listed.
+NATIVE_NAMES = {
+    "Anastasia": "Анастасия",
+    "Dmitry": "Дмитрий",
+    "Seo-yeon": "서연",
+    "Min-jun": "민준",
+    "Fatima": "فاطمة",
+    "Abdullah": "عبد الله",
+    "Priya": "प्रिया",
+    "Arjun": "अर्जुन",
+    "Yui": "ゆい",
+    "Haruto": "はると",
+    "Xiaoni": "晓妮",
+    "Xiaoxiao": "晓晓",
+    "Xiaoyi": "晓伊",
+    "Yunjian": "云健",
+    "Yunyang": "云扬",
 }
 
 # Seconds of silence between the two sentences, on top of EDGE_MARGIN either
@@ -142,20 +201,32 @@ def best_take(render):
 
 def catalog_voices():
     """Every catalog voice as (voice id, model id, language, kokoro speaker
-    id and language or None, supertonic speaker id or None)."""
+    id and language or None, supertonic speaker id or None, gender "f" or
+    "m", name)."""
     source = CATALOG.read_text(encoding="utf-8")
     voices = []
-    for locale, name, tier in re.findall(r'pack\("([a-z]{2,3}_[A-Z]{2})", "([^"]+)", "([^"]+)"', source):
-        voice_id = f"vits-piper-{locale}-{name}-{tier}"
-        voices.append((voice_id, voice_id, locale.split("_")[0], None, None))
-    for locale, name, speaker, lang in re.findall(
-        r'kokoro\("([a-z]{2,3}(?:-[A-Z]{2})?)", "([^"]+)", (\d+), "([^"]+)"(?:, displayName: "[^"]*")?\)', source
+    for locale, speaker, tier, gender, name in re.findall(
+        r'pack\("([a-z]{2,3}_[A-Z]{2})", "([^"]+)", "([^"]+)", "[^"]*", \d+, \.(female|male)(?:, displayName: "([^"]*)")?\)',
+        source,
     ):
-        voices.append((f"{KOKORO_MODEL}-{name}", KOKORO_MODEL, locale.split("-")[0], (int(speaker), lang), None))
-    for language, name in re.findall(r'supertonic\("([a-z]{2,3})", "([FM][1-5])"(?:, "[^"]*")?\)', source):
+        voice_id = f"vits-piper-{locale}-{speaker}-{tier}"
+        name = name or " ".join(part.capitalize() for part in speaker.split("_"))
+        voices.append((voice_id, voice_id, locale.split("_")[0], None, None, gender[0], name))
+    for locale, speaker, speaker_id, lang, name in re.findall(
+        r'kokoro\("([a-z]{2,3}(?:-[A-Z]{2})?)", "([^"]+)", (\d+), "([^"]+)"(?:, displayName: "([^"]*)")?\)', source
+    ):
+        # The second letter of a Kokoro voice's name is its gender, and the
+        # rest its name (see VoicePack.kokoro).
+        name = name or speaker.split("_", 1)[1].capitalize()
+        voices.append(
+            (f"{KOKORO_MODEL}-{speaker}", KOKORO_MODEL, locale.split("-")[0], (int(speaker_id), lang), None, speaker[1], name)
+        )
+    for language, speaker, name in re.findall(r'supertonic\("([a-z]{2,3})", "([FM][1-5])", "([^"]*)"\)', source):
         # F1-F5 are speakers 0-4, M1-M5 are 5-9 (see VoicePack.supertonic).
-        speaker = int(name[1]) - 1 + (5 if name[0] == "M" else 0)
-        voices.append((f"{SUPERTONIC_MODEL}-{name}-{language}", SUPERTONIC_MODEL, language, None, speaker))
+        speaker_id = int(speaker[1]) - 1 + (5 if speaker[0] == "M" else 0)
+        voices.append(
+            (f"{SUPERTONIC_MODEL}-{speaker}-{language}", SUPERTONIC_MODEL, language, None, speaker_id, speaker[0].lower(), name)
+        )
     return voices
 
 
@@ -183,8 +254,9 @@ def prepare_model(model_id, scratch):
 
 
 def render(voice_id, destination):
-    _, model_id, language, kokoro, supertonic = next(v for v in catalog_voices() if v[0] == voice_id)
-    sentences = SENTENCES[language]
+    _, model_id, language, kokoro, supertonic, gender, name = next(v for v in catalog_voices() if v[0] == voice_id)
+    name = NATIVE_NAMES.get(name, name)
+    sentences = [sentence.format(name=name) for sentence in SENTENCES[language][gender]]
 
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)

@@ -14,7 +14,8 @@ import Foundation
 /// noise to its text-to-phoneme step that can even speed the speech up.
 nonisolated enum SpeechTextSplitter {
     struct Segment: Equatable, Sendable {
-        /// The sentence, ending in a single "." "?" or "!".
+        /// The sentence, ending in a single full stop, question mark or
+        /// exclamation mark, in the text's own script ("。" stays "。").
         var text: String
         /// How many pause lengths follow it: 1 after an ordinary sentence,
         /// 2 after an ellipsis. Pauses add up if several are written.
@@ -72,17 +73,20 @@ nonisolated enum SpeechTextSplitter {
                 end += 1
             }
 
-            // A "." inside a word or number ("3.14") isn't a sentence end.
+            // A "." inside a word or number ("3.14") isn't a sentence end, but
+            // Chinese and Japanese marks are: those languages use no spaces.
             let atBoundary = end >= characters.count || characters[end].isWhitespace
                 || (end > index + 1 && characters[end - 1] == " ")
+                || run.contains(where: spacelessMarks.contains)
             guard atBoundary else {
                 current.append(contentsOf: run)
                 index = end
                 continue
             }
 
-            let isEllipsis = run.contains("…") || run.filter { $0 == "." }.count >= 2
-            let closing = run.first { $0 == "?" || $0 == "!" } ?? "."
+            let isEllipsis = run.contains("…") || run.filter(fullStops.contains).count >= 2
+            let closing = run.first { questionMarks.contains($0) || exclamationMarks.contains($0) }
+                ?? run.first(where: fullStops.contains) ?? "."
             current.append(closing)
             finish(pause: isEllipsis ? ellipsisPause : sentencePause)
             index = end
@@ -95,7 +99,14 @@ nonisolated enum SpeechTextSplitter {
         return segments
     }
 
+    // Latin, Chinese and Japanese (full width), Devanagari, Arabic.
+    private static let fullStops: Set<Character> = [".", "。", "।"]
+    private static let questionMarks: Set<Character> = ["?", "？", "؟"]
+    private static let exclamationMarks: Set<Character> = ["!", "！"]
+    private static let spacelessMarks: Set<Character> = ["。", "？", "！"]
+
     private static func isTerminator(_ character: Character) -> Bool {
-        character == "." || character == "!" || character == "?" || character == "…"
+        character == "…" || fullStops.contains(character) || questionMarks.contains(character)
+            || exclamationMarks.contains(character)
     }
 }
