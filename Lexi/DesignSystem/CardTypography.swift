@@ -6,8 +6,8 @@
 import Foundation
 
 enum CardTypography {
-    static let primaryDefaultSize: Double = 32
-    static let secondaryDefaultSize: Double = 23
+    nonisolated static let primaryDefaultSize: Double = 32
+    nonisolated static let secondaryDefaultSize: Double = 23
 
     /// Shared range for both the primary and secondary sliders, so that identical
     /// slider positions always produce identical font sizes.

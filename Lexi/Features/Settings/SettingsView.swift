@@ -112,6 +112,10 @@ struct SettingsView: View {
                     Text(AppStrings.iCloudSyncFooter)
                 }
             }
+
+            Section {
+                LabeledContent(AppStrings.versionTitle, value: Self.version)
+            }
         }
         .navigationTitle(AppStrings.settingsTitle)
         .toolbar(.hidden, for: .tabBar)
@@ -148,6 +152,14 @@ struct SettingsView: View {
             try? LexiDataService.setDayStartHour(hour, in: modelContext)
         }
     }
+
+    /// "1.1 (261203.1322)": the marketing version and the build number.
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }()
 
     /// "4:00 AM" or "04:00", per the user's locale.
     private static func hourLabel(_ hour: Int) -> String {

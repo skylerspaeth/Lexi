@@ -36,7 +36,7 @@ struct CardMediaSection: View {
     /// needs it.
     var voice: VoicePack?
     /// The deck's preferred starting speed for generated audio.
-    var voiceSpeed = 1.0
+    var voiceSpeed = Deck.defaultVoiceSpeed
     /// Loads the saved clip's bytes on demand, only when the user actually
     /// plays or trims it.
     var loadExistingAudioData: () -> Data?
@@ -59,8 +59,6 @@ struct CardMediaSection: View {
             case .idle:
                 idleRow
             }
-
-            photoRow
         } header: {
             Text(AppStrings.mediaSectionTitle)
         }
@@ -106,8 +104,11 @@ struct CardMediaSection: View {
                 }
                 .disabled(generateBlocker != nil)
             } label: {
+                // The row's padding moves inside the label, so a tap anywhere in the row opens the menu.
                 MediaRowLabel(systemImage: "mic.fill", title: AppStrings.mediaVoiceTitle, trailing: nil)
+                    .padding(.vertical, 15)
             }
+            .listRowInsets(.vertical, 0)
             .disabled(!isEditable || editor.isProcessing)
 
         case .present(let duration):
@@ -280,14 +281,6 @@ struct CardMediaSection: View {
     private var trimmingRows: some View {
         AudioTrimRows(editor: editor)
     }
-
-    // MARK: - Photo
-
-    private var photoRow: some View {
-        // Photo attachment isn't implemented yet — see CLAUDE.md §13.
-        MediaRowLabel(systemImage: "photo", title: AppStrings.mediaPhotoTitle, trailing: nil)
-            .disabled(true)
-    }
 }
 
 extension View {
@@ -304,7 +297,7 @@ extension View {
 /// A plain list-row label. Text and icon are styled explicitly because
 /// `Label`/`Menu` otherwise pick up the accent tint; since an explicit style
 /// overrides the automatic disabled dimming, it reads `isEnabled` itself so
-/// a disabled row (Photo) actually looks disabled.
+/// a disabled row actually looks disabled.
 private struct MediaRowLabel: View {
     @Environment(\.isEnabled) private var isEnabled
     let systemImage: String

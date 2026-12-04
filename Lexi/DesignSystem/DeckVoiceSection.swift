@@ -79,8 +79,8 @@ struct DeckVoiceSection: View {
                     }
                     DefaultMarkedSlider(
                         value: speed,
-                        range: GenerateAudioSheet.speedRange,
-                        defaultValue: Double(SherpaEngine.Settings().speed)
+                        range: Deck.voiceSpeedRange,
+                        defaultValue: Deck.defaultVoiceSpeed
                     )
                 }
             } footer: {

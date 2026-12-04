@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class AppSettings {
+nonisolated final class AppSettings {
     var id: UUID = UUID()
     var activeDeckID: UUID?
     var isDebugModeEnabled: Bool = false

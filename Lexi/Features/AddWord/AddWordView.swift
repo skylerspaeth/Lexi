@@ -39,7 +39,7 @@ struct AddWordView: View {
                     draft: $mediaDraft,
                     speechOptions: .cardFields(front: frontText, back: backText, note: noteText),
                     voice: activeDeck?.voicePack,
-                    voiceSpeed: activeDeck?.voiceSpeed ?? 1,
+                    voiceSpeed: activeDeck?.startingVoiceSpeed ?? Deck.defaultVoiceSpeed,
                     loadExistingAudioData: { nil },
                     editor: audioEditor
                 )

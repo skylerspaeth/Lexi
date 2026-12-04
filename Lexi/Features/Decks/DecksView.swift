@@ -150,6 +150,7 @@ struct DecksView: View {
     NavigationStack {
         DecksView()
             .environment(AppNavigation())
+            .environment(DeckImports())
     }
     .modelContainer(LexiModelContainer.preview)
 }

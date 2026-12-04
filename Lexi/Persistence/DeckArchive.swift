@@ -85,7 +85,7 @@ enum DeckArchive {
     /// such entry, it can't be read, or it is over
     /// `DeckImportLimits.maxAssetBytes`. The archive is indexed once, since
     /// searching it for each clip made a large deck's import take minutes.
-    static func assetReader(for zipData: Data) -> (String) -> Data? {
+    nonisolated static func assetReader(for zipData: Data) -> (String) -> Data? {
         guard let (archive, entries) = index(zipData) else { return { _ in nil } }
         return { path in
             entries[path].flatMap { try? extract($0, from: archive, limit: DeckImportLimits.maxAssetBytes) }
@@ -97,7 +97,7 @@ enum DeckArchive {
         index(zipData)?.entries.mapValues(\.uncompressedSize) ?? [:]
     }
 
-    private static func index(_ zipData: Data) -> (archive: Archive, entries: [String: Entry])? {
+    private nonisolated static func index(_ zipData: Data) -> (archive: Archive, entries: [String: Entry])? {
         // `pathEncoding:` (rather than omitting the argument) picks the
         // current throwing initializer over the deprecated failable
         // `preferredEncoding:`-labeled one, which `try?` would otherwise
@@ -109,7 +109,7 @@ enum DeckArchive {
     /// One entry's bytes, refusing anything over `limit`. The size an entry
     /// declares is only its own claim (a zip bomb declares little and inflates
     /// to gigabytes), so unpacking also stops as soon as it is exceeded.
-    private static func extract(_ entry: Entry, from archive: Archive, limit: UInt64) throws -> Data {
+    private nonisolated static func extract(_ entry: Entry, from archive: Archive, limit: UInt64) throws -> Data {
         guard entry.uncompressedSize <= limit else { throw DeckImportError.tooLarge }
 
         var data = Data()

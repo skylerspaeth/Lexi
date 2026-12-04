@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Card {
+nonisolated final class Card {
     var id: UUID = UUID()
     var deck: Deck?
     var deckID: UUID = UUID()

@@ -106,9 +106,12 @@ struct HomeView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VoiceDownloadBanners()
-                    .disabled(isEditingStats)
-                    .opacity(isEditingStats ? 0.4 : 1)
+                Group {
+                    DeckImportBanners()
+                    VoiceDownloadBanners()
+                }
+                .disabled(isEditingStats)
+                .opacity(isEditingStats ? 0.4 : 1)
 
                 deckSummary
 
@@ -299,7 +302,7 @@ struct HomeView: View {
                     route: nil
                 )
             case .totalReviews:
-                HomeStatItem(kind: kind, value: reviewEvents.count, route: nil)
+                HomeStatItem(kind: kind, value: PracticeStatsService.totalReviewsAllDecks(reviewEvents: reviewEvents), route: nil)
             case .timeAllDecks:
                 HomeStatItem(
                     kind: kind,
@@ -393,9 +396,12 @@ private struct VoiceBanner: Identifiable, Equatable {
 /// its own, so following the downloads doesn't re-evaluate Home.
 private struct VoiceBannerAnimation: ViewModifier {
     @Environment(SyncMonitor.self) private var syncMonitor
+    @Environment(DeckImports.self) private var deckImports
 
     func body(content: Content) -> some View {
-        content.animation(.default, value: VoiceBanner.shown(isOnline: syncMonitor.state.isOnline))
+        content
+            .animation(.default, value: VoiceBanner.shown(isOnline: syncMonitor.state.isOnline))
+            .animation(.default, value: deckImports.jobs.map(\.id))
     }
 }
 
@@ -474,5 +480,6 @@ private struct VoiceDownloadBanners: View {
     HomeView()
         .environment(AppNavigation())
         .environment(SyncMonitor())
+        .environment(DeckImports())
         .modelContainer(LexiModelContainer.preview)
 }

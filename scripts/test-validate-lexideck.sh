@@ -75,6 +75,16 @@ t3 v3_speed_not_number    1 "voiceSpeed: expected number"     ".decks[0].voiceSp
 t3 v3_card_spec_1         0 "RESULT: VALID"                   "$C0.specVersion=1"
 t3 v3_card_spec_unknown   1 "not a known card spec version"   "$C0.specVersion=9"
 t3 v3_deck_mismatch       1 "does not match the document"     ".decks[0].specVersion=2"
+# Spec version 4: review events may carry their own id.
+jq '.specVersion=4 | .decks[0].specVersion=4' "$T/base3.json" >"$T/base4.json"
+t4() { jq -c "$4" "$T/base4.json" | mk "$1" "${@:5}"; expect "$1" "$2" "$3"; } # like `t`, on the v4 base
+EVID='"22222222-3333-4444-5555-666666666666"'
+t4 v4_ok                  0 "Spec version: 4"                 .
+t4 v4_event_id            0 "RESULT: VALID"                   ".includesProgress=true | $C0.reviewEvents=[$EV | .id=$EVID]"
+t4 v4_event_no_id         0 "RESULT: VALID"                   ".includesProgress=true | $C0.reviewEvents=[$EV]"
+t4 v4_event_bad_id        1 "id: expected uuid"               ".includesProgress=true | $C0.reviewEvents=[$EV | .id=\"nope\"]"
+t4 v4_event_dup_id        1 "duplicate review event id"       ".includesProgress=true | $C0.reviewEvents=[$EV | .id=$EVID] | .decks[0].cards[1].reviewEvents=[$EV | .id=$EVID]"
+t3 v3_event_id_ignored    0 "RESULT: VALID"                   ".includesProgress=true | $C0.reviewEvents=[$EV | .id=$EVID]"
 # Version 1 files must keep validating exactly as before.
 t  v1_still_valid         0 "Spec version: 1"                 .
 

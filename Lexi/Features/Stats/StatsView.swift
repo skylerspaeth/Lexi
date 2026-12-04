@@ -122,7 +122,7 @@ struct StatsView: View {
         case .totalCardsAllDecks:
             PracticeStatsService.totalCardsAllDecks(cards: cards, decks: decks)
         case .totalReviews:
-            reviewEvents.count
+            PracticeStatsService.totalReviewsAllDecks(reviewEvents: reviewEvents)
         case .timeAllDecks:
             PracticeStatsService.timeSpentMinutesAllDecks(reviewEvents: reviewEvents)
         }

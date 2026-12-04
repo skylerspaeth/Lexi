@@ -148,6 +148,7 @@
 "settings.cardFontSize.secondary.title" = "Secondary Text";
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
+"settings.version.title" = "Version";
 "settings.icloudSync.footer" = "Signing out of iCloud, or turning iCloud off for Lexi, removes your synced decks from this device until you sign back in.";
 
 "debug.fsrs.phase.title" = "Phase";
@@ -238,7 +239,7 @@
 "decks.voice.gender.female" = "Female";
 "generate.voice.unpacking" = "Preparing voice…";
 "generate.speed.title" = "Speed";
-"generate.pause.footer" = "An ellipsis (…) pauses twice as long as between sentences.";
+"generate.pause.footer" = "A period, question mark or new line adds a short pause. An ellipsis (…) adds a longer one.";
 "generate.action" = "Generate";
 "generate.again" = "Generate Again";
 "generate.result.title" = "Result";
@@ -270,6 +271,9 @@
 "home.voiceDownload.offline" = "You’re offline. The %@ voice model will download once you’re connected.";
 "home.voiceDownload.unreachable" = "Can’t reach the download server. Lexi will keep trying to get the %@ voice model.";
 "home.voiceDownload.dismiss" = "Dismiss";
+"home.deckImport.title" = "Importing “%@”";
+"home.deckImport.saving" = "Saving “%@”…";
+"home.deckImport.failed" = "“%1$@” couldn’t be imported. %2$@";
 "language.name.no" = "Norwegian (Bokmål)";
 "decks.importCards.title" = "Add Cards";
 "decks.importCards.deck" = "Add to Deck";

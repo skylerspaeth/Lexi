@@ -43,7 +43,7 @@ final class CardAudioEditor {
     var isShowingGenerator = false
     private(set) var generatorOptions: [SpeechTextOption] = []
     private(set) var generatorVoice: VoicePack?
-    private(set) var generatorSpeed = 1.0
+    private(set) var generatorSpeed = Deck.defaultVoiceSpeed
     var alert: Alert?
     private(set) var isProcessing = false
 
@@ -99,7 +99,7 @@ final class CardAudioEditor {
     // MARK: - Generating
 
     /// Opens the generate sheet, speaking in the deck's voice.
-    func showGenerator(offering options: [SpeechTextOption], voice: VoicePack, speed: Double = 1) {
+    func showGenerator(offering options: [SpeechTextOption], voice: VoicePack, speed: Double) {
         guard stage == .idle else { return }
         dismissKeyboard()
         playback.stop()

@@ -27,7 +27,7 @@ enum CardAudioDraft {
 /// the caller should remove it; any left behind are swept at next launch by
 /// `AudioRecorderService.clearStagedAudio`.
 struct StagedAudioClip {
-    static let mimeType = "audio/mp4"
+    nonisolated static let mimeType = "audio/mp4"
 
     let fileURL: URL
     let duration: TimeInterval

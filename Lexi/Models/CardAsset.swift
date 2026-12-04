@@ -14,7 +14,7 @@ enum CardAssetKind: String, Codable, CaseIterable, Sendable {
 }
 
 @Model
-final class CardAsset {
+nonisolated final class CardAsset {
     var id: UUID = UUID()
     var deckID: UUID = UUID()
     var cardID: UUID = UUID()

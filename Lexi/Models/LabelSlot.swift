@@ -77,7 +77,7 @@ nonisolated struct LabelSlotValue: Codable, Hashable, Identifiable, Sendable {
 }
 
 extension Array where Element == LabelSlot {
-    static let languageLearningDefaults: [LabelSlot] = [
+    nonisolated static let languageLearningDefaults: [LabelSlot] = [
         LabelSlot(id: "target", titleKey: "labelSlot.target.title", promptKey: "labelSlot.target.prompt"),
         LabelSlot(id: "meaning", titleKey: "labelSlot.meaning.title", promptKey: "labelSlot.meaning.prompt"),
         LabelSlot(id: "context", titleKey: "labelSlot.context.title", promptKey: "labelSlot.context.prompt")
