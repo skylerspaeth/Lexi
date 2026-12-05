@@ -32,7 +32,7 @@ struct SyncReconcilerTests {
         context.insert(AppSettings(primaryCardFontSize: 30, createdAt: noon.addingTimeInterval(day)))
         try context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: context))
+        #expect(try await reconcile(context))
 
         let remaining = try context.fetch(FetchDescriptor<AppSettings>())
         #expect(remaining.count == 1)
@@ -47,7 +47,7 @@ struct SyncReconcilerTests {
         context.insert(low)
         try context.save()
 
-        try await SyncReconciler.reconcile(in: context)
+        try await reconcile(context)
 
         #expect(try context.fetch(FetchDescriptor<AppSettings>()).map(\.primaryCardFontSize) == [21])
     }
@@ -76,7 +76,7 @@ struct SyncReconcilerTests {
         context.insert(AppSettings(activeDeckID: old.id, primaryCardFontSize: 40, createdAt: noon))
         try context.save()
 
-        try await SyncReconciler.reconcile(in: context)
+        try await reconcile(context)
 
         let settings = try context.fetch(FetchDescriptor<AppSettings>())
         #expect(settings.map(\.primaryCardFontSize) == [40])
@@ -92,7 +92,7 @@ struct SyncReconcilerTests {
         try context.save()
         #expect(try LexiDataService.settings(in: context).activeDeckID == deleted.id)
 
-        try await SyncReconciler.reconcile(in: context)
+        try await reconcile(context)
 
         #expect(try LexiDataService.settings(in: context).activeDeckID == kept.id)
     }
@@ -104,7 +104,7 @@ struct SyncReconcilerTests {
         try LexiDataService.settings(in: context).activeDeckID = notYetSynced
         try context.save()
 
-        try await SyncReconciler.reconcile(in: context)
+        try await reconcile(context)
 
         #expect(try LexiDataService.settings(in: context).activeDeckID == notYetSynced)
         #expect(local.deletedAt == nil)
@@ -125,7 +125,7 @@ struct SyncReconcilerTests {
         fixture.state.apply(b.state, updatedAt: b.event.reviewedAt)
         try fixture.context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await reconcile(fixture.context))
 
         let expected = try fixture.chain(of: [fixture.firstTwo, [a.event, b.event]].flatMap { $0 })
         #expect(fixture.state.snapshot == expected)
@@ -155,7 +155,7 @@ struct SyncReconcilerTests {
                 context.insert(event)
             }
             try context.save()
-            try await SyncReconciler.reconcile(in: context)
+            try await reconcile(context)
             return try #require(context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }).snapshot
         }
 
@@ -170,7 +170,7 @@ struct SyncReconcilerTests {
         fixture.context.delete(fixture.state)
         try fixture.context.save()
 
-        try await SyncReconciler.reconcile(in: fixture.context)
+        try await reconcile(fixture.context)
 
         let states = try fixture.states()
         #expect(states.count == 1)
@@ -186,7 +186,7 @@ struct SyncReconcilerTests {
         fixture.context.insert(ReviewState(deckID: fixture.deck.id, cardID: fixture.card.id, createdAt: noon + hour))
         try fixture.context.save()
 
-        try await SyncReconciler.reconcile(in: fixture.context)
+        try await reconcile(fixture.context)
 
         let states = try fixture.states()
         #expect(states.map(\.id) == [fixture.state.id])
@@ -200,13 +200,13 @@ struct SyncReconcilerTests {
         fixture.state.reps = 9
         try fixture.context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await reconcile(fixture.context) == false)
         #expect(fixture.state.reps == 9)
     }
 
     @Test func cardsWithoutReviewsKeepTheirNewState() async throws {
         let fixture = try Fixture()
-        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await reconcile(fixture.context) == false)
         #expect(fixture.state.phase == .new)
     }
 
@@ -220,7 +220,7 @@ struct SyncReconcilerTests {
         fixture.deck.deletedAt = noon
         try fixture.context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await reconcile(fixture.context))
 
         #expect(fixture.card.deletedAt == noon)
         #expect(fixture.state.deletedAt == noon)
@@ -237,7 +237,7 @@ struct SyncReconcilerTests {
         fixture.card.deletedAt = noon
         try fixture.context.save()
 
-        try await SyncReconciler.reconcile(in: fixture.context)
+        try await reconcile(fixture.context)
 
         #expect(fixture.state.deletedAt == noon)
         #expect(clip.deletedAt == noon)
@@ -250,7 +250,7 @@ struct SyncReconcilerTests {
         context.insert(orphan)
         try context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: context) == false)
+        #expect(try await reconcile(context) == false)
         #expect(orphan.deletedAt == nil)
     }
 
@@ -261,7 +261,7 @@ struct SyncReconcilerTests {
         let older = try fixture.addAudio(bytes: 100, createdAt: noon)
         let newer = try fixture.addAudio(bytes: 200, createdAt: noon + hour)
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await reconcile(fixture.context))
 
         #expect(older.deletedAt != nil)
         #expect(older.data == nil)
@@ -278,7 +278,7 @@ struct SyncReconcilerTests {
         pending.data = nil
         try fixture.context.save()
 
-        try await SyncReconciler.reconcile(in: fixture.context)
+        try await reconcile(fixture.context)
 
         #expect(downloaded.deletedAt == nil)
         #expect(pending.deletedAt == nil)
@@ -292,7 +292,7 @@ struct SyncReconcilerTests {
         _ = try fixture.addAudio(bytes: 64)
         let before = fixture.state.snapshot
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await reconcile(fixture.context) == false)
         #expect(!fixture.context.hasChanges)
         #expect(fixture.state.snapshot == before)
     }
@@ -304,8 +304,8 @@ struct SyncReconcilerTests {
         fixture.context.insert(a.event)
         try fixture.context.save()
 
-        #expect(try await SyncReconciler.reconcile(in: fixture.context))
-        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await reconcile(fixture.context))
+        #expect(try await reconcile(fixture.context) == false)
     }
 
     @Test func aRatingMadeWhileEventsAreReadIsKept() async throws {
@@ -315,26 +315,75 @@ struct SyncReconcilerTests {
         fixture.context.insert(a.event)
         try fixture.context.save()
 
-        let rebuilds = try await SyncReconciler.plannedRebuilds(
-            in: fixture.context.container, dayStartHour: FSRSSchedulerService.defaultDayStartHour
-        )
+        let plan = try #require(await SyncReconciler.plan(
+            in: fixture.context.container, after: nil, dayStartHour: FSRSSchedulerService.defaultDayStartHour
+        ))
         // Rated here before the plan is applied.
         try ReviewSessionService.recordReview(
             card: fixture.card, reviewState: fixture.state, rating: .easy, reviewedAt: noon + 5 * day, in: fixture.context
         )
         let rated = fixture.state.snapshot
-        try SyncReconciler.reconcile(in: fixture.context, rebuilds: rebuilds)
 
+        #expect(try SyncReconciler.apply(plan, in: fixture.context).isComplete == false)
         #expect(fixture.state.snapshot == rated)
         // The next pass replays all four.
-        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await reconcile(fixture.context))
         #expect(fixture.state.reps == 4)
+    }
+
+    @Test func aRepairTooLargeForOneQueryIsMadeInFull() async throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        // A first sync can bring cards' events before their states.
+        for index in 0 ..< 1_200 {
+            let card = Card(deckID: deck.id, frontText: "word \(index)")
+            context.insert(card)
+            context.insert(ReviewEvent(deckID: deck.id, cardID: card.id, rating: .good, reviewedAt: noon))
+        }
+        try context.save()
+
+        #expect(try await reconcile(context))
+        #expect(try context.fetchCount(FetchDescriptor<ReviewState>()) == 1_200)
+    }
+
+    // MARK: - Only after something arrives
+
+    @Test func aPassWaitsForSomethingToArriveFromElsewhere() async throws {
+        // A context with no author saves like sync's imports.
+        let context = try makeContext()
+        _ = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let defaults = freshDefaults()
+        try await SyncReconciler.reconcile(in: context, defaults: defaults)
+
+        // Lexi's own saves never start a pass, so this duplicate stays...
+        context.author = SyncReconciler.localAuthor
+        context.insert(AppSettings(primaryCardFontSize: 20, createdAt: noon))
+        try context.save()
+        #expect(try await SyncReconciler.reconcile(in: context, defaults: defaults) == false)
+        #expect(try context.fetch(FetchDescriptor<AppSettings>()).count == 2)
+
+        // ...until something arrives from elsewhere.
+        context.author = nil
+        context.insert(Deck(name: "French", emoji: "🇫🇷"))
+        try context.save()
+        #expect(try await SyncReconciler.reconcile(in: context, defaults: defaults))
+        #expect(try context.fetch(FetchDescriptor<AppSettings>()).count == 1)
     }
 
     // MARK: - Fixture
 
     private func makeContext() throws -> ModelContext {
         ModelContext(try LexiModelContainer.make(isStoredInMemoryOnly: true))
+    }
+
+    /// A pass that remembers no earlier one, as each test's store is new.
+    @discardableResult
+    private func reconcile(_ context: ModelContext) async throws -> Bool {
+        try await SyncReconciler.reconcile(in: context, defaults: freshDefaults())
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "SyncReconcilerTests-\(UUID().uuidString)")!
     }
 
     /// A deck with one card, its state, and helpers to write what other devices would have.

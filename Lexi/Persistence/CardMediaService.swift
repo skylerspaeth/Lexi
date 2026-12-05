@@ -38,7 +38,7 @@ enum CardMediaService {
     }
 
     /// The order clips are ranked in: newest `createdAt` wins, `id` as a tiebreak.
-    static func isOlder(_ lhs: CardAsset, _ rhs: CardAsset) -> Bool {
+    nonisolated static func isOlder(_ lhs: CardAsset, _ rhs: CardAsset) -> Bool {
         lhs.createdAt == rhs.createdAt
             ? lhs.id.uuidString < rhs.id.uuidString
             : lhs.createdAt < rhs.createdAt
