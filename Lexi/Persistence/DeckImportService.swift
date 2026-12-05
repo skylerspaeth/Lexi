@@ -198,6 +198,7 @@ enum DeckImportService {
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> UUID {
         let context = ModelContext(container)
+        context.author = SyncReconciler.localAuthor
         let deck = try insertDeck(
             from: exportedDeck, name: name, emoji: emoji, includeProgress: includeProgress, includeAudio: includeAudio,
             includeVoice: includeVoice, archiveData: archiveData, newCardsPerDay: newCardsPerDay, in: context,

@@ -9,7 +9,7 @@
 
 import Foundation
 
-enum ReviewReplayService {
+nonisolated enum ReviewReplayService {
     /// The order events replay in. It is total, so every device that holds the
     /// same events agrees on it, whichever order they arrived or were fetched in.
     static func isReplayedBefore(_ lhs: ReviewEvent, _ rhs: ReviewEvent) -> Bool {

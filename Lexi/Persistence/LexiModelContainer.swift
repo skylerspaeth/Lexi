@@ -39,7 +39,9 @@ enum LexiModelContainer {
         }
         #endif
 
-        return try ModelContainer(for: schema, configurations: [configuration])
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        container.mainContext.author = SyncReconciler.localAuthor
+        return container
     }
 
     #if DEBUG
