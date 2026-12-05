@@ -17,6 +17,7 @@ struct FetchingDecksView: View {
             VStack(spacing: 24) {
                 Text(AppStrings.fetchingMessage)
                 ProgressView()
+                    .controlSize(.large)
             }
         } actions: {
             Button(AppStrings.fetchingSkip, action: onSkip)

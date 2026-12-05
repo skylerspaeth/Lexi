@@ -25,6 +25,8 @@ A bare SwiftUI app with no Lexi code prints the same messages for the context me
 - The `_UITemporaryLayoutHeight` (250) vs `TUIKeyplane.height` (216) constraint conflict
 - `No scene exists for identity … KeyboardInputScene`
 - `retrieving local-only general pasteboard failed`
+- `The variant selector cell index number could not be found.` (on a device, each time a character is typed)
+- `Conversion error! {{0, 852}, {393, 328}} was converted to …` (852, 393 and 328 are the screen's height and width and a keyboard's height; seen once on a device, not since)
 
 **iCloud sync** (Core Data's CloudKit mirroring; seen on a device, 2026-12-05):
 

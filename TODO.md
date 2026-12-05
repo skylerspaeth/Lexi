@@ -2,27 +2,19 @@
 
 Run **Lexi Dev** from Xcode on the phone (so the console shows, and TestFlight Lexi's data is untouched). Each check settles an item under "Before publishing".
 
-1. **First launch with existing iCloud data.** With a few decks already synced, delete Lexi Dev and run it again. Welcome shows at once, then by itself "Getting Your Decks", then the decks: no extra deck, the same active deck. Note how long "Getting Your Decks" stayed up (the `sync` log says how long iCloud took to answer), and with a large deck, that the screen doesn't close before every card is in.
-2. **A deck made while signed out** (optional). Signed out of iCloud, make a deck, then sign in: it uploads and sits beside the account's decks.
-3. **Re-importing a deck.** Practice a few cards, note Total Reviews and Time (All Decks) on Home (add the tiles with the grid button if needed), export the deck with Review progress on, import it back: both numbers stay the same.
-4. **The glass warning.** On Home, tap the grid button, drag tiles around, add and remove one, save. Search the console for `multiple times per frame`.
-5. **The keyboard "Conversion error".** Open Add Card, type in a field, dismiss the keyboard, edit a card. Search the console for `Conversion error`.
-6. **AirPods** (optional). With AirPods in and music playing, record a clip on a card and play it back: does the playhead move?
-7. **App Store privacy answers** (App Store Connect, no phone). App Privacy: "No, we do not collect data from this app", and no tracking (data in the user's private iCloud database isn't readable by the developer, and there are no analytics). A privacy policy URL is still required: a short page saying all data stays on the device and in the user's own iCloud.
+1. **A deck made while iCloud is off for Lexi Dev.** In iOS Settings, your name, iCloud, Saved to iCloud, See All, turn Lexi Dev off (its synced decks leave the phone). Make a deck in Lexi Dev, then turn it back on: the account's decks come back and the new one uploads and sits beside them (check on another device too).
+2. **Re-importing a deck.** Practice a few cards, note Total Reviews and Time (All Decks) on Home (add the tiles with the grid button if needed), export the deck with Review progress on, import it back: both numbers stay the same.
+3. **App Store privacy answers** (App Store Connect, no phone). App Privacy: "No, we do not collect data from this app", and no tracking (data in the user's private iCloud database isn't readable by the developer, and there are no analytics). A privacy policy URL is still required: a short page saying all data stays on the device and in the user's own iCloud. The app's privacy manifest (`Lexi/PrivacyInfo.xcprivacy`) says the same.
 
 # Before publishing to the App Store
 
 Stability, safety and shipping hygiene come first. Roughly in priority order.
 
-- Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented") and testing across devices went well. What is left before release:
-  - Check first launch on real devices (README, "Testing sync by hand"): how long iCloud takes to answer, that a large account's "Getting Your Decks" screen doesn't close before the data is in, and that a deck made while signed out uploads after signing in (expected, but not confirmed by any Apple source).
+- Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented"), and testing across devices and first launch with existing data on a device went well. What is left before release:
+  - Check that a deck made while iCloud is off for Lexi uploads once it is back on (expected, but not confirmed by any Apple source).
   - Update the App Store privacy answers: private iCloud data, no tracking.
 - Check on a real device a deck exported by this build (spec version 4) with progress: re-importing it must not raise Total Reviews or Time (All Decks). Reviews double-counted by imports made before spec 4 stay double-counted.
-- Clean up the Xcode console, which is flooded while the app runs, so real problems are visible. Messages that are Apple's are in `LIMITATIONS.md`. What is left to decide:
-  - `glassEffect() tried to update multiple times per frame`. The only glass is on `HomeActionButton`, `StatTile` (both `.glassEffect(.regular.interactive(), …)`, the tiles with drag-to-reorder and the edit-mode badges) and the Practice card. Not reproduced in the simulator (opening the app, tabs, navigating, the tile edit mode and dragging a tile to a new place); try on a device. Candidate: put the tiles in a `GlassEffectContainer`, but that changes how they blend, so it is a design decision.
-  - `Conversion error! {{0, 852}, {393, 328}} was converted to …`. Could not reproduce in the simulator (keyboard open and dismiss, card edit, navigation). 852, 393 and 328 are this phone's screen height, width and a keyboard's height, so it looks like the keyboard's frame animating; likely Apple's. Reproduce on your device before deciding.
-- Audio oddities seen on a real device (iPhone 14 Pro, 2026-11-23), none reproduced in the simulator (which has no AirPods):
-  - Once, after recording with AirPods in while a song played, the playhead did not show when playing the new clip back. Not reproduced. The playhead reads the player's position, and the player only exists after the (slower, with AirPods and other audio playing) session activation.
+- `glassEffect() tried to update multiple times per frame` and `Update NavigationRequestObserver tried to update multiple times per frame` show in the console while dragging Home's tiles in edit mode, on a device (iPhone 14 Pro, 2026-12-05) but not in the simulator. Nothing looks wrong. The dragged tile is a glass `StatTile` moved on every touch event (`HomeStatGrid`), which a 120 Hz screen may deliver more often than SwiftUI draws. Other messages that are Apple's are in `LIMITATIONS.md`.
 
 # After publishing
 
