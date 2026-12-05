@@ -4,7 +4,6 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
 
 - Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented") and testing across devices went well. What is left before release:
   - Check whether the console's `com.apple.coredata.cloudkit.activity.export` errors (`BGSystemTaskSchedulerErrorDomain Code=3`) are only the simulator; they should be gone on a device.
-  - `SyncReconciler` hitches on a large store, on the main thread, after every import and each return to the foreground. A pass that changes nothing took 0.2 s with 10,000 review events, 1.1 s with 50,000 and 1.9 s with 100,000 (simulator on an M1 Pro; a phone will be slower), mostly fetching the events. Move it to a `@ModelActor`: the services it calls would have to leave the main actor (the models already have, for the background deck import), and a background pass must not overwrite a rating made while it runs.
   - Check first launch on real devices (README, "Testing sync by hand"): how long iCloud takes to answer, that a large account's "Getting Your Decks" screen doesn't close before the data is in, and that a deck made while signed out uploads after signing in (expected, but not confirmed by any Apple source).
   - Update the App Store privacy answers: private iCloud data, no tracking.
 - Check on a real device a deck exported by this build (spec version 4) with progress: re-importing it must not raise Total Reviews or Time (All Decks). Reviews double-counted by imports made before spec 4 stay double-counted.

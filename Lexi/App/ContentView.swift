@@ -89,7 +89,7 @@ struct ContentView: View {
         // what the merge leaves. A burst of imports becomes one pass.
         .task(id: Reconcile(importGeneration: syncMonitor.importGeneration, isActive: scenePhase == .active)) {
             guard scenePhase == .active, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
-            _ = try? SyncReconciler.reconcile(in: modelContext)
+            _ = try? await SyncReconciler.reconcile(in: modelContext)
         }
         // Voices follow the decks: any deck's voice language being set,
         // changed, imported, synced in, or its deck deleted lands here. Coming

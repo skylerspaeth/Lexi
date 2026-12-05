@@ -22,7 +22,7 @@ private let day: TimeInterval = 86_400
 struct SyncReconcilerTests {
     // MARK: - Settings
 
-    @Test func duplicateSettingsCollapseToTheOldest() throws {
+    @Test func duplicateSettingsCollapseToTheOldest() async throws {
         let context = try makeContext()
         _ = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
         let oldest = try LexiDataService.settings(in: context)
@@ -32,14 +32,14 @@ struct SyncReconcilerTests {
         context.insert(AppSettings(primaryCardFontSize: 30, createdAt: noon.addingTimeInterval(day)))
         try context.save()
 
-        #expect(try SyncReconciler.reconcile(in: context))
+        #expect(try await SyncReconciler.reconcile(in: context))
 
         let remaining = try context.fetch(FetchDescriptor<AppSettings>())
         #expect(remaining.count == 1)
         #expect(remaining.first?.primaryCardFontSize == 40)
     }
 
-    @Test func settingsCreatedAtTheSameInstantTieBreakOnID() throws {
+    @Test func settingsCreatedAtTheSameInstantTieBreakOnID() async throws {
         let context = try makeContext()
         let low = AppSettings(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, primaryCardFontSize: 21, createdAt: noon)
         let high = AppSettings(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, primaryCardFontSize: 22, createdAt: noon)
@@ -47,12 +47,12 @@ struct SyncReconcilerTests {
         context.insert(low)
         try context.save()
 
-        try SyncReconciler.reconcile(in: context)
+        try await SyncReconciler.reconcile(in: context)
 
         #expect(try context.fetch(FetchDescriptor<AppSettings>()).map(\.primaryCardFontSize) == [21])
     }
 
-    @Test func everyoneReadsTheSameSettingsWhileDuplicatesExist() throws {
+    @Test func everyoneReadsTheSameSettingsWhileDuplicatesExist() async throws {
         let context = try makeContext()
         // Inserted newest first, the way a sync can bring them in.
         context.insert(AppSettings(primaryCardFontSize: 30, createdAt: noon + day))
@@ -64,7 +64,7 @@ struct SyncReconcilerTests {
         #expect(LexiDataService.canonicalSettings(try context.fetch(FetchDescriptor<AppSettings>()).reversed())?.primaryCardFontSize == 10)
     }
 
-    @Test func aDeckSetUpBeforeTheAccountsSettingsArrivedStaysActive() throws {
+    @Test func aDeckSetUpBeforeTheAccountsSettingsArrivedStaysActive() async throws {
         let context = try makeContext()
         let old = try LexiDataService.createDeck(name: "From iCloud", emoji: "🅰️", in: context)
         let new = try LexiDataService.createDeck(name: "Just made", emoji: "🅱️", in: context)
@@ -76,14 +76,14 @@ struct SyncReconcilerTests {
         context.insert(AppSettings(activeDeckID: old.id, primaryCardFontSize: 40, createdAt: noon))
         try context.save()
 
-        try SyncReconciler.reconcile(in: context)
+        try await SyncReconciler.reconcile(in: context)
 
         let settings = try context.fetch(FetchDescriptor<AppSettings>())
         #expect(settings.map(\.primaryCardFontSize) == [40])
         #expect(settings.first?.activeDeckID == new.id)
     }
 
-    @Test func theActiveDeckMovesOffADeckDeletedOnAnotherDevice() throws {
+    @Test func theActiveDeckMovesOffADeckDeletedOnAnotherDevice() async throws {
         let context = try makeContext()
         let kept = try LexiDataService.createDeck(name: "Kept", emoji: "🅰️", in: context)
         let deleted = try LexiDataService.createDeck(name: "Deleted", emoji: "🅱️", in: context)
@@ -92,19 +92,19 @@ struct SyncReconcilerTests {
         try context.save()
         #expect(try LexiDataService.settings(in: context).activeDeckID == deleted.id)
 
-        try SyncReconciler.reconcile(in: context)
+        try await SyncReconciler.reconcile(in: context)
 
         #expect(try LexiDataService.settings(in: context).activeDeckID == kept.id)
     }
 
-    @Test func anActiveDeckThatHasNotArrivedYetIsNotReplaced() throws {
+    @Test func anActiveDeckThatHasNotArrivedYetIsNotReplaced() async throws {
         let context = try makeContext()
         let local = try LexiDataService.createDeck(name: "Local", emoji: "🅰️", in: context)
         let notYetSynced = UUID()
         try LexiDataService.settings(in: context).activeDeckID = notYetSynced
         try context.save()
 
-        try SyncReconciler.reconcile(in: context)
+        try await SyncReconciler.reconcile(in: context)
 
         #expect(try LexiDataService.settings(in: context).activeDeckID == notYetSynced)
         #expect(local.deletedAt == nil)
@@ -112,7 +112,7 @@ struct SyncReconcilerTests {
 
     // MARK: - Review states
 
-    @Test func twoDevicesReviewingTheSameCardEndWithBothReviewsCounted() throws {
+    @Test func twoDevicesReviewingTheSameCardEndWithBothReviewsCounted() async throws {
         let fixture = try Fixture()
         let shared = try fixture.reviewTwice()
 
@@ -125,7 +125,7 @@ struct SyncReconcilerTests {
         fixture.state.apply(b.state, updatedAt: b.event.reviewedAt)
         try fixture.context.save()
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await SyncReconciler.reconcile(in: fixture.context))
 
         let expected = try fixture.chain(of: [fixture.firstTwo, [a.event, b.event]].flatMap { $0 })
         #expect(fixture.state.snapshot == expected)
@@ -133,8 +133,8 @@ struct SyncReconcilerTests {
         #expect(try fixture.states().count == 1)
     }
 
-    @Test func theSameEventsInAnyOrderRebuildTheSameState() throws {
-        func rebuilt(reversed: Bool) throws -> ReviewStateSnapshot {
+    @Test func theSameEventsInAnyOrderRebuildTheSameState() async throws {
+        func rebuilt(reversed: Bool) async throws -> ReviewStateSnapshot {
             let context = try makeContext()
             let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
             let card = try LexiDataService.createCard(front: "hola", back: "hello", deck: deck, in: context)
@@ -155,14 +155,14 @@ struct SyncReconcilerTests {
                 context.insert(event)
             }
             try context.save()
-            try SyncReconciler.reconcile(in: context)
+            try await SyncReconciler.reconcile(in: context)
             return try #require(context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }).snapshot
         }
 
-        #expect(try rebuilt(reversed: false) == rebuilt(reversed: true))
+        #expect(try await rebuilt(reversed: false) == rebuilt(reversed: true))
     }
 
-    @Test func aMissingStateIsRebuiltFromTheEvents() throws {
+    @Test func aMissingStateIsRebuiltFromTheEvents() async throws {
         let fixture = try Fixture()
         _ = try fixture.reviewTwice()
         let expected = fixture.state.snapshot
@@ -170,14 +170,14 @@ struct SyncReconcilerTests {
         fixture.context.delete(fixture.state)
         try fixture.context.save()
 
-        try SyncReconciler.reconcile(in: fixture.context)
+        try await SyncReconciler.reconcile(in: fixture.context)
 
         let states = try fixture.states()
         #expect(states.count == 1)
         #expect(states.first?.snapshot == expected)
     }
 
-    @Test func duplicateStatesCollapseToTheOldest() throws {
+    @Test func duplicateStatesCollapseToTheOldest() async throws {
         let fixture = try Fixture()
         _ = try fixture.reviewTwice()
         let expected = fixture.state.snapshot
@@ -186,33 +186,33 @@ struct SyncReconcilerTests {
         fixture.context.insert(ReviewState(deckID: fixture.deck.id, cardID: fixture.card.id, createdAt: noon + hour))
         try fixture.context.save()
 
-        try SyncReconciler.reconcile(in: fixture.context)
+        try await SyncReconciler.reconcile(in: fixture.context)
 
         let states = try fixture.states()
         #expect(states.map(\.id) == [fixture.state.id])
         #expect(states.first?.snapshot == expected)
     }
 
-    @Test func aStateAheadOfItsEventsIsNotRewound() throws {
+    @Test func aStateAheadOfItsEventsIsNotRewound() async throws {
         let fixture = try Fixture()
         _ = try fixture.reviewTwice()
         // More reps than events: it knows something the history does not.
         fixture.state.reps = 9
         try fixture.context.save()
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
         #expect(fixture.state.reps == 9)
     }
 
-    @Test func cardsWithoutReviewsKeepTheirNewState() throws {
+    @Test func cardsWithoutReviewsKeepTheirNewState() async throws {
         let fixture = try Fixture()
-        #expect(try SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
         #expect(fixture.state.phase == .new)
     }
 
     // MARK: - Deletions
 
-    @Test func aCardAddedToADeckDeletedElsewhereIsTombstonedWithEverythingOnIt() throws {
+    @Test func aCardAddedToADeckDeletedElsewhereIsTombstonedWithEverythingOnIt() async throws {
         let fixture = try Fixture()
         let clip = try fixture.addAudio(bytes: 64)
         _ = try fixture.reviewTwice()
@@ -220,7 +220,7 @@ struct SyncReconcilerTests {
         fixture.deck.deletedAt = noon
         try fixture.context.save()
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await SyncReconciler.reconcile(in: fixture.context))
 
         #expect(fixture.card.deletedAt == noon)
         #expect(fixture.state.deletedAt == noon)
@@ -231,37 +231,37 @@ struct SyncReconcilerTests {
         #expect(try fixture.context.fetch(FetchDescriptor<ReviewEvent>()).count == 2)
     }
 
-    @Test func aDeletedCardTakesItsStateAndAudioWithIt() throws {
+    @Test func aDeletedCardTakesItsStateAndAudioWithIt() async throws {
         let fixture = try Fixture()
         let clip = try fixture.addAudio(bytes: 64)
         fixture.card.deletedAt = noon
         try fixture.context.save()
 
-        try SyncReconciler.reconcile(in: fixture.context)
+        try await SyncReconciler.reconcile(in: fixture.context)
 
         #expect(fixture.state.deletedAt == noon)
         #expect(clip.deletedAt == noon)
         #expect(fixture.deck.deletedAt == nil)
     }
 
-    @Test func aCardWhoseDeckHasNotArrivedYetIsNotDeleted() throws {
+    @Test func aCardWhoseDeckHasNotArrivedYetIsNotDeleted() async throws {
         let context = try makeContext()
         let orphan = Card(deckID: UUID(), frontText: "hola")
         context.insert(orphan)
         try context.save()
 
-        #expect(try SyncReconciler.reconcile(in: context) == false)
+        #expect(try await SyncReconciler.reconcile(in: context) == false)
         #expect(orphan.deletedAt == nil)
     }
 
     // MARK: - Audio
 
-    @Test func twoRecordingsOfOneCardKeepTheNewestAndFreeTheOlder() throws {
+    @Test func twoRecordingsOfOneCardKeepTheNewestAndFreeTheOlder() async throws {
         let fixture = try Fixture()
         let older = try fixture.addAudio(bytes: 100, createdAt: noon)
         let newer = try fixture.addAudio(bytes: 200, createdAt: noon + hour)
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await SyncReconciler.reconcile(in: fixture.context))
 
         #expect(older.deletedAt != nil)
         #expect(older.data == nil)
@@ -270,7 +270,7 @@ struct SyncReconcilerTests {
         #expect(try CardMediaService.activeAudio(for: fixture.card.id, in: fixture.context)?.id == newer.id)
     }
 
-    @Test func aRecordingThatHasNotDownloadedYetNeverCostsAnotherItsPlace() throws {
+    @Test func aRecordingThatHasNotDownloadedYetNeverCostsAnotherItsPlace() async throws {
         let fixture = try Fixture()
         let downloaded = try fixture.addAudio(bytes: 100, createdAt: noon)
         // Newer, but its bytes are still on their way.
@@ -278,7 +278,7 @@ struct SyncReconcilerTests {
         pending.data = nil
         try fixture.context.save()
 
-        try SyncReconciler.reconcile(in: fixture.context)
+        try await SyncReconciler.reconcile(in: fixture.context)
 
         #expect(downloaded.deletedAt == nil)
         #expect(pending.deletedAt == nil)
@@ -286,26 +286,49 @@ struct SyncReconcilerTests {
 
     // MARK: - No-ops
 
-    @Test func healthyDataIsNotTouchedAndNothingIsSaved() throws {
+    @Test func healthyDataIsNotTouchedAndNothingIsSaved() async throws {
         let fixture = try Fixture()
         _ = try fixture.reviewTwice()
         _ = try fixture.addAudio(bytes: 64)
         let before = fixture.state.snapshot
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
         #expect(!fixture.context.hasChanges)
         #expect(fixture.state.snapshot == before)
     }
 
-    @Test func aSecondPassAfterARepairChangesNothing() throws {
+    @Test func aSecondPassAfterARepairChangesNothing() async throws {
         let fixture = try Fixture()
         let shared = try fixture.reviewTwice()
         let a = try fixture.event(.good, at: noon + 4 * day, from: shared)
         fixture.context.insert(a.event)
         try fixture.context.save()
 
-        #expect(try SyncReconciler.reconcile(in: fixture.context))
-        #expect(try SyncReconciler.reconcile(in: fixture.context) == false)
+        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(try await SyncReconciler.reconcile(in: fixture.context) == false)
+    }
+
+    @Test func aRatingMadeWhileEventsAreReadIsKept() async throws {
+        let fixture = try Fixture()
+        let shared = try fixture.reviewTwice()
+        let a = try fixture.event(.good, at: noon + 4 * day, from: shared)
+        fixture.context.insert(a.event)
+        try fixture.context.save()
+
+        let rebuilds = try await SyncReconciler.plannedRebuilds(
+            in: fixture.context.container, dayStartHour: FSRSSchedulerService.defaultDayStartHour
+        )
+        // Rated here before the plan is applied.
+        try ReviewSessionService.recordReview(
+            card: fixture.card, reviewState: fixture.state, rating: .easy, reviewedAt: noon + 5 * day, in: fixture.context
+        )
+        let rated = fixture.state.snapshot
+        try SyncReconciler.reconcile(in: fixture.context, rebuilds: rebuilds)
+
+        #expect(fixture.state.snapshot == rated)
+        // The next pass replays all four.
+        #expect(try await SyncReconciler.reconcile(in: fixture.context))
+        #expect(fixture.state.reps == 4)
     }
 
     // MARK: - Fixture

@@ -12,15 +12,51 @@
 //  Safe to run at any time: a pass over data that needs no repair changes
 //  nothing and saves nothing.
 //
+//  Reading and replaying every review event is the slow part, so it runs off
+//  the main thread; the repairs are made on the main context. A background
+//  context's save would silently overwrite a rating made meanwhile (it does
+//  not fail), so a rebuilt state is applied only if the state is still as it
+//  was read, and otherwise left to the next pass.
+//
 
 import Foundation
 import SwiftData
 
 enum SyncReconciler {
+    /// A card whose events hold reviews its state lacks: the state replayed
+    /// from them, and what the state was when they were read.
+    nonisolated struct Rebuild: Sendable {
+        let cardID: UUID
+        let deckID: UUID
+        let readState: ReadState?
+        let snapshot: ReviewStateSnapshot
+    }
+
+    nonisolated struct ReadState: Equatable, Sendable {
+        let reps: Int
+        let updatedAt: Date
+
+        init(_ state: ReviewState) {
+            reps = state.reps
+            updatedAt = state.updatedAt
+        }
+    }
+
     /// Repairs the store and saves if anything changed. Returns whether it did.
     @MainActor
     @discardableResult
-    static func reconcile(in context: ModelContext) throws -> Bool {
+    static func reconcile(in context: ModelContext) async throws -> Bool {
+        let dayStartHour = LexiDataService.canonicalSettings(try context.fetch(FetchDescriptor<AppSettings>()))?.dayStartHour
+        let rebuilds = try await plannedRebuilds(
+            in: context.container, dayStartHour: dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+        )
+        return try reconcile(in: context, rebuilds: rebuilds)
+    }
+
+    /// The repairs, given the rebuilds planned off the main thread.
+    @MainActor
+    @discardableResult
+    static func reconcile(in context: ModelContext, rebuilds: [Rebuild]) throws -> Bool {
         let decks = try context.fetch(FetchDescriptor<Deck>())
         let cards = try context.fetch(FetchDescriptor<Card>())
         let allSettings = try context.fetch(FetchDescriptor<AppSettings>())
@@ -39,7 +75,7 @@ enum SyncReconciler {
 
         try cascadeDeletions(decks: decks, cards: cards, in: context)
         try removeDuplicateAudio(in: context)
-        try rebuildReviewStates(cards: cards, dayStartHour: settings?.dayStartHour, in: context)
+        try rebuildReviewStates(cards: cards, rebuilds: rebuilds, in: context)
 
         // A deck deleted elsewhere leaves the active deck pointing at it. One
         // that is merely absent may just not have arrived yet, and replacing
@@ -109,15 +145,17 @@ enum SyncReconciler {
         }
     }
 
-    /// Makes each live card's `ReviewState` agree with its events. The state is
-    /// only a projection, so it is rebuilt by replaying the card's events when
-    /// they hold reviews it lacks (the same card reviewed on two devices, or
-    /// a state that has not arrived yet), and surplus copies are dropped.
+    /// Replays the events of each live card whose events hold reviews its
+    /// state lacks (the same card reviewed on two devices, or a state that has
+    /// not arrived yet), on a context of its own, off the main thread.
     ///
     /// A state that has recorded *more* reviews than there are events is left
     /// alone: it knows something the history does not.
-    @MainActor
-    private static func rebuildReviewStates(cards: [Card], dayStartHour: Int?, in context: ModelContext) throws {
+    @concurrent
+    nonisolated static func plannedRebuilds(in container: ModelContainer, dayStartHour: Int) async throws -> [Rebuild] {
+        let context = ModelContext(container)
+        var cardDescriptor = FetchDescriptor<Card>(predicate: #Predicate { $0.deletedAt == nil })
+        cardDescriptor.propertiesToFetch = [\.id, \.deckID]
         let statesByCard = Dictionary(
             grouping: try context.fetch(FetchDescriptor<ReviewState>(predicate: #Predicate { $0.deletedAt == nil })),
             by: \.cardID
@@ -127,30 +165,51 @@ enum SyncReconciler {
         eventDescriptor.propertiesToFetch = [\.id, \.cardID, \.reviewedAt, \.createdAt, \.ratingRawValue]
         let eventsByCard = Dictionary(grouping: try context.fetch(eventDescriptor), by: \.cardID)
 
-        let scheduler = FSRSSchedulerService(dayStartHour: dayStartHour ?? FSRSSchedulerService.defaultDayStartHour)
-
-        for card in cards where card.deletedAt == nil {
-            let states = statesByCard[card.id] ?? []
-            let state = states.min(by: ReviewState.isCanonical)
-            for duplicate in states where duplicate !== state {
-                context.delete(duplicate)
-            }
-
+        let scheduler = FSRSSchedulerService(dayStartHour: dayStartHour)
+        return try context.fetch(cardDescriptor).compactMap { card in
+            let state = statesByCard[card.id]?.min(by: ReviewState.isCanonical)
             let events = eventsByCard[card.id] ?? []
             guard events.count > (state?.reps ?? 0),
                   // A history that cannot be replayed leaves the state as it was.
                   let snapshot = try? ReviewReplayService.projection(
                       of: events, deckID: card.deckID, cardID: card.id, using: scheduler
-                  ) else { continue }
+                  ) else { return nil }
+            return Rebuild(cardID: card.id, deckID: card.deckID, readState: state.map(ReadState.init), snapshot: snapshot)
+        }
+    }
+
+    /// Leaves each live card one `ReviewState`, and applies the rebuilds to
+    /// states that have not changed since they were read.
+    @MainActor
+    private static func rebuildReviewStates(cards: [Card], rebuilds: [Rebuild], in context: ModelContext) throws {
+        let statesByCard = Dictionary(
+            grouping: try context.fetch(FetchDescriptor<ReviewState>(predicate: #Predicate { $0.deletedAt == nil })),
+            by: \.cardID
+        )
+        var liveCards: Set<UUID> = []
+        var canonical: [UUID: ReviewState] = [:]
+        for card in cards where card.deletedAt == nil {
+            liveCards.insert(card.id)
+            let states = statesByCard[card.id] ?? []
+            canonical[card.id] = states.min(by: ReviewState.isCanonical)
+            for duplicate in states where duplicate !== canonical[card.id] {
+                context.delete(duplicate)
+            }
+        }
+
+        for rebuild in rebuilds where liveCards.contains(rebuild.cardID) {
+            let state = canonical[rebuild.cardID]
+            // A rating made while the events were read; the next pass sees it.
+            guard state.map(ReadState.init) == rebuild.readState else { continue }
 
             // Stamped with the last review, not "now", so two devices that
             // rebuild the same card write the very same values.
-            let reviewedAt = snapshot.lastReviewedAt ?? Date()
+            let reviewedAt = rebuild.snapshot.lastReviewedAt ?? Date()
             if let state {
-                state.apply(snapshot, updatedAt: reviewedAt)
+                state.apply(rebuild.snapshot, updatedAt: reviewedAt)
             } else {
-                let rebuilt = ReviewState(deckID: card.deckID, cardID: card.id)
-                rebuilt.apply(snapshot, updatedAt: reviewedAt)
+                let rebuilt = ReviewState(deckID: rebuild.deckID, cardID: rebuild.cardID)
+                rebuilt.apply(rebuild.snapshot, updatedAt: reviewedAt)
                 context.insert(rebuilt)
             }
         }
