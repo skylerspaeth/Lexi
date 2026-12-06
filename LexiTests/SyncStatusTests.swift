@@ -32,8 +32,8 @@ struct SyncStatusTests {
     // MARK: - Status
 
     @Test func isSyncingUntilSomethingHasFinished() {
-        #expect(state().status == .syncing)
-        #expect(state([start(.setup)]).status == .syncing)
+        #expect(state().status == .syncing(.both))
+        #expect(state([start(.setup)]).status == .syncing(.both))
     }
 
     @Test func isUpToDateOnceEverythingFinishedWell() {
@@ -45,13 +45,22 @@ struct SyncStatusTests {
     @Test func isSyncingWhileAnOperationIsRunning() {
         let setup = start(.setup)
         let export = start(.export)
-        #expect(state([setup, finish(setup), export]).status == .syncing)
+        #expect(state([setup, finish(setup), export]).status == .syncing(.upload))
+    }
+
+    @Test func saysWhichWayChangesAreMoving() {
+        let setup = start(.setup)
+        let export = start(.export)
+        let imported = start(.import)
+        #expect(state([setup, finish(setup), imported]).status == .syncing(.download))
+        #expect(state([setup, finish(setup), imported, export]).status == .syncing(.both))
+        #expect(state([setup, finish(setup), imported, export, finish(imported)]).status == .syncing(.upload))
     }
 
     @Test func overlappingOperationsOfOneKindAreTrackedSeparately() {
         let first = start(.export)
         let second = start(.export)
-        #expect(state([first, second, finish(first)]).status == .syncing)
+        #expect(state([first, second, finish(first)]).status == .syncing(.upload))
         #expect(state([first, second, finish(first), finish(second)]).status == .synced)
     }
 
@@ -105,11 +114,11 @@ struct SyncStatusTests {
     @Test func aRetryInProgressShowsAsSyncing() {
         let failed = start(.export)
         let retry = start(.export)
-        #expect(state([failed, finish(failed, failure: .other), retry]).status == .syncing)
+        #expect(state([failed, finish(failed, failure: .other), retry]).status == .syncing(.upload))
     }
 
     @Test func everyStatusHasATitleAndSentences() {
-        let statuses: [SyncStatus] = [.synced, .syncing, .waiting, .unavailable, .issue(.storageFull), .issue(.other)]
+        let statuses: [SyncStatus] = [.synced, .syncing(.both), .syncing(.upload), .syncing(.download), .waiting, .unavailable, .issue(.storageFull), .issue(.other)]
         for status in statuses {
             #expect(!status.title.isEmpty)
             #expect(!status.title.hasPrefix("syncStatus."), "\(status) has no localized title")
@@ -118,7 +127,7 @@ struct SyncStatusTests {
             }
         }
         #expect(SyncStatus.synced.detail == nil)
-        #expect(SyncStatus.syncing.detail == nil)
+        #expect(SyncStatus.syncing(.both).detail == nil)
         #expect(SyncStatus.unavailable.detail != nil)
     }
 

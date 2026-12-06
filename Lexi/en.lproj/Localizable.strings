@@ -20,8 +20,8 @@
 "decks.newCardsPerDay.footer" = "How many cards you haven't practiced yet are brought into practice each day. Reviews are never limited.";
 "decks.newCardsPerDay.footer.paused" = "No new cards will be added to practice. Reviews continue as usual.";
 "practice.learnMore.title" = "Learn More New Cards";
-"practice.learnMore.confirmation.title" = "Learn More New Cards?";
-"practice.learnMore.confirmation.message" = "Each new card adds reviews over the coming days. Adding many at once can make them pile up.";
+"practice.learnMore.confirmation.title" = "Learn More?";
+"practice.learnMore.confirmation.message" = "Every new card comes back for review over the next few days. Cards added together and rated alike return together, so adding many at once makes big waves of reviews until they spread out.";
 "decks.name.title" = "Name";
 "decks.emoji.title" = "Emoji";
 "decks.nameAndIcon.title" = "Name and Icon";
@@ -254,6 +254,8 @@
 "syncStatus.unavailable.title" = "Sync unavailable";
 "syncStatus.waiting.title" = "Waiting for connection";
 "syncStatus.syncing.title" = "Syncing";
+"syncStatus.uploading.title" = "Uploading changes";
+"syncStatus.downloading.title" = "Downloading changes";
 "syncStatus.synced.title" = "Up to date";
 "syncStatus.issue.title" = "Sync error";
 "syncStatus.unavailable.detail" = "Sign in to iCloud in the Settings app to sync your decks across your devices. Lexi works fully without it.";

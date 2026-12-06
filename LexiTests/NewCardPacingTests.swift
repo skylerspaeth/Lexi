@@ -187,6 +187,36 @@ struct NewCardPacingTests {
             == PracticeDayHistory(introducedCount: 1, reviewsSinceNewCard: 2))
     }
 
+    /// The number on "Learn More New Cards" is the held-back count capped at 10,
+    /// and tapping it must bring in exactly that many.
+    @Test func learnMoreBringsInExactlyTheNumberItOffers() throws {
+        let (context, deck) = try makeDeck()
+        try addNewCards(22, to: deck, in: context)
+        for item in try queue(deck, context) {
+            try rate(item.card, .easy, at: noon, in: context)
+        }
+
+        // 22 cards, 10 done today: 12 are held back, so it offers 10.
+        var held = try PracticeQueueService.heldBackNewCardCount(for: deck, in: context, now: noon)
+        #expect(held == 12)
+        try LexiDataService.allowMoreNewCards(10, for: deck, in: context, now: noon)
+        #expect(try queue(deck, context).count == min(10, held))
+
+        // Then 2 are left: it offers 2, and brings in 2.
+        for item in try queue(deck, context) {
+            try rate(item.card, .easy, at: noon, in: context)
+        }
+        held = try PracticeQueueService.heldBackNewCardCount(for: deck, in: context, now: noon)
+        #expect(held == 2)
+        try LexiDataService.allowMoreNewCards(10, for: deck, in: context, now: noon)
+        #expect(try queue(deck, context).count == min(10, held))
+
+        for item in try queue(deck, context) {
+            try rate(item.card, .easy, at: noon, in: context)
+        }
+        #expect(try PracticeQueueService.heldBackNewCardCount(for: deck, in: context, now: noon) == 0)
+    }
+
     // MARK: - Helpers
 
     private func makeDeck() throws -> (ModelContext, Deck) {

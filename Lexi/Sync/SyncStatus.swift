@@ -14,7 +14,7 @@ import Foundation
 /// What Settings tells the user about sync (CLAUDE.md §5).
 nonisolated enum SyncStatus: Equatable, Sendable {
     case synced
-    case syncing
+    case syncing(SyncDirection)
     case waiting
     case unavailable
     case issue(SyncIssue)
@@ -23,8 +23,12 @@ nonisolated enum SyncStatus: Equatable, Sendable {
         switch self {
         case .synced:
             AppStrings.localized("syncStatus.synced.title")
-        case .syncing:
+        case .syncing(.both):
             AppStrings.localized("syncStatus.syncing.title")
+        case .syncing(.upload):
+            AppStrings.localized("syncStatus.uploading.title")
+        case .syncing(.download):
+            AppStrings.localized("syncStatus.downloading.title")
         case .waiting:
             AppStrings.localized("syncStatus.waiting.title")
         case .unavailable:
@@ -49,6 +53,15 @@ nonisolated enum SyncStatus: Equatable, Sendable {
             AppStrings.localized("syncStatus.issue.detail")
         }
     }
+}
+
+/// Which way changes are moving. CloudKit reports no counts or progress, only
+/// which kind of operation is running, so this is as specific as it gets.
+nonisolated enum SyncDirection: Equatable, Sendable {
+    /// Both ways, setting up, or not known yet.
+    case both
+    case upload
+    case download
 }
 
 nonisolated enum SyncIssue: Equatable, Sendable {
@@ -137,11 +150,19 @@ nonisolated struct SyncState: Equatable, Sendable {
     /// Whether other devices' data is being downloaded right now.
     var isImporting: Bool { inFlight.values.contains(.import) }
 
+    private var direction: SyncDirection {
+        switch Set(inFlight.values) {
+        case [.export]: .upload
+        case [.import]: .download
+        default: .both
+        }
+    }
+
     var status: SyncStatus {
         if account == .unavailable || failures.values.contains(.signedOut) { return .unavailable }
         if !isOnline { return .waiting }
         // Nothing has finished yet, so there is nothing to report but work.
-        if !inFlight.isEmpty || !hasFinishedAnything { return .syncing }
+        if !inFlight.isEmpty || !hasFinishedAnything { return .syncing(direction) }
         if failures.values.contains(.storageFull) { return .issue(.storageFull) }
         if failures.values.contains(.unreachable) { return .waiting }
         return failures.isEmpty ? .synced : .issue(.other)

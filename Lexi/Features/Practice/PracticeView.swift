@@ -202,10 +202,17 @@ struct PracticeView: View {
     }
 
     private var learnMoreButton: some View {
-        Button(AppStrings.learnMoreTitle) {
+        Button {
             isConfirmingMoreNewCards = true
+        } label: {
+            Text(AppStrings.learnMoreTitle)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
         }
         .buttonStyle(.glass)
+        // The dialog points at the view it is attached to, so this keeps its
+        // arrow off the button.
+        .padding(8)
         .confirmationDialog(
             AppStrings.learnMoreConfirmationTitle,
             isPresented: $isConfirmingMoreNewCards,
@@ -218,6 +225,9 @@ struct PracticeView: View {
         } message: {
             Text(AppStrings.learnMoreConfirmationMessage)
         }
+        // The dialog opens upward and covers what is above the button. With
+        // this space the heading is hidden whole, not left half showing.
+        .padding(.top, 16)
     }
 
     // MARK: - Flip Card
