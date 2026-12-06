@@ -94,3 +94,7 @@ Unit tests cover the merge rules, but CloudKit itself needs real devices (or a d
 - The `sync` log says how long iCloud took to say whether it holds data.
 - Airplane mode shows "Waiting for connection" in Settings; signing out of iCloud shows "Sync unavailable" and the app keeps working.
 - The console shows each import and export (subsystem `net.skyspa.Lexi`, category `sync`).
+
+## License
+
+Lexi is licensed under the [GNU General Public License v3.0](LICENSE). The name "Lexi" and the app icon are not covered by the license.

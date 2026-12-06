@@ -25,6 +25,8 @@ A bare SwiftUI app with no Lexi code prints the same messages for the context me
 - The `_UITemporaryLayoutHeight` (250) vs `TUIKeyplane.height` (216) constraint conflict
 - `No scene exists for identity … KeyboardInputScene`
 - `retrieving local-only general pasteboard failed`
+- `The variant selector cell index number could not be found.` (on a device, each time a character is typed)
+- `Conversion error! {{0, 852}, {393, 328}} was converted to …` (852, 393 and 328 are the screen's height and width and a keyboard's height; seen once on a device, not since)
 
 **iCloud sync** (Core Data's CloudKit mirroring; seen on a device, 2026-12-05):
 
@@ -32,6 +34,13 @@ A bare SwiftUI app with no Lexi code prints the same messages for the context me
 - `Error updating background task request: Error Domain=BGSystemTaskSchedulerErrorDomain Code=3`
 
 Lexi already has the `remote-notification` background mode CloudKit asks for, and sync works. Apple's developer support says the related Code=8 comes from Core Data scheduling an upload while another is still running, and that it schedules another later, so the data is still sent (https://developer.apple.com/forums/thread/816142). There is no documented fix.
+
+**Dragging Home's tiles** (on a device, iPhone 14 Pro, 2026-12-05; not in the simulator):
+
+- `glassEffect() tried to update multiple times per frame.`
+- `Update NavigationRequestObserver tried to update multiple times per frame.`
+
+Unlike the rest, these are set off by Lexi's own code: the dragged tile is a glass `StatTile` moved on every touch event (`HomeStatGrid`), which a 120 Hz screen likely delivers more often than SwiftUI draws (a guess, not confirmed). SwiftUI skips the extra updates and nothing looks wrong, so it is left as is. The one candidate fix, a `GlassEffectContainer` around the tiles, changes how they blend.
 
 ## Audio
 

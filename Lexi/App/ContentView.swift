@@ -71,6 +71,8 @@ struct ContentView: View {
                 hasStartedSetup = false
             }
             Button(AppStrings.arrivedDecksKeep, role: .cancel) { hasAnsweredArrival = true }
+        } message: {
+            Text(AppStrings.arrivedDecksMessage)
         }
         .onChange(of: facts, initial: true) { show(.next(after: screen, facts)) }
         // Only a launch with no decks at all asks iCloud. Nothing waits for the answer.
