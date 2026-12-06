@@ -942,6 +942,8 @@ Use:
 
 Do not create excessive UI tests for logic that can be tested more reliably at the service/domain level.
 
+Problems that are Apple's and can't be fixed in Lexi (console messages and the like) are recorded in `LIMITATIONS.md`, never in `TODO.md`, which holds only work that can be done. Check it before investigating one, and add to it when something proves to be Apple's.
+
 ---
 
 # 30. Design Philosophy
