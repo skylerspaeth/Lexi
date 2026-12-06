@@ -110,9 +110,15 @@ struct CardListView: View {
         .scrollDisabled(filteredCards.isEmpty)
         // Search sits under the title rather than in the bottom bar: this
         // list lives in a tab, where the bottom edge belongs to the tab bar.
-        // Not `displayMode: .always`: on a cold launch the first switch to this
-        // tab then left the large title collapsed with the list not scrolled.
-        .searchable(text: $searchText, prompt: AppStrings.searchCardsPrompt)
+        // `.always` only while the list is empty: with cards, it left the large
+        // title collapsed on a cold launch. Empty, there is nothing to scroll,
+        // and the drawer hidden by default made the search field pop in a frame
+        // after returning from another screen, shifting the content.
+        .searchable(
+            text: $searchText,
+            placement: filteredCards.isEmpty ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            prompt: AppStrings.searchCardsPrompt
+        )
         // Keeps the toolbar (Select above all) on screen while searching.
         .searchPresentationToolbarBehavior(.avoidHidingContent)
         .navigationTitle(AppStrings.cardsTitle)
