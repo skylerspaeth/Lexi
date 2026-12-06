@@ -306,7 +306,7 @@
 "onboarding.fetching.message" = "Lexi is downloading your decks from iCloud.";
 "onboarding.fetching.skip" = "Set Up Without Waiting";
 "onboarding.arrived.title" = "Existing Decks Found in iCloud";
-"onboarding.arrived.message" = "Skip setup to pick up where you left off, or keep setting up. Your existing decks will still be there.";
+"onboarding.arrived.message" = "Skip setup to pick up where you left off, or keep setting up. Your existing decks will still be there either way.";
 "onboarding.arrived.go" = "Skip Setup";
 "onboarding.arrived.keep" = "Keep Setting Up";
 "wizard.kind.title" = "Let’s Create a New Deck";
