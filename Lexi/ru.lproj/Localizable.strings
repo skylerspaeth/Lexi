@@ -305,8 +305,9 @@
 "onboarding.fetching.title" = "Получаем ваши колоды";
 "onboarding.fetching.message" = "Lexi загружает ваши колоды из iCloud.";
 "onboarding.fetching.skip" = "Настроить, не дожидаясь";
-"onboarding.arrived.title" = "Ваши колоды есть в iCloud";
-"onboarding.arrived.go" = "К моим колодам";
+"onboarding.arrived.title" = "В iCloud найдены ваши колоды";
+"onboarding.arrived.message" = "Пропустите настройку, чтобы продолжить с того места, где остановились, или продолжите её. Ваши колоды никуда не денутся.";
+"onboarding.arrived.go" = "Пропустить настройку";
 "onboarding.arrived.keep" = "Продолжить настройку";
 "wizard.kind.title" = "Создадим новую колоду";
 "wizard.kind.language" = "Язык";
