@@ -61,7 +61,7 @@ It may take a few minutes to complete. If the output ends with something like th
 
 ```
 Test session results, code coverage, and logs:
-	/Users/skylerspaeth/Library/Developer/Xcode/DerivedData/Lexi-xxxxxxxxxxxxxxxxxxxxxxxxxxxx/Logs/Test/Test-Lexi-2026.11.23_20-06-14--0600.xcresult
+	~/Library/Developer/Xcode/DerivedData/Lexi-xxxxxxxxxxxxxxxxxxxxxxxxxxxx/Logs/Test/Test-Lexi-2026.11.23_20-06-14--0600.xcresult
 
 ** TEST SUCCEEDED **
 ```
