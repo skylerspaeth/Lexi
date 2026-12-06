@@ -254,6 +254,8 @@
 "syncStatus.unavailable.title" = "Синхронизация недоступна";
 "syncStatus.waiting.title" = "Ожидание подключения";
 "syncStatus.syncing.title" = "Идёт синхронизация";
+"syncStatus.uploading.title" = "Отправка изменений";
+"syncStatus.downloading.title" = "Загрузка изменений";
 "syncStatus.synced.title" = "Актуально";
 "syncStatus.issue.title" = "Ошибка синхронизации";
 "syncStatus.unavailable.detail" = "Войдите в iCloud в настройках устройства, чтобы синхронизировать колоды между своими устройствами. Lexi полностью работает и без iCloud.";

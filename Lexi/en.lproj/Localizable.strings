@@ -254,6 +254,8 @@
 "syncStatus.unavailable.title" = "Sync unavailable";
 "syncStatus.waiting.title" = "Waiting for connection";
 "syncStatus.syncing.title" = "Syncing";
+"syncStatus.uploading.title" = "Uploading changes";
+"syncStatus.downloading.title" = "Downloading changes";
 "syncStatus.synced.title" = "Up to date";
 "syncStatus.issue.title" = "Sync error";
 "syncStatus.unavailable.detail" = "Sign in to iCloud in the Settings app to sync your decks across your devices. Lexi works fully without it.";
