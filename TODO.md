@@ -4,7 +4,6 @@ Run **Lexi Dev** from Xcode on the phone (so the console shows, and TestFlight L
 
 1. **A deck made while iCloud is off for Lexi Dev.** In iOS Settings, your name, iCloud, Saved to iCloud, See All, turn Lexi Dev off (its synced decks leave the phone). Make a deck in Lexi Dev, then turn it back on: the account's decks come back and the new one uploads and sits beside them (check on another device too).
 2. **Re-importing a deck.** Practice a few cards, note Total Reviews and Time (All Decks) on Home (add the tiles with the grid button if needed), export the deck with Review progress on, import it back: both numbers stay the same.
-3. **App Store privacy answers** (App Store Connect, no phone). App Privacy: "No, we do not collect data from this app", and no tracking (data in the user's private iCloud database isn't readable by the developer, and there are no analytics). The privacy policy URL is `docs/privacy.md`, published with GitHub Pages from this repo's `docs` folder on a subdomain once the repo is public. App Store Connect also asks for a Support URL. The app's privacy manifest (`Lexi/PrivacyInfo.xcprivacy`) says the same.
 
 # Before publishing to the App Store
 
@@ -12,7 +11,6 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
 
 - Finish iCloud/CloudKit sync. The code is in (CLAUDE.md §5, "How sync is implemented"), and testing across devices and first launch with existing data on a device went well. What is left before release:
   - Check that a deck made while iCloud is off for Lexi uploads once it is back on (expected, but not confirmed by any Apple source).
-  - Update the App Store privacy answers: private iCloud data, no tracking.
 - Check on a real device a deck exported by this build (spec version 4) with progress: re-importing it must not raise Total Reviews or Time (All Decks). Reviews double-counted by imports made before spec 4 stay double-counted.
 
 # After publishing
