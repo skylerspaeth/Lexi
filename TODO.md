@@ -14,7 +14,6 @@ Stability, safety and shipping hygiene come first. Roughly in priority order.
   - Check that a deck made while iCloud is off for Lexi uploads once it is back on (expected, but not confirmed by any Apple source).
   - Update the App Store privacy answers: private iCloud data, no tracking.
 - Check on a real device a deck exported by this build (spec version 4) with progress: re-importing it must not raise Total Reviews or Time (All Decks). Reviews double-counted by imports made before spec 4 stay double-counted.
-- `glassEffect() tried to update multiple times per frame` and `Update NavigationRequestObserver tried to update multiple times per frame` show in the console while dragging Home's tiles in edit mode, on a device (iPhone 14 Pro, 2026-12-05) but not in the simulator. Nothing looks wrong. The dragged tile is a glass `StatTile` moved on every touch event (`HomeStatGrid`), which a 120 Hz screen may deliver more often than SwiftUI draws. Other messages that are Apple's are in `LIMITATIONS.md`.
 
 # After publishing
 

@@ -35,6 +35,13 @@ A bare SwiftUI app with no Lexi code prints the same messages for the context me
 
 Lexi already has the `remote-notification` background mode CloudKit asks for, and sync works. Apple's developer support says the related Code=8 comes from Core Data scheduling an upload while another is still running, and that it schedules another later, so the data is still sent (https://developer.apple.com/forums/thread/816142). There is no documented fix.
 
+**Dragging Home's tiles** (on a device, iPhone 14 Pro, 2026-12-05; not in the simulator):
+
+- `glassEffect() tried to update multiple times per frame.`
+- `Update NavigationRequestObserver tried to update multiple times per frame.`
+
+Unlike the rest, these are set off by Lexi's own code: the dragged tile is a glass `StatTile` moved on every touch event (`HomeStatGrid`), which a 120 Hz screen likely delivers more often than SwiftUI draws (a guess, not confirmed). SwiftUI skips the extra updates and nothing looks wrong, so it is left as is. The one candidate fix, a `GlassEffectContainer` around the tiles, changes how they blend.
+
 ## Audio
 
 - A clip interrupted by Siri or a call doesn't resume where it left off. `AVAudioPlayer` doesn't do that on its own.
