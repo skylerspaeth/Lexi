@@ -13,7 +13,7 @@ nonisolated final class AppSettings {
     var id: UUID = UUID()
     var activeDeckID: UUID?
     var isDebugModeEnabled: Bool = false
-    var showsFrontTextOnCardBack: Bool = false
+    var showsFrontTextOnCardBack: Bool = true
     /// Plays a card's recording automatically when it's first shown during
     /// practice. On by default, and it sounds even with the phone silenced.
     var autoPlaysAudio: Bool = true
@@ -44,7 +44,7 @@ nonisolated final class AppSettings {
         id: UUID = UUID(),
         activeDeckID: UUID? = nil,
         isDebugModeEnabled: Bool = false,
-        showsFrontTextOnCardBack: Bool = false,
+        showsFrontTextOnCardBack: Bool = true,
         autoPlaysAudio: Bool = true,
         dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour,
         primaryCardFontSize: Double = CardTypography.primaryDefaultSize,

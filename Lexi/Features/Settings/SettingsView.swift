@@ -137,7 +137,7 @@ struct SettingsView: View {
 
     private var showFrontTextOnBackBinding: Binding<Bool> {
         Binding {
-            currentSettings?.showsFrontTextOnCardBack ?? false
+            currentSettings?.showsFrontTextOnCardBack ?? true
         } set: { isEnabled in
             try? LexiDataService.setShowsFrontTextOnCardBack(isEnabled, in: modelContext)
         }
