@@ -149,6 +149,10 @@
 "settings.icloudSync.title" = "Синхронизация iCloud";
 "settings.syncStatus.title" = "Статус";
 "settings.version.title" = "Версия";
+"settings.about.title" = "О приложении";
+"settings.about.footer" = "Lexi — свободное программное обеспечение под лицензией GNU General Public License v3.0. Выше — ссылки на исходный код и на сведения о голосовых моделях и другом используемом ПО.";
+"settings.about.sourceCode" = "Исходный код";
+"settings.about.voiceLicenses" = "Голосовые модели и лицензии";
 "settings.icloudSync.footer" = "Если выйти из iCloud или отключить iCloud для Lexi, синхронизированные колоды исчезнут с этого устройства до следующего входа.";
 
 "debug.fsrs.phase.title" = "Фаза";

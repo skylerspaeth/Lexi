@@ -149,6 +149,10 @@
 "settings.icloudSync.title" = "iCloud Sync";
 "settings.syncStatus.title" = "Status";
 "settings.version.title" = "Version";
+"settings.about.title" = "About";
+"settings.about.footer" = "Lexi is free software under the GNU General Public License v3.0. The source code and the credits for the voice models and other software it uses are linked above.";
+"settings.about.sourceCode" = "Source Code";
+"settings.about.voiceLicenses" = "Voice Models & Licenses";
 "settings.icloudSync.footer" = "Signing out of iCloud, or turning iCloud off for Lexi, removes your synced decks from this device until you sign back in.";
 
 "debug.fsrs.phase.title" = "Phase";

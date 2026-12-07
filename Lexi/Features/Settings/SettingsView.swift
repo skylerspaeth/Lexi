@@ -115,6 +115,12 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent(AppStrings.versionTitle, value: Self.version)
+                Link(AppStrings.sourceCodeTitle, destination: Self.sourceCodeURL)
+                Link(AppStrings.voiceLicensesTitle, destination: Self.voiceLicensesURL)
+            } header: {
+                Text(AppStrings.aboutTitle)
+            } footer: {
+                Text(AppStrings.aboutFooter)
             }
         }
         .navigationTitle(AppStrings.settingsTitle)
@@ -152,6 +158,9 @@ struct SettingsView: View {
             try? LexiDataService.setDayStartHour(hour, in: modelContext)
         }
     }
+
+    private static let sourceCodeURL = URL(string: "https://github.com/skylerspaeth/Lexi")!
+    private static let voiceLicensesURL = URL(string: "https://lexi.skyspa.net/voices")!
 
     /// "1.1 (261203.1322)": the marketing version and the build number.
     private static let version: String = {
