@@ -417,7 +417,7 @@ struct PracticeView: View {
     }
 
     private var showsFrontTextOnBack: Bool {
-        settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? false
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.showsFrontTextOnCardBack ?? true
     }
 
     private var autoPlaysAudio: Bool {
