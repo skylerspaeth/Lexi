@@ -2,28 +2,7 @@
 
 ## Language Support
 
-The features that depend on a deck's language. Everything else in Lexi works with any language, even if it's not listed below.
-
-| Language | Voice model (pronunciation audio) |
-| --- | --- |
-| Albanian | Piper (CC0) |
-| Arabic | Supertonic (OpenRAIL-M) |
-| Chinese (Mandarin) | Kokoro (Apache 2.0) |
-| Dutch | Supertonic (OpenRAIL-M) |
-| English | Kokoro (Apache 2.0) by default, or Supertonic (OpenRAIL-M) |
-| French | Supertonic (OpenRAIL-M) |
-| German | Supertonic (OpenRAIL-M) |
-| Hindi | Supertonic (OpenRAIL-M) |
-| Hungarian | Supertonic (OpenRAIL-M) |
-| Italian | Supertonic (OpenRAIL-M) |
-| Japanese | Supertonic (OpenRAIL-M) |
-| Korean | Supertonic (OpenRAIL-M) |
-| Norwegian (Bokmål) | Piper (CC0) |
-| Portuguese | Supertonic (OpenRAIL-M) |
-| Russian | Supertonic (OpenRAIL-M) |
-| Spanish | Supertonic (OpenRAIL-M) |
-| Swedish | Supertonic (OpenRAIL-M) |
-| Turkish | Supertonic (OpenRAIL-M) |
+The features that depend on a deck's language, and the voice model and license for each language, are on the [Voice models and licenses](docs/voices.md) page (published at https://lexi.skyspa.net/voices).
 
 ## Voice models
 

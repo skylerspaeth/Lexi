@@ -7,4 +7,4 @@ Lexi is a spaced-repetition app for learning languages on iPhone. When you meet 
 - Keep your own decks. Lexi has no courses, accounts or ads.
 - Works fully offline, and syncs between your devices through your private iCloud storage.
 
-[Support](support) · [Privacy policy](privacy) · [Source code on GitHub](https://github.com/skylerspaeth/Lexi)
+[Support](support) · [Privacy policy](privacy) · [Voice models and licenses](voices) · [Source code on GitHub](https://github.com/skylerspaeth/Lexi)
