@@ -1,14 +1,7 @@
-# In progress: checks on a real device
-
-Run **Lexi Dev** from Xcode on the phone (so the console shows, and TestFlight Lexi's data is untouched). Each check settles an item under "Before publishing".
-
-1. **Re-importing a deck.** Practice a few cards, note Total Reviews and Time (All Decks) on Home (add the tiles with the grid button if needed), export the deck with Review progress on, import it back: both numbers stay the same.
-
 # Before publishing to the App Store
 
 Stability, safety and shipping hygiene come first. Roughly in priority order.
 
-- Check on a real device a deck exported by this build (spec version 4) with progress: re-importing it must not raise Total Reviews or Time (All Decks). Reviews double-counted by imports made before spec 4 stay double-counted.
 
 # After publishing
 
