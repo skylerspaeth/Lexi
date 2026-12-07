@@ -340,7 +340,7 @@ enum PracticeQueueService {
         return value ^ (value >> 31)
     }
 
-    private static func bits(_ date: Date) -> UInt64 {
+    private nonisolated static func bits(_ date: Date) -> UInt64 {
         date.timeIntervalSinceReferenceDate.bitPattern
     }
 
