@@ -1,4 +1,4 @@
-# Lexi Support
+# Support
 
 For help with Lexi, to report a problem or to suggest something, [open an issue on GitHub](https://github.com/skylerspaeth/Lexi/issues). A GitHub account is needed to open one.
 
