@@ -300,7 +300,7 @@
 "decks.import.noAudio" = "This file has no audio recordings.";
 "decks.export.noAudio" = "This deck has no audio recordings.";
 "onboarding.welcome.title" = "Welcome to Lexi";
-"onboarding.capture.title" = "Save Words as You Meet Them";
+"onboarding.capture.title" = "Save Words as You Learn Them";
 "onboarding.capture.detail" = "Add a word or phrase in seconds, optionally with audio.";
 "onboarding.practice.title" = "Practice at the Right Time";
 "onboarding.practice.detail" = "Spaced repetition predicts when you’re likely to forget a card and brings it back just before then.";
