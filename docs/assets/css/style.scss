@@ -16,5 +16,7 @@
     table th, table td { border-color: #30363d; }
     code, pre, .highlight pre { background-color: #161b22; color: #e6edf3; }
     img { background-color: transparent; }
+    // The theme sets the footer's colors with !important.
+    .footer { border-color: #30363d !important; color: #9198a1 !important; }
   }
 }
