@@ -6,12 +6,12 @@ There are no premade courses and no guessing at your level. Instead, when you co
 
 Spaced repetition means each card comes back just as you're likely to start forgetting it. Words you struggle with show up often, and words you know well wait longer. Lexi schedules your reviews with FSRS, a modern spaced repetition algorithm.
 
-- Hear your words: record a card's pronunciation to play when it's shown, or generate it on your device in 18 languages
-- Learn anywhere: add and practice cards without an internet connection, and they'll sync to iCloud when you're back online
-- Share with friends: export a deck and send it to anyone else who uses Lexi
-- Add cards in bulk: use Lexi's free AI skill to turn handwritten notes, study materials and more into cards
-- Stay focused: a clean interface with no ads
-- Keep it private: no account, and your cards stay on your devices and in your own iCloud unless you choose to share them
+- **Hear your words:** record a card's pronunciation to play when it's shown, or generate it on your device in 18 languages
+- **Learn anywhere:** add and practice cards without an internet connection, and they'll sync to iCloud when you're back online
+- **Share with friends:** export a deck and send it to anyone else who uses Lexi
+- **Add cards in bulk:** use Lexi's free AI skill to turn handwritten notes, study materials and more into cards
+- **Stay focused:** a clean interface with no ads
+- **Keep it private:** no account, and your cards stay on your devices and in your own iCloud unless you choose to share them
 
 Download Lexi and start learning languages (or anything else) faster today!
 
