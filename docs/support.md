@@ -14,4 +14,14 @@ When reporting a problem, it helps to say which device and iOS version you use, 
 
 **How do I move a deck to someone else?** Tap the export button above the deck's list of cards and send the file. They open it in Lexi to import it.
 
+## Adding cards in bulk with AI
+
+The free [Lexi card skill](https://github.com/skylerspaeth/Lexi/blob/master/skills/lexi-cards/SKILL.md) teaches an AI assistant to turn screenshots, word lists, handwritten notes and other study material into cards. You need an assistant that can follow a skill file and create files for you to download.
+
+1. Download `SKILL.md` from the link above and add it to your assistant as a skill, or attach it to a chat.
+2. Send your material and ask for Lexi cards. You get back a `.lexicards` file.
+3. Open the file in Lexi, or tap the import button on the Cards tab. Choose a deck and untick any card you don't want. Importing only adds cards.
+
+AI can make mistakes, so check the cards before relying on them. What you send to an assistant is handled under that service's privacy policy, not Lexi's.
+
 See also the [privacy policy](privacy).
