@@ -1,3 +1,7 @@
+---
+title: Lexi
+---
+
 # Lexi
 
 Lexi is a spaced repetition flashcard app that helps language learners build and retain vocabulary.
