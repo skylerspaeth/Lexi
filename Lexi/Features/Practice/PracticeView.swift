@@ -219,15 +219,15 @@ struct PracticeView: View {
                     if wasAtRest { historyDetent = .height(ratingsHeight) }
                 }
                 // Free room under the buttons while the bar rests; given back to the history once pulled up.
-                .padding(.bottom, atRest ? Self.restSpace : 8)
+                .padding(.bottom, atRest ? Self.restSpace : 24)
 
             if let cardID = currentItem?.cardID {
                 ReviewHistoryList(cardID: cardID, dayStartHour: dayStartHour, topMargin: atRest ? 40 : 0)
             }
         }
         .presentationDetents([peekDetent, .large], selection: $historyDetent)
-        // Square at rest, where the sheet reads as a bar under the card.
-        .presentationCornerRadius(atRest ? 0 : nil)
+        // Square, so the sheet reads as a bar under the card, and as a plain screen once pulled up.
+        .presentationCornerRadius(0)
         .presentationBackgroundInteraction(.enabled(upThrough: peekDetent))
         // The bar color the buttons used to sit on, since the sheet's default glass lights
         // up under every touch (a material would pick up the dimmed card behind it).
