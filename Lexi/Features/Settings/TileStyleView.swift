@@ -57,8 +57,7 @@ struct TileStyleView: View {
                             value: Self.sampleValues[index],
                             symbol: kind.symbol,
                             gradient: kind.gradient,
-                            valueStyle: kind.valueStyle,
-                            isInteractive: false
+                            valueStyle: kind.valueStyle
                         )
                     }
                 }
@@ -102,7 +101,7 @@ struct TileStyleView: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .glassEffect(isCurrent ? .regular : .regular.tint(.accentColor).interactive(), in: .capsule)
+        .glassEffect(isCurrent ? .regular : .regular.tint(.accentColor), in: .capsule)
         .disabled(isCurrent)
         .id(isCurrent)
         .transition(.identity)

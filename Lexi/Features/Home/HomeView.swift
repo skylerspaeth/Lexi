@@ -452,7 +452,7 @@ private struct VoiceDownloadBanners: View {
                 ProgressView(value: fraction ?? 1)
             }
             .padding(18)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+            .glassEffect(.regular, in: .rect(cornerRadius: 24))
             .contentShape(.rect(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)

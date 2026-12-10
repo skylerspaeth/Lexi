@@ -25,8 +25,6 @@ struct StatTile: View {
     var symbol: String
     var gradient: [Color]
     var valueStyle: HomeStatValueStyle = .count
-    /// Whether the glass reacts to touches.
-    var isInteractive = true
 
     @Environment(\.homeTileStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
@@ -80,7 +78,7 @@ struct StatTile: View {
         // (e.g. the app switcher). The glass supplies the border and the
         // interactive press scale, same as `HomeActionButton`.
         .background(surface, in: .rect(cornerRadius: 24))
-        .glassEffect(.regular.interactive(isInteractive), in: .rect(cornerRadius: 24))
+        .glassEffect(.regular, in: .rect(cornerRadius: 24))
         .contentShape(.rect(cornerRadius: 24, style: .continuous))
     }
 

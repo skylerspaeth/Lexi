@@ -3,6 +3,7 @@
 //  Lexi
 //
 
+import SwiftData
 import SwiftUI
 
 /// A card's past reviews: each date with the four rating buttons as they read
@@ -10,7 +11,7 @@ import SwiftUI
 struct ReviewHistoryRows: View {
     let events: [ReviewEvent]
     var dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
-    private static let rowBackground = Color(.secondarySystemGroupedBackground)
+    var rowBackground = Color(.secondarySystemGroupedBackground)
     @State private var expanded: Set<UUID> = []
 
     var body: some View {
@@ -50,14 +51,14 @@ struct ReviewHistoryRows: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .listRowSeparator(isExpanded ? .hidden : .automatic)
-                .listRowBackground(Self.rowBackground)
+                .listRowSeparator(isExpanded ? .hidden : .automatic, edges: .bottom)
+                .listRowBackground(rowBackground)
                 .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
                 .accessibilityAddTraits(.isButton)
 
                 if isExpanded {
                     details(row)
-                        .listRowBackground(Self.rowBackground)
+                        .listRowBackground(rowBackground)
                         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 12, trailing: 16))
                 }
             }
@@ -103,26 +104,26 @@ struct ReviewHistoryRows: View {
     }
 }
 
-/// The history in a sheet, for Practice's swipe up.
-struct ReviewHistorySheet: View {
-    let events: [ReviewEvent]
-    var dayStartHour: Int = FSRSSchedulerService.defaultDayStartHour
-    @Environment(\.dismiss) private var dismiss
+/// A card's history as a list, for Practice's sheet.
+struct ReviewHistoryList: View {
+    @Query private var events: [ReviewEvent]
+    let dayStartHour: Int
+    /// Space above the first row; the sheet's resting edge hides the header while it's there.
+    let topMargin: CGFloat
+
+    init(cardID: UUID, dayStartHour: Int, topMargin: CGFloat) {
+        self.topMargin = topMargin
+        _events = Query(filter: #Predicate { $0.cardID == cardID })
+        self.dayStartHour = dayStartHour
+    }
 
     var body: some View {
-        NavigationStack {
-            List {
-                ReviewHistoryRows(events: events, dayStartHour: dayStartHour)
-            }
-            .navigationTitle(AppStrings.reviewHistoryTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(AppStrings.doneTitle, role: .confirm) { dismiss() }
-                }
+        List {
+            Section(AppStrings.reviewHistoryTitle) {
+                ReviewHistoryRows(events: events, dayStartHour: dayStartHour, rowBackground: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.14, alpha: 1) : .secondarySystemGroupedBackground }))
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, topMargin, for: .scrollContent)
     }
 }

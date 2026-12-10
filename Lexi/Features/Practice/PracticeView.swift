@@ -33,7 +33,9 @@ struct PracticeView: View {
     /// switches to another card under the user's edits.
     @State private var editedItem: PracticeQueueItem?
     /// The review history sheet, opened by swiping up from the rating buttons.
-    @State private var historyEvents: [ReviewEvent]?
+    /// The history sheet's resting height: the rating buttons and what is above them.
+    @State private var ratingsHeight: CGFloat = 120
+    @State private var historyDetent: PresentationDetent = .height(120)
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
     /// Whether the deck has any cards, to tell "nothing to practice" from "all done".
@@ -177,65 +179,81 @@ struct PracticeView: View {
         .onDisappear {
             audioPlayback.stop()
         }
-        .sheet(item: $editedItem) { item in
-            NavigationStack {
-                CardDetailView(card: item.card, isModal: true)
-                .navigationBarTitleDisplayMode(.inline)
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: Binding(get: { historyEvents != nil }, set: { if !$0 { historyEvents = nil } })) {
-            ReviewHistorySheet(events: historyEvents ?? [], dayStartHour: dayStartHour)
-        }
+        .sheet(item: editSheetItem(inHistory: false)) { editSheet($0) }
+        .sheet(isPresented: .constant(showsHistory)) { historySheet }
         .safeAreaInset(edge: .bottom) {
-            // Space is reserved for the buttons (hidden until the answer is
-            // shown) only while there is a card; the empty state centres on the
-            // whole screen instead of the part above an invisible bar.
+            // Room for the rating buttons, which sit at the top of the sheet below.
             if currentItem != nil {
-                let ratingsVisible = hasRevealedAnswer && !isAdvancing
-
-                VStack(spacing: 0) {
-                    ratingButtons(for: currentItem)
-                        .padding(.horizontal, 8)
-                        .padding(.top, 8)
-
-                    // Swipe up (or tap) for the card's review history.
-                    Button(action: showHistory) {
-                        Image(systemName: "chevron.compact.up")
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity, minHeight: 32)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(AppStrings.reviewHistoryTitle)
-                    .padding(.bottom, 16)
-                }
-                .background(.bar)
-                .opacity(ratingsVisible ? 1 : 0)
-                .allowsHitTesting(ratingsVisible)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 20).onEnded { drag in
-                        guard ratingsVisible, drag.translation.height < -30,
-                              abs(drag.translation.height) > abs(drag.translation.width) else { return }
-                        showHistory()
-                    }
-                )
+                Color.clear.frame(height: ratingsHeight)
             }
         }
+    }
+
+    // MARK: - History Sheet
+
+    /// The sheet is up from the moment the answer is shown. It rests with only the
+    /// rating buttons showing; dragging it up scrolls into the card's review history.
+    private var showsHistory: Bool {
+        currentItem != nil && hasRevealedAnswer
+    }
+
+    private static let restSpace: CGFloat = 48
+
+    private var atRest: Bool { historyDetent == peekDetent }
+
+    private var peekDetent: PresentationDetent {
+        .height(ratingsHeight)
+    }
+
+    private var historySheet: some View {
+        VStack(spacing: 0) {
+            ratingButtons(for: currentItem)
+                .padding(.horizontal, 8)
+                .padding(.top, 24)
+                .opacity(isAdvancing ? 0 : 1)
+                .allowsHitTesting(!isAdvancing)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    // Compared before the height changes, so a sheet resting at the old height follows.
+                    let wasAtRest = atRest
+                    ratingsHeight = $0 + Self.restSpace
+                    if wasAtRest { historyDetent = .height(ratingsHeight) }
+                }
+                // Free room under the buttons while the bar rests; given back to the history once pulled up.
+                .padding(.bottom, atRest ? Self.restSpace : 8)
+
+            if let cardID = currentItem?.cardID {
+                ReviewHistoryList(cardID: cardID, dayStartHour: dayStartHour, topMargin: atRest ? 40 : 0)
+            }
+        }
+        .presentationDetents([peekDetent, .large], selection: $historyDetent)
+        // Square at rest, where the sheet reads as a bar under the card.
+        .presentationCornerRadius(atRest ? 0 : nil)
+        .presentationBackgroundInteraction(.enabled(upThrough: peekDetent))
+        // The bar color the buttons used to sit on, since the sheet's default glass lights
+        // up under every touch (a material would pick up the dimmed card behind it).
+        .presentationBackground(Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .secondarySystemBackground }))
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled()
+        // A sheet can't present another while one is up, so while the history is
+        // showing, the edit sheet comes from here.
+        .sheet(item: editSheetItem(inHistory: true)) { editSheet($0) }
+    }
+
+    private func editSheetItem(inHistory: Bool) -> Binding<PracticeQueueItem?> {
+        Binding(get: { showsHistory == inHistory ? editedItem : nil }, set: { editedItem = $0 })
+    }
+
+    private func editSheet(_ item: PracticeQueueItem) -> some View {
+        NavigationStack {
+            CardDetailView(card: item.card, isModal: true)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private var dayStartHour: Int {
         settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
-    }
-
-    private func showHistory() {
-        guard let cardID = currentItem?.cardID else { return }
-        let events = (try? modelContext.fetch(
-            FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.cardID == cardID })
-        )) ?? []
-        historyEvents = events
     }
 
     private var learnMoreButton: some View {
@@ -700,3 +718,4 @@ struct PracticeView: View {
     .modelContainer(LexiModelContainer.preview)
     .environment(SyncMonitor())
 }
+

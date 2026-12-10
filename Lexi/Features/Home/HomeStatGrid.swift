@@ -77,9 +77,7 @@ struct HomeStatGrid<Tile: View>: View {
             // While a copy of the tile is being dragged, this one only holds
             // its place.
             let isHeld = drag?.kind == item.kind
-            // Not interactive: the glass would stretch after the finger under
-            // the drag.
-            statTile(for: item, isInteractive: false)
+            statTile(for: item)
                 .opacity(isHeld ? 0 : 1)
                 .gesture(HoldToDrag { translation in
                     hold(item.kind, translation: translation)
@@ -106,21 +104,20 @@ struct HomeStatGrid<Tile: View>: View {
         }
     }
 
-    private func statTile(for item: HomeStatItem, isInteractive: Bool) -> StatTile {
+    private func statTile(for item: HomeStatItem) -> StatTile {
         StatTile(
             title: item.title,
             value: item.value,
             symbol: item.symbol,
             gradient: item.gradient,
-            valueStyle: item.valueStyle,
-            isInteractive: isInteractive
+            valueStyle: item.valueStyle
         )
     }
 
     @ViewBuilder
     private var heldTile: some View {
         if let drag, let item = items.first(where: { $0.kind == drag.kind }) {
-            statTile(for: item, isInteractive: false)
+            statTile(for: item)
                 .frame(width: drag.size.width, height: drag.size.height)
                 .scaleEffect(drag.isLifted ? 1.06 : 1)
                 .shadow(color: .black.opacity(drag.isLifted ? 0.25 : 0), radius: 12, y: 6)
