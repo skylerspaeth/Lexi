@@ -5,6 +5,13 @@
 "practice.title" = "Practice";
 "decks.title" = "Decks";
 "cards.title" = "Cards";
+"reviewHistory.title" = "Review History";
+"reviewHistory.empty" = "No reviews yet.";
+"reviewHistory.chip" = "%1$@, %2$@";
+"reviewHistory.chip.chosen" = "%1$@, %2$@, chosen";
+"reviewHistory.timeOnCard" = "Time on Card";
+"reviewHistory.sinceLast" = "Since Last Review";
+"reviewHistory.nextDue" = "Next Review Due";
 "cardInfo.title" = "Card Info";
 "editCard.title" = "Edit Card";
 "settings.title" = "Settings";

@@ -32,6 +32,8 @@ struct PracticeView: View {
     /// The card open in the edit sheet. The sheet keeps hold of it, so it never
     /// switches to another card under the user's edits.
     @State private var editedItem: PracticeQueueItem?
+    /// The review history sheet, opened by swiping up from the rating buttons.
+    @State private var historyEvents: [ReviewEvent]?
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
     /// Whether the deck has any cards, to tell "nothing to practice" from "all done".
@@ -183,6 +185,9 @@ struct PracticeView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: Binding(get: { historyEvents != nil }, set: { if !$0 { historyEvents = nil } })) {
+            ReviewHistorySheet(events: historyEvents ?? [], dayStartHour: dayStartHour)
+        }
         .safeAreaInset(edge: .bottom) {
             // Space is reserved for the buttons (hidden until the answer is
             // shown) only while there is a card; the empty state centres on the
@@ -190,15 +195,47 @@ struct PracticeView: View {
             if currentItem != nil {
                 let ratingsVisible = hasRevealedAnswer && !isAdvancing
 
-                ratingButtons(for: currentItem)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-                    .padding(.bottom, 48)
-                    .background(.bar)
-                    .opacity(ratingsVisible ? 1 : 0)
-                    .allowsHitTesting(ratingsVisible)
+                VStack(spacing: 0) {
+                    ratingButtons(for: currentItem)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 8)
+
+                    // Swipe up (or tap) for the card's review history.
+                    Button(action: showHistory) {
+                        Image(systemName: "chevron.compact.up")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(AppStrings.reviewHistoryTitle)
+                    .padding(.bottom, 16)
+                }
+                .background(.bar)
+                .opacity(ratingsVisible ? 1 : 0)
+                .allowsHitTesting(ratingsVisible)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 20).onEnded { drag in
+                        guard ratingsVisible, drag.translation.height < -30,
+                              abs(drag.translation.height) > abs(drag.translation.width) else { return }
+                        showHistory()
+                    }
+                )
             }
         }
+    }
+
+    private var dayStartHour: Int {
+        settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
+    }
+
+    private func showHistory() {
+        guard let cardID = currentItem?.cardID else { return }
+        let events = (try? modelContext.fetch(
+            FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.cardID == cardID })
+        )) ?? []
+        historyEvents = events
     }
 
     private var learnMoreButton: some View {
@@ -589,23 +626,13 @@ struct PracticeView: View {
         }
 
         let reviewedAt = Date()
-        let input = ReviewSchedulingInput(
+        ratingIntervals = ReviewHistoryService.intervals(
             deckID: item.deckID,
             cardID: item.cardID,
-            currentState: item.reviewState?.snapshot,
-            reviewedAt: reviewedAt
+            state: item.reviewState?.snapshot,
+            at: reviewedAt,
+            using: FSRSSchedulerService(dayStartHour: dayStartHour)
         )
-        let scheduler = FSRSSchedulerService(
-            dayStartHour: settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour ?? FSRSSchedulerService.defaultDayStartHour
-        )
-
-        ratingIntervals = ReviewRating.allCases.reduce(into: [:]) { intervals, rating in
-            guard let dueAt = try? scheduler.previewDueDate(input: input, rating: rating),
-                  let interval = ReviewIntervalFormatter.string(from: reviewedAt, to: dueAt) else {
-                return
-            }
-            intervals[rating] = interval
-        }
         ratingPreviewedAt = reviewedAt
     }
 

@@ -5,6 +5,13 @@
 "practice.title" = "Практиковаться";
 "decks.title" = "Колоды";
 "cards.title" = "Карточки";
+"reviewHistory.title" = "История повторений";
+"reviewHistory.empty" = "Повторений пока нет.";
+"reviewHistory.chip" = "%1$@, %2$@";
+"reviewHistory.chip.chosen" = "%1$@, %2$@, выбрано";
+"reviewHistory.timeOnCard" = "Время на карточке";
+"reviewHistory.sinceLast" = "С прошлого повторения";
+"reviewHistory.nextDue" = "Срок следующего повторения";
 "cardInfo.title" = "О карточке";
 "editCard.title" = "Изменить карточку";
 "settings.title" = "Настройки";

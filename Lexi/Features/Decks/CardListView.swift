@@ -450,6 +450,7 @@ struct CardDetailView: View {
     /// Looked up here, not passed in: the card list builds every row's
     /// destination up front, and a lookup per row made it quadratic.
     @Query private var reviewStates: [ReviewState]
+    @Query private var reviewEvents: [ReviewEvent]
     @State private var isEditing: Bool
     @State private var frontText = ""
     @State private var backText = ""
@@ -472,6 +473,7 @@ struct CardDetailView: View {
         let cardID = card.id
         _audioAssets = Query(filter: #Predicate<CardAsset> { $0.cardID == cardID && $0.deletedAt == nil })
         _reviewStates = Query(filter: #Predicate<ReviewState> { $0.cardID == cardID })
+        _reviewEvents = Query(filter: #Predicate<ReviewEvent> { $0.cardID == cardID })
     }
 
     private var reviewState: ReviewState? {
@@ -501,6 +503,18 @@ struct CardDetailView: View {
                     loadExistingAudioData: { existingAudioAsset?.data },
                     editor: audioEditor
                 )
+            }
+
+            if !isModal, !reviewEvents.isEmpty {
+                Section(AppStrings.reviewHistoryTitle) {
+                    ReviewHistoryRows(
+                        events: reviewEvents,
+                        dayStartHour: settings.sorted { $0.createdAt < $1.createdAt }.first?.dayStartHour
+                            ?? FSRSSchedulerService.defaultDayStartHour
+                    )
+                }
+                .disabled(isEditing)
+                .opacity(isEditing ? 0.4 : 1)
             }
 
             if isDebugModeEnabled {

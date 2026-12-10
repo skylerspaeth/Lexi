@@ -570,6 +570,36 @@ struct SchedulingTests {
         #expect(try ReviewReplayService.projection(of: [], deckID: deck.id, cardID: card.id, using: replayScheduler) == nil)
     }
 
+    @Test func reviewHistoryShowsWhatTheButtonsOfferedAtEachReview() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let card = try LexiDataService.createCard(front: "hola", back: "hello", deck: deck, in: context)
+        let scheduler = FSRSSchedulerService()
+
+        var at = noon
+        var expected: [UUID: [ReviewRating: String]] = [:]
+        for rating in [ReviewRating.good, .good, .hard, .again, .good] {
+            let state = try context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }
+            if let due = state?.dueAt, state?.phase != .new { at = due.addingTimeInterval(5 * minute) }
+            let offered = ReviewHistoryService.intervals(
+                deckID: deck.id, cardID: card.id, state: state?.snapshot ?? ReviewStateSnapshot(), at: at, using: scheduler
+            )
+            try ReviewSessionService.recordReview(card: card, reviewState: state, rating: rating, reviewedAt: at, in: context)
+            let event = try #require(context.fetch(FetchDescriptor<ReviewEvent>()).first { $0.reviewedAt == at })
+            expected[event.id] = offered
+        }
+
+        let events = try context.fetch(FetchDescriptor<ReviewEvent>())
+        let rows = ReviewHistoryService.rows(for: events, using: scheduler)
+        #expect(rows.count == 5)
+        #expect(rows.map(\.reviewedAt) == rows.map(\.reviewedAt).sorted(by: >))
+        for row in rows {
+            #expect(row.intervals == expected[row.id])
+            #expect(row.intervals.count == 4)
+        }
+        #expect(rows.map(\.chosen) == [.good, .again, .hard, .good, .good])
+    }
+
     // MARK: - Practice queue
 
     @Test func aCardRatedAgainReturnsWhenItsStepElapses() throws {

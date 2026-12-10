@@ -14,6 +14,16 @@ extension ReviewRating {
         }
     }
 
+    /// The solid color behind `backgroundColor`, for highlighting the chosen one.
+    var highlightColor: Color {
+        switch self {
+        case .again: .red
+        case .hard: .orange
+        case .good: .yellow
+        case .easy: .green
+        }
+    }
+
     var foregroundColor: Color {
         // Use adaptive primary text color for best contrast across light/dark modes.
         return .primary

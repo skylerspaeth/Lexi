@@ -141,6 +141,15 @@ nonisolated enum AppStrings {
     static let decksTitle: LocalizedStringKey = "decks.title"
     static let cardsTitle: LocalizedStringKey = "cards.title"
     static let cardInfoTitle: LocalizedStringKey = "cardInfo.title"
+    static let reviewHistoryTitle: LocalizedStringKey = "reviewHistory.title"
+    static let reviewHistoryTimeOnCard: LocalizedStringKey = "reviewHistory.timeOnCard"
+    static let reviewHistorySinceLast: LocalizedStringKey = "reviewHistory.sinceLast"
+    static let reviewHistoryNextDue: LocalizedStringKey = "reviewHistory.nextDue"
+    static let reviewHistoryEmpty: LocalizedStringKey = "reviewHistory.empty"
+    /// A history chip read aloud: "Good, 10d" or "Good, 10d, chosen".
+    static func reviewHistoryChip(_ rating: String, _ interval: String, isChosen: Bool) -> String {
+        String(format: localized(isChosen ? "reviewHistory.chip.chosen" : "reviewHistory.chip"), rating, interval)
+    }
     static let editCardTitle: LocalizedStringKey = "editCard.title"
     static let settingsTitle: LocalizedStringKey = "settings.title"
     static let allDecksTitle: LocalizedStringKey = "decks.all.title"
