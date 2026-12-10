@@ -590,6 +590,34 @@ struct SchedulingTests {
         #expect(keys[2] == ["reviewSummary.learning"])
     }
 
+    @Test func aCardRecalledLateEarnsLongerIntervalsThanOneRecalledOnTime() throws {
+        // Both cards graduate with two Goods (due in 2 days), then are reviewed on time or 30 days late.
+        func goodIntervalAndSummary(daysLate: Double) throws -> (days: Double, summary: [String]) {
+            let context = try makeContext()
+            let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+            let card = try LexiDataService.createCard(front: "hola", back: "hello", deck: deck, in: context)
+            var at = noon
+            for _ in 0..<2 {
+                let state = try context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }
+                try ReviewSessionService.recordReview(card: card, reviewState: state, rating: .good, reviewedAt: at, in: context)
+                at = try #require(context.fetch(FetchDescriptor<ReviewState>()).first?.dueAt).addingTimeInterval(5 * minute)
+            }
+            let state = try #require(context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id })
+            #expect(state.phase == .review)
+            let reviewedAt = try #require(state.dueAt).addingTimeInterval(daysLate * 86_400)
+            try ReviewSessionService.recordReview(card: card, reviewState: state, rating: .good, reviewedAt: reviewedAt, in: context)
+            let next = try #require(context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id })
+            let events = try context.fetch(FetchDescriptor<ReviewEvent>())
+            return (try #require(next.dueAt).timeIntervalSince(reviewedAt) / 86_400, ReviewSummaryService.lineKeys(for: events))
+        }
+
+        let onTime = try goodIntervalAndSummary(daysLate: 0)
+        let late = try goodIntervalAndSummary(daysLate: 30)
+        #expect(late.days > onTime.days * 2)
+        #expect(onTime.summary.first == "reviewSummary.remembered")
+        #expect(late.summary.first == "reviewSummary.late")
+    }
+
     @Test func reviewHistoryShowsWhatTheButtonsOfferedAtEachReview() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
