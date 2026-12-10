@@ -570,6 +570,26 @@ struct SchedulingTests {
         #expect(try ReviewReplayService.projection(of: [], deckID: deck.id, cardID: card.id, using: replayScheduler) == nil)
     }
 
+    @Test func reviewSummaryExplainsTheLatestReview() throws {
+        let context = try makeContext()
+        let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)
+        let card = try LexiDataService.createCard(front: "hola", back: "hello", deck: deck, in: context)
+        #expect(ReviewSummaryService.lineKeys(for: []) == ["reviewSummary.new"])
+
+        var at = noon
+        var keys: [[String]] = []
+        for rating in [ReviewRating.again, .hard, .good] {
+            let state = try context.fetch(FetchDescriptor<ReviewState>()).first { $0.cardID == card.id }
+            if let due = state?.dueAt, state?.phase != .new { at = due.addingTimeInterval(5 * minute) }
+            try ReviewSessionService.recordReview(card: card, reviewState: state, rating: rating, reviewedAt: at, in: context)
+            keys.append(ReviewSummaryService.lineKeys(for: try context.fetch(FetchDescriptor<ReviewEvent>())))
+        }
+        #expect(keys[0] == ["reviewSummary.again"])
+        #expect(keys[1] == ["reviewSummary.hard"])
+        // Good on a card still on its first steps is "still learning", not "remembered".
+        #expect(keys[2] == ["reviewSummary.learning"])
+    }
+
     @Test func reviewHistoryShowsWhatTheButtonsOfferedAtEachReview() throws {
         let context = try makeContext()
         let deck = try LexiDataService.createDeck(name: "Spanish", emoji: "🇪🇸", in: context)

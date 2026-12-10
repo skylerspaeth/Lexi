@@ -6,6 +6,14 @@
 "decks.title" = "Decks";
 "cards.title" = "Cards";
 "reviewHistory.title" = "Review History";
+"reviewSummary.title" = "Why This Schedule";
+"reviewSummary.new" = "You haven't reviewed this card yet. Lexi starts with short breaks and lengthens them as you show you remember it.";
+"reviewSummary.again" = "You forgot this card last time, so Lexi is bringing it back soon and keeping every option short until it sticks again.";
+"reviewSummary.hard" = "You remembered this card, but it was a struggle. Lexi spaces it only a little further out so it doesn't slip away.";
+"reviewSummary.learning" = "You're still getting to know this card. Lexi shows it again after a short break before it starts spacing it out over days.";
+"reviewSummary.remembered" = "You remembered this card, so Lexi waits longer each time. The better you know it, the longer the gap before you see it again.";
+"reviewSummary.late" = "You came back later than planned and still remembered it. That's a strong sign, so the gaps are longer than usual.";
+"reviewSummary.easyHint" = "Easy jumps furthest ahead because it tells Lexi you could hold on to this card for a long time.";
 "reviewHistory.empty" = "No reviews yet.";
 "reviewHistory.chip" = "%1$@, %2$@";
 "reviewHistory.chip.chosen" = "%1$@, %2$@, chosen";

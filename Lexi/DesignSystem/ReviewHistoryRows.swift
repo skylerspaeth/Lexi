@@ -110,6 +110,7 @@ struct ReviewHistoryList: View {
     let dayStartHour: Int
     /// Space above the first row; the sheet's resting edge hides the header while it's there.
     let topMargin: CGFloat
+    private let rowBackground = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.14, alpha: 1) : .secondarySystemGroupedBackground })
 
     init(cardID: UUID, dayStartHour: Int, topMargin: CGFloat) {
         self.topMargin = topMargin
@@ -119,8 +120,13 @@ struct ReviewHistoryList: View {
 
     var body: some View {
         List {
+            Section(AppStrings.reviewSummaryTitle) {
+                ForEach(ReviewSummaryService.lineKeys(for: events), id: \.self) {
+                    Text(LocalizedStringKey($0)).listRowBackground(rowBackground)
+                }
+            }
             Section(AppStrings.reviewHistoryTitle) {
-                ReviewHistoryRows(events: events, dayStartHour: dayStartHour, rowBackground: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.14, alpha: 1) : .secondarySystemGroupedBackground }))
+                ReviewHistoryRows(events: events, dayStartHour: dayStartHour, rowBackground: rowBackground)
             }
         }
         .scrollContentBackground(.hidden)

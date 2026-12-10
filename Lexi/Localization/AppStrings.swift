@@ -142,6 +142,7 @@ nonisolated enum AppStrings {
     static let cardsTitle: LocalizedStringKey = "cards.title"
     static let cardInfoTitle: LocalizedStringKey = "cardInfo.title"
     static let reviewHistoryTitle: LocalizedStringKey = "reviewHistory.title"
+    static let reviewSummaryTitle: LocalizedStringKey = "reviewSummary.title"
     static let reviewHistoryTimeOnCard: LocalizedStringKey = "reviewHistory.timeOnCard"
     static let reviewHistorySinceLast: LocalizedStringKey = "reviewHistory.sinceLast"
     static let reviewHistoryNextDue: LocalizedStringKey = "reviewHistory.nextDue"
