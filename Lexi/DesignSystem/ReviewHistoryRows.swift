@@ -122,7 +122,12 @@ struct ReviewHistoryList: View {
         List {
             Section(AppStrings.reviewSummaryTitle) {
                 ForEach(ReviewSummaryService.lineKeys(for: events), id: \.self) {
-                    Text(LocalizedStringKey($0)).listRowBackground(rowBackground)
+                    Text(LocalizedStringKey($0))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
                 }
             }
             Section(AppStrings.reviewHistoryTitle) {
