@@ -186,14 +186,7 @@ struct PracticeView: View {
         .background(AppearanceWatcher { isOnScreen = $0 })
         .safeAreaInset(edge: .bottom) {
             // Room for the rating buttons, which sit at the top of the sheet below.
-            if currentItem != nil {
-                // The resting sheet floats a few points off the screen's edges. This fills
-                // that gap with its own color, so the bar looks like it reaches the bottom.
-                Color.clear
-                    .frame(height: ratingsHeight)
-                    .background(Self.sheetColor.ignoresSafeArea(edges: .bottom).opacity(showsHistory ? 1 : 0))
-                    .animation(.default, value: showsHistory)
-            }
+            if currentItem != nil { Color.clear.frame(height: ratingsHeight) }
         }
     }
 
@@ -207,7 +200,8 @@ struct PracticeView: View {
 
     private static let restSpace: CGFloat = 48
 
-    private static let sheetColor = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .secondarySystemBackground })
+    private static let sheetUIColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .secondarySystemBackground }
+    private static let sheetColor = Color(sheetUIColor)
 
     private var atRest: Bool { historyDetent == peekDetent }
 
@@ -242,6 +236,7 @@ struct PracticeView: View {
         // The bar color the buttons used to sit on, since the sheet's default glass lights
         // up under every touch (a material would pick up the dimmed card behind it).
         .presentationBackground(Self.sheetColor)
+        .background(SheetGapFill(color: Self.sheetUIColor))
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled()
         // A sheet can't present another while one is up, so while the history is
@@ -752,6 +747,45 @@ private struct AppearanceWatcher: UIViewControllerRepresentable {
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
             onChange(false)
+        }
+    }
+}
+
+
+/// A partial-height sheet floats 8 points off the screen's edges. This paints that margin
+/// in the sheet's color from inside the sheet's own container, so it moves with the sheet.
+private struct SheetGapFill: UIViewRepresentable {
+    let color: UIColor
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        DispatchQueue.main.async {
+            // The sheet's container, which moves as a whole and doesn't clip what it holds.
+            var container = view.superview
+            while let c = container, String(describing: type(of: c)) != "UIDropShadowView" { container = c.superview }
+            guard let container else { return }
+            let tag = 0x1E71
+            let fill = container.viewWithTag(tag) ?? {
+                let v = UIView()
+                v.tag = tag
+                v.isUserInteractionEnabled = false
+                v.translatesAutoresizingMaskIntoConstraints = false
+                container.insertSubview(v, at: 0)
+                NSLayoutConstraint.activate([
+                    v.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: -8),
+                    v.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: 8),
+                    v.topAnchor.constraint(equalTo: container.topAnchor),
+                    v.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: 8),
+                ])
+                return v
+            }()
+            fill.backgroundColor = color
         }
     }
 }
