@@ -36,6 +36,8 @@ struct PracticeView: View {
     /// The history sheet's resting height: the rating buttons and what is above them.
     @State private var ratingsHeight: CGFloat = 120
     @State private var historyDetent: PresentationDetent = .height(120)
+    /// False from the moment this screen starts to be popped, so its sheet leaves with it.
+    @State private var isOnScreen = true
     /// When the next card becomes available, while there is nothing to practice.
     @State private var nextCardDate: Date?
     /// Whether the deck has any cards, to tell "nothing to practice" from "all done".
@@ -180,11 +182,17 @@ struct PracticeView: View {
             audioPlayback.stop()
         }
         .sheet(item: editSheetItem(inHistory: false)) { editSheet($0) }
-        .sheet(isPresented: .constant(showsHistory)) { historySheet }
+        .sheet(isPresented: .constant(showsHistory && isOnScreen)) { historySheet }
+        .background(AppearanceWatcher { isOnScreen = $0 })
         .safeAreaInset(edge: .bottom) {
             // Room for the rating buttons, which sit at the top of the sheet below.
             if currentItem != nil {
-                Color.clear.frame(height: ratingsHeight)
+                // The resting sheet floats a few points off the screen's edges. This fills
+                // that gap with its own color, so the bar looks like it reaches the bottom.
+                Color.clear
+                    .frame(height: ratingsHeight)
+                    .background(Self.sheetColor.ignoresSafeArea(edges: .bottom).opacity(showsHistory ? 1 : 0))
+                    .animation(.default, value: showsHistory)
             }
         }
     }
@@ -198,6 +206,8 @@ struct PracticeView: View {
     }
 
     private static let restSpace: CGFloat = 48
+
+    private static let sheetColor = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .secondarySystemBackground })
 
     private var atRest: Bool { historyDetent == peekDetent }
 
@@ -231,7 +241,7 @@ struct PracticeView: View {
         .presentationBackgroundInteraction(.enabled(upThrough: peekDetent))
         // The bar color the buttons used to sit on, since the sheet's default glass lights
         // up under every touch (a material would pick up the dimmed card behind it).
-        .presentationBackground(Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .secondarySystemBackground }))
+        .presentationBackground(Self.sheetColor)
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled()
         // A sheet can't present another while one is up, so while the history is
@@ -719,3 +729,29 @@ struct PracticeView: View {
     .environment(SyncMonitor())
 }
 
+
+/// Reports when the screen holding it starts to appear or disappear, which SwiftUI's
+/// `onDisappear` only does once a pop has finished.
+private struct AppearanceWatcher: UIViewControllerRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Watcher { Watcher() }
+
+    func updateUIViewController(_ controller: Watcher, context: Context) {
+        controller.onChange = onChange
+    }
+
+    final class Watcher: UIViewController {
+        var onChange: (Bool) -> Void = { _ in }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            onChange(true)
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            onChange(false)
+        }
+    }
+}

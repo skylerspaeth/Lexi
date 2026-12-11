@@ -53,7 +53,7 @@ struct ReviewHistoryRows: View {
                 .buttonStyle(.plain)
                 .listRowSeparator(isExpanded ? .hidden : .automatic, edges: .bottom)
                 .listRowBackground(rowBackground)
-                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 14, trailing: 16))
                 .accessibilityAddTraits(.isButton)
 
                 if isExpanded {

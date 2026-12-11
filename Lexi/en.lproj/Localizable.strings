@@ -6,7 +6,7 @@
 "decks.title" = "Decks";
 "cards.title" = "Cards";
 "reviewHistory.title" = "Review History";
-"reviewSummary.title" = "Why This Schedule";
+"reviewSummary.title" = "Why These Timings?";
 "reviewSummary.new" = "You haven't reviewed this card yet. Lexi starts with short breaks and lengthens them as you show you remember it.";
 "reviewSummary.again" = "You forgot this card last time, so Lexi is bringing it back soon and keeping every option short until it sticks again.";
 "reviewSummary.hard" = "You remembered this card, but it was a struggle. Lexi spaces it only a little further out so it doesn't slip away.";
