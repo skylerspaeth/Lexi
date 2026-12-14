@@ -33,7 +33,7 @@ Models are mirrored, unchanged apart from being repacked as `.zip` files with th
 
 Audio made this way is computer-generated and can mispronounce words. Lexi marks it as generated in the app and in deck exports, and it should never be presented as a human recording.
 
-The Supertonic model is released under the [BigScience OpenRAIL-M license](https://bigscience.huggingface.co/blog/bigscience-openrail-m) ([model page](https://huggingface.co/Supertone/supertonic-3)). It allows free use, including redistribution, on the condition that its use restrictions are passed on. By using Lexi's generated audio, you agree not to use it to:
+The Supertonic model is released under the [BigScience OpenRAIL-M license](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) ([model page](https://huggingface.co/Supertone/supertonic-3)). It allows free use, including redistribution, on the condition that its use restrictions are passed on. By using Lexi's generated audio, you agree not to use it to:
 
 - impersonate a person or make a deepfake, or pass generated speech off as a real recording;
 - give medical advice or diagnoses;
