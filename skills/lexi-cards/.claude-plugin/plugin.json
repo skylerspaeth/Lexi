@@ -1,6 +1,6 @@
 {
   "name": "lexi-cards",
-  "description": "Turn screenshots, word lists or pasted text into a .lexicards file that the Lexi spaced-repetition app can add to an existing deck.",
+  "description": "Turn screenshots, word lists or pasted text into a .lexicards file that the Lexi Languages app can add to an existing deck.",
   "author": { "name": "Skyler Spaeth" },
   "homepage": "https://github.com/skylerspaeth/Lexi",
   "repository": "https://github.com/skylerspaeth/Lexi",
